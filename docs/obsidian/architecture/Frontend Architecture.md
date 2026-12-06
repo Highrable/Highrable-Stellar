@@ -23,7 +23,7 @@ source_of_truth: repository
 
 The root page and `/home` render the landing-v2 surface. Route files are thin: they select metadata, parse route parameters, and render a feature page.
 
-Guests arriving at `/marketplace`, its job details, or `/post-job` see the page in a full-width shell with the wallet-connect header. The sidebar, its toggle and keyboard shortcut, and the floating Messages link are hidden until the app recognizes a connected external wallet or passkey smart account. Page-level onboarding and action guards still apply.
+Guests arriving at `/marketplace`, its job details, or `/post-job` see the page in a full-width shell with the wallet-connect header. The sidebar, its toggle and keyboard shortcut are hidden until the app recognizes a connected external wallet or passkey smart account. Messages remain available from the sidebar after connecting. Page-level onboarding and action guards still apply.
 
 ## Feature-sliced layout
 

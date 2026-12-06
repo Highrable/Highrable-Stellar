@@ -85,7 +85,7 @@ it("restores sidebar controls after connection without remounting the page", () 
 
   expect(screen.getByRole("navigation", { name: "App sidebar" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Toggle navigation sidebar" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open messages" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Open messages" })).toBeNull();
   expect(screen.getByRole("textbox", { name: "Job title" })).toBe(jobTitle);
   expect(jobTitle.value).toBe("My draft");
 });

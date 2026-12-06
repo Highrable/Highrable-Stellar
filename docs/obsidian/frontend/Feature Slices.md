@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-11-28
+last_updated: 2026-12-06
 source_of_truth: repository
 ---
 
@@ -35,7 +35,7 @@ source_of_truth: repository
 - `AppShell` wraps non-marketing routes in `AppModeProvider`. The mode (`freelancer` or `client`) reuses the per-wallet `highrable:dashboard:mode:<ADDRESS>` localStorage key and defaults from the user role. It is UI-only: it never changes backend authorization.
 - The shell sets `data-mode` on its wrapper and on `<html>` (so portal dialogs inherit it). Product pages also set `data-product-ui="refresh"`; `/newsfeed` and `/messages` opt out, and the portaled work-chat sheet opts out locally. `apps/web/app/globals.css` re-points the `--highrable-orange-*` tokens to yellow under `[data-mode="client"]`; Freelancer keeps orange. `/admin` routes always use the default orange theme, a dedicated admin nav, and no mode switch.
 - Client-only UI (`/post-job`, `/talent`, applicant lists, post-job button) is hidden in Freelancer mode, and apply forms/buttons are hidden in Client mode, using `ModeGate` (whole page) or `ModeOnly` (blocks).
-- `features/common/components/form/form-stepper.tsx` provides `FormStepTabs`, `FormStepPanel`, `FormStepNav`. The connected step strip reports progress and supports arrow/Home/End keyboard navigation. Hidden panels keep job form state mounted, and onboarding exposes labeled panels for each step. The job form remains four steps; onboarding remains three; failed validation still selects the step that contains the error.
+- `features/common/components/form/form-stepper.tsx` provides `FormStepTabs`, `FormStepPanel`, `FormStepNav`. The connected step strip reports progress and supports arrow/Home/End keyboard navigation, optional disabled steps that keyboard navigation skips, and optional live completion state. Hidden panels keep job form state mounted. Quick-job details use it for Hiring & Payment, Agreement, and Work; Convex job, escrow, and agreement state gate later steps while previously progressed and terminal jobs keep Work access. The agreement and Work panels remain mounted while hidden so drafts and uploads survive navigation. Milestone projects retain their timeline and per-milestone workflow. The job form remains four steps; onboarding remains three; failed validation still selects the step that contains the error.
 - Visual system: product routes use a neutral canvas, rounded white surfaces, restrained neutral fields, and a soft card shadow. Filled freelancer/admin actions use the orange-to-coral gradient; client actions remain yellow with dark labels (`--mode-on`). These shared styles do not apply to Newsfeed or Messages.
 - Summary cards use `StatCard` (or `HighrableV2Metric` with `tone` + `icon`) with pastel `hr-tone-*` backgrounds. Wallet addresses always use `WalletAddressTile` (sky blue, copyable). The header shows a profile shortcut (`HeaderProfileLink`) that opens the profile matching the current mode.
 - `/jobs` redirects to `/marketplace` (the single "Jobs and Applications" page). The My Work dashboard shows freelancer lists as tabs (Applied Jobs, Jobs in Progress, Payments Received). The mode switch and the connected-wallet card live only on the user's own profile pages. UI copy uses Title Case headings and plain words (payment hold, currency) instead of escrow/asset jargon, except on admin and dispute transaction-state screens.

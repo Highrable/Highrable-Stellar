@@ -6,11 +6,16 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { AttachmentList } from "@/features/attachments/components";
 import { ConversationThread } from "@/features/chat";
 import { RouteCallout } from "@/features/common";
+import { FormStepPanel, FormStepTabs } from "@/features/common/components/form/form-stepper";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
 import { formatAmount } from "@/features/dashboard/lib/format";
 import { DeadlineBadge } from "@/features/deadlines";
 import { getMarketplaceStatusMeta } from "@/features/marketplace/lib/escrow-status";
 import { getJobSafetyLabel, getJobSafetyStatus } from "@/features/marketplace/lib/job-safety";
+import {
+  getInitialQuickJobWorkflowStep,
+  getQuickJobWorkflowState,
+} from "@/features/marketplace/lib/quick-job-workflow";
 import { analyzeJobScamSignals } from "@/features/marketplace/lib/scam-signals";
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { ModeOnly } from "@/features/mode";
@@ -24,7 +29,7 @@ import {
 } from "@repo/ui/components/ui/milestone-timeline";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import React from "react";
+import React, { useState } from "react";
 
 import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
@@ -72,6 +77,10 @@ export function JobDetail({ jobId }: { jobId: string }) {
       : "skip",
   );
   const escrow = useQuery(api.escrows.getEscrowByJobId, hasJobId ? { jobId: convexJobId } : "skip");
+  const agreementStatus = useQuery(
+    api.work_agreements.getAgreementStatusForParent,
+    hasJobId ? { jobId: convexJobId } : "skip",
+  );
   const milestoneSummary = useQuery(
     api.milestones.getMilestoneProjectSummary,
     hasJobId ? { jobId: convexJobId } : "skip",
@@ -92,6 +101,45 @@ export function JobDetail({ jobId }: { jobId: string }) {
     api.reputation_records.queries.getVerifiedReviewForJob,
     hasJobId ? { jobId: convexJobId } : "skip",
   );
+
+  const [workflowSelection, setWorkflowSelection] = useState<{
+    jobId: string;
+    stepIndex: number;
+  } | null>(null);
+  const quickJobWorkflow =
+    job && job.jobType !== "milestone_project"
+      ? getQuickJobWorkflowState({
+          jobStatus: job.status,
+          jobSubmittedAt: job.submittedAt,
+          jobCompletedAt: job.completedAt,
+          jobApprovedAt: job.approvedAt,
+          selectedFreelancerWallet: job.selectedFreelancerWallet,
+          escrowFreelancerWallet: escrow?.freelancerWallet,
+          escrowStatus: escrow?.status ?? null,
+          agreementStatus: agreementStatus?.status,
+          isEscrowLoading: escrow === undefined,
+          isAgreementLoading: agreementStatus === undefined,
+        })
+      : null;
+  const isWorkflowStateReady = Boolean(
+    quickJobWorkflow &&
+    (quickJobWorkflow.isWorkAvailable || (escrow !== undefined && agreementStatus !== undefined)),
+  );
+  const initialWorkflowStep =
+    quickJobWorkflow && isWorkflowStateReady ? getInitialQuickJobWorkflowStep(quickJobWorkflow) : 0;
+  const requestedWorkflowStep =
+    workflowSelection?.jobId === normalizedJobId
+      ? workflowSelection.stepIndex
+      : initialWorkflowStep;
+  const activeWorkflowStep =
+    quickJobWorkflow &&
+    ((requestedWorkflowStep === 1 && !quickJobWorkflow.isAgreementAvailable) ||
+      (requestedWorkflowStep === 2 && !quickJobWorkflow.isWorkAvailable))
+      ? initialWorkflowStep
+      : requestedWorkflowStep;
+  const selectWorkflowStep = (stepIndex: number) => {
+    setWorkflowSelection({ jobId: normalizedJobId, stepIndex });
+  };
 
   if (!hasJobId) {
     return <p className="text-sm text-muted-foreground">Job not found.</p>;
@@ -148,6 +196,32 @@ export function JobDetail({ jobId }: { jobId: string }) {
 
   const isUnfundedForSelectedFreelancer =
     safetyStatus.status === "unfunded" && isSelectedConnectedFreelancer;
+  const workflowSteps = quickJobWorkflow
+    ? ([
+        {
+          id: "hiring",
+          title: "Hiring & Payment",
+          hint: "Review applications, choose a freelancer, and set up the payment hold.",
+          isComplete: quickJobWorkflow.isHiringComplete,
+        },
+        {
+          id: "agreement",
+          title: "Agreement",
+          hint: "Prepare, review, and accept the work agreement.",
+          disabled: !quickJobWorkflow.isAgreementAvailable,
+          disabledReason: quickJobWorkflow.agreementDisabledReason ?? undefined,
+          isComplete: quickJobWorkflow.isAgreementComplete,
+        },
+        {
+          id: "work",
+          title: "Work",
+          hint: "Submit work, review delivery, and release payment.",
+          disabled: !quickJobWorkflow.isWorkAvailable,
+          disabledReason: quickJobWorkflow.workDisabledReason ?? undefined,
+          isComplete: quickJobWorkflow.isWorkComplete,
+        },
+      ] as const)
+    : [];
 
   return (
     <div className="space-y-6">
@@ -176,20 +250,6 @@ export function JobDetail({ jobId }: { jobId: string }) {
               />
             </div>
           </div>
-          {!isMilestoneProject ? (
-            <ModeOnly mode="freelancer">
-              <div className="shrink-0">
-                <ApplyToJobForm
-                  job={job}
-                  hasApplied={hasAppliedToJob ?? false}
-                  isCheckingApplicationStatus={
-                    !!walletIdentity.walletAddress && hasAppliedToJob === undefined
-                  }
-                  onApplied={() => {}}
-                />
-              </div>
-            </ModeOnly>
-          ) : null}
         </div>
       </header>
 
@@ -240,12 +300,95 @@ export function JobDetail({ jobId }: { jobId: string }) {
             </section>
           ) : null}
 
-          {!isMilestoneProject ? (
-            <section aria-labelledby="job-payment-title" className="space-y-3">
-              <h2 id="job-payment-title" className="hr-text-primary text-base font-semibold">
-                Payment
+          {!isMilestoneProject && quickJobWorkflow ? (
+            <section aria-labelledby="quick-job-workflow-title" className="space-y-4">
+              <h2 id="quick-job-workflow-title" className="hr-text-primary text-base font-semibold">
+                Job workflow
               </h2>
-              <EscrowActionPanel job={job} escrow={escrow} applications={safeApplications} />
+              <FormStepTabs
+                steps={workflowSteps}
+                activeIndex={activeWorkflowStep}
+                onSelect={selectWorkflowStep}
+                idPrefix="quick-job-workflow"
+              />
+              {!quickJobWorkflow.isAgreementAvailable ? (
+                <p
+                  className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
+                  role="status"
+                >
+                  {quickJobWorkflow.agreementDisabledReason}
+                </p>
+              ) : !quickJobWorkflow.isWorkAvailable ? (
+                <p
+                  className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
+                  role="status"
+                >
+                  {quickJobWorkflow.workDisabledReason}
+                </p>
+              ) : null}
+
+              <FormStepPanel
+                stepId="hiring"
+                isActive={activeWorkflowStep === 0}
+                idPrefix="quick-job-workflow"
+              >
+                <ModeOnly mode="freelancer">
+                  <ApplyToJobForm
+                    job={job}
+                    hasApplied={hasAppliedToJob ?? false}
+                    isCheckingApplicationStatus={
+                      !!walletIdentity.walletAddress && hasAppliedToJob === undefined
+                    }
+                    onApplied={() => {}}
+                  />
+                </ModeOnly>
+                <EscrowActionPanel
+                  job={job}
+                  escrow={escrow}
+                  applications={safeApplications}
+                  workflowStep="hiring"
+                />
+                <ModeOnly mode="client">
+                  <ApplicationsList
+                    job={job}
+                    escrow={mergedEscrow}
+                    applications={applications}
+                    isLoading={applications === undefined}
+                    onSelected={() => {}}
+                  />
+                </ModeOnly>
+              </FormStepPanel>
+
+              <FormStepPanel
+                stepId="agreement"
+                isActive={activeWorkflowStep === 1}
+                idPrefix="quick-job-workflow"
+              >
+                {canViewAgreementPanel ? (
+                  <WorkAgreementSetupPanel
+                    jobId={convexJobId}
+                    viewerRole={isConnectedClient ? "client" : "freelancer"}
+                    {...(mergedEscrow?._id ? { escrowId: mergedEscrow._id } : {})}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Agreement details are visible to the client and selected freelancer.
+                  </p>
+                )}
+              </FormStepPanel>
+
+              <FormStepPanel
+                stepId="work"
+                isActive={activeWorkflowStep === 2}
+                idPrefix="quick-job-workflow"
+              >
+                <EscrowActionPanel
+                  job={job}
+                  escrow={escrow}
+                  applications={safeApplications}
+                  workflowStep="work"
+                />
+              </FormStepPanel>
             </section>
           ) : null}
 
@@ -311,19 +454,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
             </section>
           ) : null}
 
-          {!isMilestoneProject ? (
-            <ModeOnly mode="client">
-              <ApplicationsList
-                job={job}
-                escrow={mergedEscrow}
-                applications={applications}
-                isLoading={applications === undefined}
-                onSelected={() => {}}
-              />
-            </ModeOnly>
-          ) : null}
-
-          {canViewAgreementPanel ? (
+          {isMilestoneProject && canViewAgreementPanel ? (
             <WorkAgreementSetupPanel
               jobId={convexJobId}
               viewerRole={isConnectedClient ? "client" : "freelancer"}

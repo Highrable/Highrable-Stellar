@@ -59,6 +59,7 @@ interface IEscrowActionPanelProps {
   readonly job: TConvexDoc<"jobs">;
   readonly escrow: TConvexDoc<"escrows"> | null | undefined;
   readonly applications: TConvexDoc<"applications">[];
+  readonly workflowStep?: "hiring" | "work";
 }
 
 function getActionButtonLabel(label: string, isPending: boolean, pendingLabel: string): string {
@@ -74,7 +75,14 @@ function getInsufficientBalanceMessage(input: {
   return `Buy or add more ${input.symbol} before you can ${input.actionLabel}.${missingAmount}`;
 }
 
-export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPanelProps) {
+export function EscrowActionPanel({
+  job,
+  escrow,
+  applications,
+  workflowStep,
+}: IEscrowActionPanelProps) {
+  const showHiringActions = workflowStep !== "work";
+  const showWorkActions = workflowStep !== "hiring";
   const [isReleaseDialogOpen, setIsReleaseDialogOpen] = useState(false);
   const [isPaymentFlowOpen, setIsPaymentFlowOpen] = useState(false);
 
@@ -197,6 +205,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
     tokenContractId: job.asset || stablecoinConfig.tokenContractId,
     asset: jobEscrowAsset ?? undefined,
     enabled:
+      showHiringActions &&
       (currentStatus === "selected" || currentStatus === "created") &&
       role === "client" &&
       walletIdentity.canSignEscrowTransactions &&
@@ -238,6 +247,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
   const showPendingVerifiedSync =
     hasReleasedCompletion && escrow?.status === "released" && reputationRecord === null;
   const canShowWorkSubmission =
+    showWorkActions &&
     Boolean(escrow) &&
     (currentStatus === "funded" || currentStatus === "submitted" || hasReleasedCompletion) &&
     (role === "client" || role === "selectedFreelancer");
@@ -284,13 +294,15 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                   variant="outline"
                   className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
                 >
-                  Payment steps
+                  {workflowStep === "work" ? "Work actions" : "Payment steps"}
                 </AppButton>
               </ResponsiveDialogTrigger>
 
               <ResponsiveDialogContent className="max-w-3xl">
                 <ResponsiveDialogHeader>
-                  <ResponsiveDialogTitle>Payment steps</ResponsiveDialogTitle>
+                  <ResponsiveDialogTitle>
+                    {workflowStep === "work" ? "Work actions" : "Payment steps"}
+                  </ResponsiveDialogTitle>
                   <ResponsiveDialogDescription>
                     {currentStatusMeta.description}
                   </ResponsiveDialogDescription>
@@ -367,14 +379,14 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </SafetyInfoDisclosure>
                   </div>
 
-                  {currentStatus === "open" ? (
+                  {showHiringActions && currentStatus === "open" ? (
                     <p className="hr-text-secondary font-sans text-sm">
                       Waiting for client to select a freelancer. Once selected, payment hold setup
                       will begin.
                     </p>
                   ) : null}
 
-                  {currentStatus === "selected" && !escrow ? (
+                  {showHiringActions && currentStatus === "selected" && !escrow ? (
                     <EscrowSection
                       ariaLabel="Create payment hold action"
                       role={role}
@@ -464,7 +476,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </EscrowSection>
                   ) : null}
 
-                  {currentStatus === "created" ? (
+                  {showHiringActions && currentStatus === "created" ? (
                     <EscrowSection
                       ariaLabel="Fund payment hold action"
                       role={role}
@@ -549,7 +561,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </EscrowSection>
                   ) : null}
 
-                  {currentStatus === "funded" ? (
+                  {showWorkActions && currentStatus === "funded" ? (
                     <EscrowSection
                       ariaLabel="Submit work action"
                       role={role}
@@ -599,7 +611,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </EscrowSection>
                   ) : null}
 
-                  {currentStatus === "submitted" ? (
+                  {showWorkActions && currentStatus === "submitted" ? (
                     <EscrowSection
                       ariaLabel="Approve and release payment action"
                       role={role}
@@ -651,7 +663,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </EscrowSection>
                   ) : null}
 
-                  {role === "client" && escrow?.status === "submitted" ? (
+                  {showWorkActions && role === "client" && escrow?.status === "submitted" ? (
                     <ReleasePaymentDialog
                       isOpen={isReleaseDialogOpen}
                       isSubmitting={isPending && pendingAction === "release_payment"}
@@ -665,7 +677,7 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     />
                   ) : null}
 
-                  {hasReleasedCompletion ? (
+                  {showWorkActions && hasReleasedCompletion ? (
                     <div
                       className="space-y-3"
                       role="region"
@@ -727,13 +739,13 @@ export function EscrowActionPanel({ job, escrow, applications }: IEscrowActionPa
                     </div>
                   ) : null}
 
-                  {currentStatus === "cancelled" ? (
+                  {showWorkActions && currentStatus === "cancelled" ? (
                     <p className="hr-text-secondary text-sm">
                       Payment Hold cancelled. No funds were exchanged.
                     </p>
                   ) : null}
 
-                  {currentStatus === "disputed" ? (
+                  {showWorkActions && currentStatus === "disputed" ? (
                     <p className="text-sm text-red-700" role="alert">
                       This payment hold is disputed. A moderator will review the case.
                     </p>

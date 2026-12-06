@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { IFormStep } from "./form/form-stepper";
 
-import { FormStepTabs } from "./form/form-stepper";
+import { FormStepPanel, FormStepTabs } from "./form/form-stepper";
 import { StatusText } from "./status-text";
 
 const steps: readonly IFormStep[] = [
@@ -31,6 +31,71 @@ describe("product UI primitives", () => {
     expect(Number(screen.getByRole("progressbar").getAttribute("aria-valuenow"))).toBeCloseTo(
       33.333,
       2,
+    );
+  });
+
+  it("keeps disabled steps out of click and keyboard navigation", () => {
+    const onSelect = vi.fn();
+    const gatedSteps = [
+      steps[0]!,
+      { ...steps[1]!, disabled: true, disabledReason: "Select a freelancer first." },
+      steps[2]!,
+    ];
+    render(
+      <FormStepTabs steps={gatedSteps} activeIndex={0} onSelect={onSelect} idPrefix="workflow" />,
+    );
+
+    const lockedTab = screen.getByRole("tab", { name: /Budget/ });
+    fireEvent.click(lockedTab);
+    fireEvent.keyDown(screen.getByRole("tab", { name: /Details/ }), { key: "ArrowRight" });
+
+    expect(lockedTab.hasAttribute("disabled")).toBe(true);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(2);
+
+    fireEvent.keyDown(screen.getByRole("tab", { name: /Review/ }), { key: "Home" });
+    expect(onSelect).toHaveBeenLastCalledWith(0);
+  });
+
+  it("keeps completed steps available for navigation", () => {
+    const onSelect = vi.fn();
+    render(
+      <FormStepTabs
+        steps={[{ ...steps[0]!, isComplete: true }, steps[1]!]}
+        activeIndex={1}
+        onSelect={onSelect}
+        idPrefix="workflow-complete"
+      />,
+    );
+
+    const completedTab = screen.getByRole("tab", { name: /Details/ });
+    expect(completedTab.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(completedTab);
+    expect(onSelect).toHaveBeenCalledWith(0);
+  });
+
+  it("keeps inactive panel form state mounted", () => {
+    const { rerender } = render(
+      <FormStepPanel stepId="work" isActive idPrefix="workflow-state">
+        <input aria-label="Work draft" defaultValue="Draft text" />
+      </FormStepPanel>,
+    );
+    const draft = screen.getByRole("textbox", { name: "Work draft" }) as HTMLInputElement;
+    fireEvent.change(draft, { target: { value: "Updated draft" } });
+
+    rerender(
+      <FormStepPanel stepId="work" isActive={false} idPrefix="workflow-state">
+        <input aria-label="Work draft" defaultValue="Draft text" />
+      </FormStepPanel>,
+    );
+    rerender(
+      <FormStepPanel stepId="work" isActive idPrefix="workflow-state">
+        <input aria-label="Work draft" defaultValue="Draft text" />
+      </FormStepPanel>,
+    );
+
+    expect((screen.getByRole("textbox", { name: "Work draft" }) as HTMLInputElement).value).toBe(
+      "Updated draft",
     );
   });
 

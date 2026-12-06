@@ -16,6 +16,12 @@ export interface IFormStep {
   readonly hint: string;
   /** Marks the step as needing attention (for example after a failed submit). */
   readonly hasError?: boolean;
+  /** Prevents pointer and keyboard navigation until this step is available. */
+  readonly disabled?: boolean;
+  /** Marks a step complete independently of its position in the step list. */
+  readonly isComplete?: boolean;
+  /** Explains why a disabled step is unavailable. */
+  readonly disabledReason?: string;
 }
 
 interface IFormStepTabsProps {
@@ -50,18 +56,34 @@ export function FormStepTabs({
 
     let nextIndex: number | null = null;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      nextIndex = (currentIndex + 1) % steps.length;
+      for (let offset = 1; offset < steps.length; offset += 1) {
+        const candidate = (currentIndex + offset) % steps.length;
+        if (!steps[candidate]?.disabled) {
+          nextIndex = candidate;
+          break;
+        }
+      }
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      nextIndex = (currentIndex - 1 + steps.length) % steps.length;
+      for (let offset = 1; offset < steps.length; offset += 1) {
+        const candidate = (currentIndex - offset + steps.length) % steps.length;
+        if (!steps[candidate]?.disabled) {
+          nextIndex = candidate;
+          break;
+        }
+      }
     } else if (event.key === "Home") {
-      nextIndex = 0;
+      nextIndex = steps.findIndex((step) => !step.disabled);
     } else if (event.key === "End") {
-      nextIndex = steps.length - 1;
+      nextIndex = steps.reduce((lastEnabled, step, index) => {
+        return step.disabled ? lastEnabled : index;
+      }, -1);
     }
 
-    if (nextIndex === null) return;
+    if (nextIndex === null || nextIndex < 0) return;
     event.preventDefault();
-    tabList.querySelector<HTMLButtonElement>(`[data-step-index="${nextIndex}"]`)?.focus();
+    const nextTab = tabList.querySelector<HTMLButtonElement>(`[data-step-index="${nextIndex}"]`);
+    if (!nextTab || nextTab.disabled) return;
+    nextTab.focus();
     onSelect(nextIndex);
   }
 
@@ -76,7 +98,8 @@ export function FormStepTabs({
       >
         {steps.map((step, index) => {
           const isActive = index === activeIndex;
-          const isDone = index < activeIndex && !step.hasError;
+          const isDone =
+            !step.hasError && (step.isComplete ?? (index < activeIndex && !step.disabled));
 
           return (
             <div key={step.id} className="relative flex min-w-0 justify-center">
@@ -96,10 +119,18 @@ export function FormStepTabs({
                 id={`${prefix}-tab-${step.id}`}
                 aria-selected={isActive}
                 aria-controls={`${prefix}-panel-${step.id}`}
+                aria-describedby={step.disabledReason ? `${prefix}-hint-${step.id}` : undefined}
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => onSelect(index)}
+                disabled={step.disabled}
+                title={step.disabledReason}
+                onClick={() => {
+                  if (!step.disabled) onSelect(index);
+                }}
                 onKeyDown={handleTabKeyDown}
-                className="group relative z-10 flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 pb-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className={cn(
+                  "group relative z-10 flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 pb-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  step.disabled ? "cursor-not-allowed opacity-50" : "",
+                )}
               >
                 <span
                   className={cn(
@@ -123,6 +154,11 @@ export function FormStepTabs({
                   {step.title}
                 </span>
               </button>
+              {step.disabledReason ? (
+                <span id={`${prefix}-hint-${step.id}`} className="sr-only">
+                  {step.disabledReason}
+                </span>
+              ) : null}
             </div>
           );
         })}

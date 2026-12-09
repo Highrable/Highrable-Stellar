@@ -1,5 +1,6 @@
 "use client";
 import { api, type TConvexId } from "@repo/convex-client";
+import { TagChip } from "@repo/ui/components/highrable/social-primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
@@ -27,6 +28,112 @@ import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
 
 const MEDIA_TYPES = "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm";
+
+function PostDraftPreview({
+  viewer,
+  body,
+  tags,
+  files,
+  milestone,
+  milestoneConfirmed,
+}: {
+  viewer: { name?: string | null; avatarUrl?: string | null };
+  body: string;
+  tags: string[];
+  files: DraftFile[];
+  milestone: { title: string; status: string } | undefined;
+  milestoneConfirmed: boolean;
+}) {
+  const displayName = viewer.name?.trim() || "You";
+  return (
+    <article className="hr-card-surface overflow-hidden rounded-2xl border">
+      <header className="flex items-start gap-3 px-5 pt-5">
+        <Avatar className="size-11 shrink-0">
+          <AvatarImage src={viewer.avatarUrl ?? undefined} alt="" />
+          <AvatarFallback>{displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{displayName}</span>
+          <span className="block text-xs text-muted-foreground">
+            Just now · Public · Freelance Network
+          </span>
+        </div>
+      </header>
+      <div className="space-y-4 px-5 py-4">
+        {body.trim() ? (
+          <p className="break-words whitespace-pre-wrap text-lg leading-8 sm:text-base sm:leading-7">
+            {body}
+          </p>
+        ) : (
+          <p className="text-sm italic text-muted-foreground">No caption yet.</p>
+        )}
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2" aria-label="Post tags">
+            {tags.map((tag) => (
+              <TagChip key={tag}>#{tag}</TagChip>
+            ))}
+          </div>
+        )}
+        {milestone && milestoneConfirmed && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-2 text-sm dark:border-orange-900 dark:bg-orange-950/20">
+            <span className="font-medium">Milestone · {milestone.title}</span>
+            <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
+              {milestone.status}
+            </span>
+          </div>
+        )}
+        {files.length > 0 && (
+          <div className={`grid gap-3 ${files.length > 1 ? "sm:grid-cols-2" : ""}`}>
+            {files.map((file, index) =>
+              file.file.type.startsWith("image/") ? (
+                <div
+                  key={file.key}
+                  className="relative min-w-0 overflow-hidden rounded-xl bg-muted/30"
+                >
+                  <img
+                    src={file.preview}
+                    alt={`Preview attachment ${index + 1}`}
+                    className="max-h-[min(70vh,42rem)] w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div
+                  key={file.key}
+                  className="relative min-w-0 overflow-hidden rounded-xl bg-muted/30"
+                >
+                  <video
+                    src={file.preview}
+                    controls
+                    preload="metadata"
+                    aria-label={`Video preview ${index + 1}`}
+                    className="max-h-[min(70vh,42rem)] w-full"
+                  >
+                    <track kind="captions" />
+                  </video>
+                </div>
+              ),
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex items-center justify-between border-t px-5 py-3 text-sm text-muted-foreground">
+        <span>0 reactions</span>
+        <span>0 comments</span>
+      </div>
+      <div className="grid grid-cols-3 gap-1 border-b py-1 px-3">
+        <Button variant="ghost" disabled className="h-10 w-full gap-1 text-sm">
+          👍 Like
+        </Button>
+        <Button variant="ghost" disabled className="h-10 w-full gap-1 text-sm">
+          💬 Comment
+        </Button>
+        <Button variant="ghost" disabled className="h-10 w-full gap-1 text-sm">
+          ↗ Repost
+        </Button>
+      </div>
+    </article>
+  );
+}
 
 type DraftFile = {
   key: string;
@@ -222,147 +329,164 @@ export function Composer({
       .slice(0, 5) ?? [];
   const form = (
     <>
-      <div
-        data-composer-scroll
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
-      >
-        <label className="block space-y-2.5" htmlFor="newsfeed-post-text">
-          <ComposerSectionLabel>
-            {originalId ? "Add your perspective" : "Share an update"}
-          </ComposerSectionLabel>
-          <Textarea
-            id="newsfeed-post-text"
-            className="max-h-[var(--composer-editor-height,none)] min-h-[min(7rem,var(--composer-editor-height,7rem))] resize-y rounded-xl bg-muted/20 px-3 py-3 text-base leading-6 md:min-h-36"
-            value={body}
-            disabled={busy}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={originalId ? "What do you think about this?" : "What are you working on?"}
-          />
-        </label>
-        <ComposerMediaList
-          label="Post uploads"
-          files={files}
-          busy={busy}
-          onEdit={setEditingImageKey}
-          onRemove={(file) => void remove(file)}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-          className="min-h-11 rounded-xl"
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div
+          data-composer-scroll
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 md:border-r"
         >
-          <ImagePlus aria-hidden="true" className="size-4 text-primary" />
-          {files.length ? "Add more photos or videos" : "Add photos or videos"}
-        </Button>
-        <input
-          ref={fileInput}
-          aria-label="Choose post photos or videos"
-          hidden
-          type="file"
-          multiple
-          accept={MEDIA_TYPES}
-          disabled={busy}
-          onChange={(event) => addFiles(event.currentTarget)}
-        />
-        {!originalId && (
-          <details className="group rounded-xl border px-3 sm:px-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 text-muted-foreground group-open:rotate-180"
-              />
-              Tags and milestone
-              {selectedTags.length > 0 && (
-                <span className="text-xs font-normal text-muted-foreground">
-                  {selectedTags.length} {selectedTags.length === 1 ? "tag" : "tags"}
-                </span>
-              )}
-              {milestoneId && (
-                <span className="text-xs font-normal text-muted-foreground">
-                  {milestoneConfirmed ? "Milestone attached" : "Confirm milestone"}
-                </span>
-              )}
-            </summary>
-            <div className="grid gap-4 border-t py-4 sm:grid-cols-2">
-              <div className="min-w-0 space-y-2.5">
-                <label className="block space-y-2.5" htmlFor="newsfeed-post-tags">
-                  <ComposerSectionLabel>Tags</ComposerSectionLabel>
-                  <Input
-                    id="newsfeed-post-tags"
-                    value={tagText}
-                    onChange={(event) => setTagText(event.target.value)}
-                    disabled={busy}
-                    placeholder="Figma, DesignSystems"
-                    className="h-11 rounded-xl text-base"
-                    aria-describedby="newsfeed-post-tags-help"
-                  />
-                  <span
-                    id="newsfeed-post-tags-help"
-                    className="block text-xs text-muted-foreground"
-                  >
-                    Add up to five tags, separated by commas or spaces.
-                  </span>
-                </label>
-                <SuggestedTagChips
-                  tags={postTags}
-                  selectedTags={selectedTags}
-                  disabled={busy}
-                  onToggle={toggleTag}
+          <label className="block space-y-2.5" htmlFor="newsfeed-post-text">
+            <ComposerSectionLabel>
+              {originalId ? "Add your perspective" : "Share an update"}
+            </ComposerSectionLabel>
+            <Textarea
+              id="newsfeed-post-text"
+              className="max-h-[var(--composer-editor-height,none)] min-h-[min(7rem,var(--composer-editor-height,7rem))] resize-y rounded-xl bg-muted/20 px-3 py-3 text-base leading-6 md:min-h-36"
+              value={body}
+              disabled={busy}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder={
+                originalId ? "What do you think about this?" : "What are you working on?"
+              }
+            />
+          </label>
+          <ComposerMediaList
+            label="Post uploads"
+            files={files}
+            busy={busy}
+            onEdit={setEditingImageKey}
+            onRemove={(file) => void remove(file)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+            className="min-h-11 rounded-xl"
+          >
+            <ImagePlus aria-hidden="true" className="size-4 text-primary" />
+            {files.length ? "Add more photos or videos" : "Add photos or videos"}
+          </Button>
+          <input
+            ref={fileInput}
+            aria-label="Choose post photos or videos"
+            hidden
+            type="file"
+            multiple
+            accept={MEDIA_TYPES}
+            disabled={busy}
+            onChange={(event) => addFiles(event.currentTarget)}
+          />
+          {!originalId && (
+            <details className="group rounded-xl border px-3 sm:px-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground group-open:rotate-180"
                 />
-              </div>
-              <label className="block min-w-0 space-y-2.5" htmlFor="newsfeed-milestone">
-                <ComposerSectionLabel>Attach a milestone (optional)</ComposerSectionLabel>
-                <select
-                  id="newsfeed-milestone"
-                  value={milestoneId}
-                  onChange={(event) => {
-                    setMilestoneId(event.target.value);
-                    setMilestoneConfirmed(false);
-                  }}
-                  disabled={busy || milestones === undefined || !milestones.length}
-                  className="h-11 w-full rounded-xl border bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                >
-                  <option value="">
-                    {milestones?.length === 0 ? "No milestone available" : "No milestone"}
-                  </option>
-                  {milestones?.map((milestone) => (
-                    <option key={milestone.id} value={milestone.id}>
-                      {milestone.title} · {milestone.status}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedMilestone && (
-                <label className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4 text-sm leading-relaxed text-foreground sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={milestoneConfirmed}
-                    onChange={(event) => setMilestoneConfirmed(event.target.checked)}
-                    disabled={busy}
-                    className="mt-1 size-4 shrink-0 accent-primary"
-                  />
-                  <span>
-                    I confirm this public post may show “{selectedMilestone.title}” and its current
-                    status (“{selectedMilestone.status}”). Amounts, files, and agreement details
-                    will stay private.
+                Tags and milestone
+                {selectedTags.length > 0 && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {selectedTags.length} {selectedTags.length === 1 ? "tag" : "tags"}
                   </span>
+                )}
+                {milestoneId && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {milestoneConfirmed ? "Milestone attached" : "Confirm milestone"}
+                  </span>
+                )}
+              </summary>
+              <div className="grid gap-4 border-t py-4 sm:grid-cols-2">
+                <div className="min-w-0 space-y-2.5">
+                  <label className="block space-y-2.5" htmlFor="newsfeed-post-tags">
+                    <ComposerSectionLabel>Tags</ComposerSectionLabel>
+                    <Input
+                      id="newsfeed-post-tags"
+                      value={tagText}
+                      onChange={(event) => setTagText(event.target.value)}
+                      disabled={busy}
+                      placeholder="Figma, DesignSystems"
+                      className="h-11 rounded-xl text-base"
+                      aria-describedby="newsfeed-post-tags-help"
+                    />
+                    <span
+                      id="newsfeed-post-tags-help"
+                      className="block text-xs text-muted-foreground"
+                    >
+                      Add up to five tags, separated by commas or spaces.
+                    </span>
+                  </label>
+                  <SuggestedTagChips
+                    tags={postTags}
+                    selectedTags={selectedTags}
+                    disabled={busy}
+                    onToggle={toggleTag}
+                  />
+                </div>
+                <label className="block min-w-0 space-y-2.5" htmlFor="newsfeed-milestone">
+                  <ComposerSectionLabel>Attach a milestone (optional)</ComposerSectionLabel>
+                  <select
+                    id="newsfeed-milestone"
+                    value={milestoneId}
+                    onChange={(event) => {
+                      setMilestoneId(event.target.value);
+                      setMilestoneConfirmed(false);
+                    }}
+                    disabled={busy || milestones === undefined || !milestones.length}
+                    className="h-11 w-full rounded-xl border bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                  >
+                    <option value="">
+                      {milestones?.length === 0 ? "No milestone available" : "No milestone"}
+                    </option>
+                    {milestones?.map((milestone) => (
+                      <option key={milestone.id} value={milestone.id}>
+                        {milestone.title} · {milestone.status}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              )}
-            </div>
-          </details>
+                {selectedMilestone && (
+                  <label className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4 text-sm leading-relaxed text-foreground sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={milestoneConfirmed}
+                      onChange={(event) => setMilestoneConfirmed(event.target.checked)}
+                      disabled={busy}
+                      className="mt-1 size-4 shrink-0 accent-primary"
+                    />
+                    <span>
+                      I confirm this public post may show "{selectedMilestone.title}" and its
+                      current status ("{selectedMilestone.status}"). Amounts, files, and agreement
+                      details will stay private.
+                    </span>
+                  </label>
+                )}
+              </div>
+            </details>
+          )}
+          <ImageEditor
+            file={files.find((file) => file.key === editingImageKey)?.file ?? null}
+            onOpenChange={(open) => {
+              if (!open) setEditingImageKey(null);
+            }}
+            onSave={(edited) => {
+              if (editingImageKey) applyImageEdits(editingImageKey, edited);
+              setEditingImageKey(null);
+            }}
+          />
+        </div>
+        {!originalId && (
+          <div className="hidden min-h-0 w-[48%] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-muted/20 px-4 py-4 md:flex sm:px-5">
+            <ComposerSectionLabel>Post preview</ComposerSectionLabel>
+            <PostDraftPreview
+              viewer={viewer}
+              body={body}
+              tags={selectedTags}
+              files={files}
+              milestone={selectedMilestone}
+              milestoneConfirmed={milestoneConfirmed}
+            />
+          </div>
         )}
-        <ImageEditor
-          file={files.find((file) => file.key === editingImageKey)?.file ?? null}
-          onOpenChange={(open) => {
-            if (!open) setEditingImageKey(null);
-          }}
-          onSave={(edited) => {
-            if (editingImageKey) applyImageEdits(editingImageKey, edited);
-            setEditingImageKey(null);
-          }}
-        />
       </div>
       <footer className="shrink-0 space-y-2 border-t px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-6">
         {error && (

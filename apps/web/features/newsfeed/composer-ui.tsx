@@ -30,7 +30,7 @@ export function ComposerDialogContent({ children }: { children: ReactNode }) {
   return (
     <ResponsiveDialogContent
       ref={fitMobileComposer}
-      className="hr-newsfeed-dialog flex max-h-[min(90dvh,44rem)] flex-col gap-0 overflow-hidden rounded-t-2xl border bg-background p-0 data-[vaul-drawer-direction=bottom]:max-h-[95dvh] md:rounded-2xl"
+      className="hr-newsfeed-dialog flex max-h-[min(90dvh,44rem)] flex-col gap-0 overflow-hidden rounded-t-2xl border bg-background p-0 data-[vaul-drawer-direction=bottom]:max-h-[95dvh] md:max-w-4xl md:rounded-2xl"
     >
       {children}
     </ResponsiveDialogContent>

@@ -183,7 +183,11 @@ export function FormStepTabs({
         </div>
       </div>
 
-      <Progress value={progress} aria-label={progressLabel} className="h-1.5 bg-muted" />
+      <Progress
+        value={progress}
+        aria-label={progressLabel}
+        className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-(--mode-solid)"
+      />
 
       <p className="text-xs text-muted-foreground">
         {progressText ?? `Step ${activeIndex + 1} of ${steps.length}`}

@@ -40,14 +40,15 @@ body {
 /* ── Mode theming ──────────────────────────────────────────────────────────
    Freelancer mode keeps the default Highrable orange. Client mode re-points the
    same tokens to yellow so every token-based surface changes colour together.
-   --mode-text is a darker shade used wherever the colour is applied to text. */
+   --mode-text is a darker shade used wherever the colour is applied to text.
+   --mode-on is the text colour on a mode-coloured fill: white on orange, dark on yellow. */
 [data-mode="freelancer"],
 [data-mode="admin"] {
   --mode-text: #b94a00;
   --mode-soft: #fff1e5;
   --mode-soft-2: #ffe2c7;
   --mode-solid: #ff8c42;
-  --mode-on: #35180b;
+  --mode-on: #ffffff;
   --mode-page: var(--background);
   --mode-border: #f4c7a5;
   --mode-gradient: linear-gradient(90deg, #ff8c42, #ff6b6b);
@@ -56,7 +57,7 @@ body {
 }
 
 [data-mode="admin"] {
-  --mode-on: #35180b;
+  --mode-on: #ffffff;
   --mode-gradient: linear-gradient(90deg, #ff8c42, #ff6b6b 70%, #ffc766);
   --mode-page: var(--background);
   --mode-border: #f1c48b;
@@ -355,7 +356,7 @@ body {
 
 .hr-app-main :is(input, textarea, select):focus-visible,
 .hr-app-main [data-slot="select-trigger"]:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 1px solid color-mix(in srgb, var(--ring) 40%, transparent);
   outline-offset: 2px;
 }
 
@@ -545,7 +546,12 @@ body {
 
 .hr-newsfeed-page [data-slot="button"].hr-v2-button-primary,
 .hr-newsfeed-dialog [data-slot="button"].hr-v2-button-primary {
-  color: #35180b;
+  color: #ffffff;
+}
+
+[data-mode="client"] .hr-newsfeed-page [data-slot="button"].hr-v2-button-primary,
+[data-mode="client"] .hr-newsfeed-dialog [data-slot="button"].hr-v2-button-primary {
+  color: #3b2f00;
 }
 
 .hr-newsfeed-page [data-slot="button"][data-variant="default"]:hover:not(:disabled),

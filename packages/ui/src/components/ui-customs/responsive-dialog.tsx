@@ -143,7 +143,7 @@ const ResponsiveDialogContent = React.forwardRef<HTMLDivElement, ResponsiveDialo
         <DialogContent
           ref={ref}
           className={cn(
-            "flex max-h-[min(90vh,calc(100vh-4rem))] w-[calc(100vw-2rem)] flex-col",
+            "flex max-h-[min(90vh,calc(100vh-4rem))] w-[calc(100vw-2rem)] flex-col gap-0 p-0",
             className,
           )}
         >
@@ -153,7 +153,7 @@ const ResponsiveDialogContent = React.forwardRef<HTMLDivElement, ResponsiveDialo
     }
 
     return (
-      <DrawerContent ref={ref} className={cn("flex max-h-[90dvh] flex-col", className)}>
+      <DrawerContent ref={ref} className={cn("flex max-h-[92dvh] flex-col", className)}>
         {children}
       </DrawerContent>
     );
@@ -170,13 +170,18 @@ const ResponsiveDialogHeader = ({ className, ...props }: ResponsiveDialogHeaderP
   if (isDesktop) {
     return (
       <DialogHeader
-        className={cn("border-b border-border px-5 py-4 sm:px-6", className)}
+        className={cn("shrink-0 gap-1.5 border-b border-border px-6 pt-6 pr-16 pb-5", className)}
         {...props}
       />
     );
   }
 
-  return <DrawerHeader className={cn("border-b border-border text-left", className)} {...props} />;
+  return (
+    <DrawerHeader
+      className={cn("shrink-0 gap-1 border-b border-border px-5 pt-3 pb-4 text-left", className)}
+      {...props}
+    />
+  );
 };
 ResponsiveDialogHeader.displayName = "ResponsiveDialogHeader";
 
@@ -191,7 +196,7 @@ const ResponsiveDialogTitle = React.forwardRef<HTMLHeadingElement, ResponsiveDia
       return (
         <DialogTitle
           ref={ref}
-          className={cn("font-sans text-xl leading-none font-bold tracking-tight", className)}
+          className={cn("font-sans text-xl leading-tight font-bold tracking-tight", className)}
           {...props}
         />
       );
@@ -200,7 +205,7 @@ const ResponsiveDialogTitle = React.forwardRef<HTMLHeadingElement, ResponsiveDia
     return (
       <DrawerTitle
         ref={ref}
-        className={cn("font-sans text-lg leading-none font-bold tracking-tight", className)}
+        className={cn("font-sans text-lg leading-tight font-bold tracking-tight", className)}
         {...props}
       />
     );
@@ -221,7 +226,7 @@ const ResponsiveDialogDescription = React.forwardRef<
     return (
       <DialogDescription
         ref={ref}
-        className={cn("font-sans text-sm text-muted-foreground", className)}
+        className={cn("font-sans text-sm leading-relaxed text-muted-foreground", className)}
         {...props}
       />
     );
@@ -230,7 +235,7 @@ const ResponsiveDialogDescription = React.forwardRef<
   return (
     <DrawerDescription
       ref={ref}
-      className={cn("font-sans text-sm text-muted-foreground", className)}
+      className={cn("font-sans text-sm leading-relaxed text-muted-foreground", className)}
       {...props}
     />
   );
@@ -249,7 +254,7 @@ const ResponsiveDialogBody = React.forwardRef<HTMLDivElement, ResponsiveDialogBo
         <div
           ref={ref}
           className={cn(
-            "max-h-[min(90vh,42rem)] overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-5",
+            "min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-6 py-5",
             className,
           )}
         >
@@ -262,7 +267,7 @@ const ResponsiveDialogBody = React.forwardRef<HTMLDivElement, ResponsiveDialogBo
       <div
         ref={ref}
         className={cn(
-          "max-h-[calc(90dvh-8rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4",
+          "min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-4",
           className,
         )}
       >
@@ -282,13 +287,21 @@ const ResponsiveDialogFooter = ({ className, ...props }: ResponsiveDialogFooterP
   if (isDesktop) {
     return (
       <DialogFooter
-        className={cn("border-t border-[#e8e8e8] px-5 py-4 sm:px-6", className)}
+        className={cn("shrink-0 border-t border-border bg-muted/40 px-6 py-4", className)}
         {...props}
       />
     );
   }
 
-  return <DrawerFooter className={cn("border-t border-[#e8e8e8] pt-2", className)} {...props} />;
+  return (
+    <DrawerFooter
+      className={cn(
+        "shrink-0 border-t border-border bg-muted/40 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        className,
+      )}
+      {...props}
+    />
+  );
 };
 ResponsiveDialogFooter.displayName = "ResponsiveDialogFooter";
 

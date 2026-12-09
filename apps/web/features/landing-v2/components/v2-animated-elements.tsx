@@ -178,7 +178,7 @@ export function V2AnnouncementMarquee() {
         {[0, 1].map((group) => (
           <div
             key={group}
-            className="flex shrink-0 items-center gap-9 pr-9 font-sans text-base font-semibold text-[#35180b] sm:text-lg"
+            className="flex shrink-0 items-center gap-9 pr-9 font-sans text-base font-semibold text-white sm:text-lg"
           >
             {MARQUEE_ITEMS.map((item, index) => (
               <span key={`${group}-${index}`} className="flex shrink-0 items-center gap-9">

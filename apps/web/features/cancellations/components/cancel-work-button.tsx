@@ -9,13 +9,6 @@ import { SafetyInfoDisclosure } from "@repo/ui/components/highrable/safety-info-
 import { Button } from "@repo/ui/components/ui/button";
 import { Checkbox } from "@repo/ui/components/ui/checkbox";
 import {
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@repo/ui/components/ui/dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -27,6 +20,11 @@ import {
   ResponsiveDialog,
   ResponsiveDialogBody,
   ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
 } from "@repo/ui/responsive-dialog";
 import { useMutation, useQuery } from "convex/react";
 import { Ban, RotateCcw, XCircle } from "lucide-react";
@@ -279,7 +277,7 @@ export function CancelWorkButton({
 
       {isClient && !displayedRequest ? (
         <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild>
+          <ResponsiveDialogTrigger asChild>
             <Button
               type="button"
               variant={eligibility?.blocked ? "outline" : "secondary"}
@@ -289,16 +287,16 @@ export function CancelWorkButton({
               {eligibility?.blocked ? <Ban className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
               {buttonLabel}
             </Button>
-          </DialogTrigger>
+          </ResponsiveDialogTrigger>
 
           <ResponsiveDialogContent className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>{buttonLabel}</DialogTitle>
-              <DialogDescription>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>{buttonLabel}</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 Cancellation is checked against payment hold, proof, deadline, revision, and dispute
                 state before any on-chain action is allowed.
-              </DialogDescription>
-            </DialogHeader>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
 
             <ResponsiveDialogBody>
               <div className="space-y-4">
@@ -370,21 +368,21 @@ export function CancelWorkButton({
 
                 {submitError ? <p className="text-sm text-red-700">{submitError}</p> : null}
               </div>
-
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
-                  Close
-                </Button>
-                <Button
-                  type="button"
-                  disabled={!canSubmit}
-                  onClick={() => void handleCreateRequest()}
-                  className="disabled:opacity-60"
-                >
-                  {isSubmitting ? "Submitting..." : buttonLabel}
-                </Button>
-              </DialogFooter>
             </ResponsiveDialogBody>
+
+            <ResponsiveDialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+                Close
+              </Button>
+              <Button
+                type="button"
+                disabled={!canSubmit}
+                onClick={() => void handleCreateRequest()}
+                className="disabled:opacity-60"
+              >
+                {isSubmitting ? "Submitting..." : buttonLabel}
+              </Button>
+            </ResponsiveDialogFooter>
           </ResponsiveDialogContent>
         </ResponsiveDialog>
       ) : null}

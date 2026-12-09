@@ -25,7 +25,7 @@ import type { TAssetAmount, TDashboardMode } from "@/features/dashboard/types";
 const WORK_TABS = [
   ["applied", "Applications"],
   ["progress", "In progress"],
-  ["payments", "Payments received"],
+  ["payments", "Payments"],
 ] as const;
 
 const DASHBOARD_COPY: Record<
@@ -186,7 +186,7 @@ export function DashboardPage() {
                   <TabsTrigger
                     key={value}
                     value={value}
-                    className="h-auto min-w-0 rounded-none px-1.5 py-3 text-center text-xs leading-tight !whitespace-normal data-[state=active]:font-semibold data-[state=active]:text-(--mode-text) data-[state=active]:after:bg-(--mode-solid) sm:flex-none sm:px-3 sm:text-sm"
+                    className="h-auto flex-1 min-w-0 rounded-none px-1.5 py-3 text-center text-xs leading-tight data-[state=active]:font-semibold data-[state=active]:text-(--mode-text) data-[state=active]:after:bg-(--mode-solid) sm:flex-none sm:px-3 sm:text-sm"
                   >
                     {label}
                   </TabsTrigger>

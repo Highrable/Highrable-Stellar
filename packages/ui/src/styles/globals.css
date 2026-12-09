@@ -78,7 +78,7 @@
   --popover: #1f1f1f;
   --popover-foreground: #fafafa;
   --primary: #ff8c42;
-  --primary-foreground: #35180b;
+  --primary-foreground: #ffffff;
   --secondary: #292521;
   --secondary-foreground: #fafafa;
   --muted: #292929;
@@ -270,7 +270,7 @@
   }
   .hr-v2-number-badge {
     background-image: var(--highrable-gradient-primary-strong);
-    color: #35180b;
+    color: #fff;
   }
   .hr-v2-step-badge {
     background-color: var(--card);

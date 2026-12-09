@@ -606,7 +606,7 @@ export function PasskeySmartAccountCard() {
       </div>
 
       <Dialog open={isContractPickerOpen} onOpenChange={(open) => !open && dismissContractPicker()}>
-        <DialogContent className="max-w-2xl border-border bg-white">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Select Passkey Account</DialogTitle>
             <DialogDescription className="text-sm">

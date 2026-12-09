@@ -41,7 +41,7 @@ export function WalletStatusCard() {
       <div
         className="hr-mode-fill relative h-full w-full overflow-hidden rounded-2xl p-5 shadow-lg sm:p-6"
         style={{
-          backgroundImage: "var(--mode-gradient)",
+          backgroundImage: "var(--highrable-button-gradient)",
           color: "var(--mode-on, #fff)",
         }}
       >

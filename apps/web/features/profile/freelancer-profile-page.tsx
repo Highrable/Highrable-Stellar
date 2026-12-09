@@ -7,7 +7,6 @@ import { PageLoadingState } from "@/features/common/components/layout/page-loadi
 import { RouteEmptyState } from "@/features/common/components/layout/route-surface";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { ModeSwitchCard } from "@/features/mode";
-import { ProfessionalActivity } from "@/features/newsfeed/profile";
 import { EditFreelancerProfileForm } from "@/features/profile/components/edit-freelancer-profile-form";
 import { FreelancerProfileHeader } from "@/features/profile/components/freelancer-profile-header";
 import { FreelancerReputationSection } from "@/features/profile/components/freelancer-reputation-section";
@@ -121,8 +120,8 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
         stats={stats}
         reviews={verifiedReviews}
         contracts={recentContracts}
+        walletAddress={decodedWalletAddress}
       />
-      <ProfessionalActivity walletAddress={decodedWalletAddress} />
     </div>
   );
 }

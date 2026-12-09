@@ -12,6 +12,7 @@ import {
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { StatusBadge } from "@/features/marketplace/components/status-badge";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
+import { ProfessionalActivity } from "@/features/newsfeed/profile";
 import {
   formatAssetAmountList,
   getReviewCompletionType,
@@ -34,6 +35,7 @@ interface IFreelancerReputationSectionProps {
   readonly stats: TFreelancerProfileStats;
   readonly reviews: readonly TVerifiedFreelancerReview[];
   readonly contracts: readonly TFreelancerRecentContract[];
+  readonly walletAddress: string;
 }
 
 interface IStatItem {
@@ -42,7 +44,11 @@ interface IStatItem {
   readonly helper: string;
 }
 
-type TReputationTab = readonly [value: "reviews" | "history", label: string, count: string];
+type TReputationTab = readonly [
+  value: "reviews" | "history" | "activity",
+  label: string,
+  count: string,
+];
 
 function getStatItems(stats: TFreelancerProfileStats): readonly IStatItem[] {
   const earnedValue = formatAssetAmountList(
@@ -86,11 +92,15 @@ function ReputationEmptyState({ children }: { readonly children: ReactNode }) {
 function StatsPanel({ stats }: { readonly stats: TFreelancerProfileStats }) {
   const items = getStatItems(stats);
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="bg-card p-4">
-          <StatCard label={item.label} value={item.value} description={item.helper} />
-        </div>
+        <StatCard
+          key={item.label}
+          className="hr-card-surface rounded-3xl p-5 sm:p-6"
+          label={item.label}
+          value={item.value}
+          description={item.helper}
+        />
       ))}
     </div>
   );
@@ -255,10 +265,12 @@ export function FreelancerReputationSection({
   stats,
   reviews,
   contracts,
+  walletAddress,
 }: IFreelancerReputationSectionProps) {
   const reputationTabs: readonly TReputationTab[] = [
     ["reviews", "Reviews", reviews.length.toString()],
     ["history", "Work history", contracts.length.toString()],
+    ["activity", "Activity", ""],
   ];
 
   return (
@@ -285,28 +297,36 @@ export function FreelancerReputationSection({
 
       <section aria-labelledby="freelancer-work-title" className="space-y-3">
         <h2 id="freelancer-work-title" className="sr-only">
-          Reviews and work history
+          Reviews, work history, and activity
         </h2>
-        <Tabs defaultValue="reviews" className="gap-4">
-          <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b pb-0">
-            {reputationTabs.map(([value, label, count]) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="flex-none rounded-none px-0 py-2.5 text-sm data-[state=active]:font-medium data-[state=active]:after:bg-(--mode-solid)"
-              >
-                {label}
-                <span className="hr-text-muted ml-1.5 font-normal">{count}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value="reviews">
-            <VerifiedReviewsPanel reviews={reviews} />
-          </TabsContent>
-          <TabsContent value="history">
-            <WorkHistoryPanel contracts={contracts} />
-          </TabsContent>
-        </Tabs>
+        <div className="hr-card-surface rounded-3xl p-4 sm:p-6">
+          <Tabs defaultValue="reviews" className="gap-5">
+            <TabsList
+              variant="line"
+              className="h-auto w-full justify-start gap-1 border-b border-border/70 px-0 pb-0 sm:gap-3"
+            >
+              {reputationTabs.map(([value, label, count]) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-auto min-w-0 flex-1 rounded-none px-1.5 py-3 text-center text-xs leading-tight data-[state=active]:font-semibold data-[state=active]:text-(--mode-text) data-[state=active]:after:bg-(--mode-solid) sm:flex-none sm:px-3 sm:text-sm"
+                >
+                  {label}
+                  {count ? <span className="hr-text-muted ml-1.5 font-normal">{count}</span> : null}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="reviews">
+              <VerifiedReviewsPanel reviews={reviews} />
+            </TabsContent>
+            <TabsContent value="history">
+              <WorkHistoryPanel contracts={contracts} />
+            </TabsContent>
+            <TabsContent value="activity">
+              <ProfessionalActivity walletAddress={walletAddress} />
+            </TabsContent>
+          </Tabs>
+        </div>
       </section>
     </div>
   );

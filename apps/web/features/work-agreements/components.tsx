@@ -582,7 +582,7 @@ function ClientUploadedAgreementPicker({
           <AttachmentPreviewCard attachment={selectedFile} readOnly />
         </div>
       ) : (
-        <p className="rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
+        <p className="rounded-2xl border border-border bg-muted p-4 text-sm text-muted-foreground">
           No agreement file selected.
         </p>
       )}
@@ -656,7 +656,7 @@ function AgreementWorkspaceSection({
 function AgreementMarkdownPreview({ markdown }: { markdown?: string }) {
   if (!markdown) {
     return (
-      <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-white p-4 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-white p-4 text-sm text-muted-foreground">
         Agreement preview could not be generated. Please try again.
       </p>
     );
@@ -964,7 +964,7 @@ export function AgreementChangeSummary({
 }) {
   if (!previousVersion || !proposedVersion) {
     return (
-      <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-muted/50 p-3 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-muted/50 p-3 text-sm text-muted-foreground">
         No amendment comparison is available yet.
       </p>
     );
@@ -990,7 +990,7 @@ export function AgreementChangeSummary({
   ].filter(Boolean);
 
   return (
-    <ul className="text-hr-text-primary space-y-2 rounded-lg border border-[#d8d8d8] bg-white p-3 text-sm">
+    <ul className="text-hr-text-primary space-y-2 rounded-2xl border border-[#d8d8d8] bg-white p-3 text-sm">
       {(changes.length > 0 ? changes : ["No section-level changes detected."]).map((change) => (
         <li key={change}>{change}</li>
       ))}
@@ -1006,7 +1006,7 @@ export function AgreementVersionCompare({
   readonly proposedVersion?: TAgreementVersion | null;
 }) {
   return (
-    <section className="space-y-3 rounded-lg border border-[#d8d8d8] bg-muted/50 p-4">
+    <section className="space-y-3 rounded-2xl border border-[#d8d8d8] bg-muted/50 p-4">
       <p className="hr-text-secondary text-xs">Version Compare</p>
       <AgreementChangeSummary previousVersion={previousVersion} proposedVersion={proposedVersion} />
     </section>
@@ -1648,7 +1648,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
         ) : null}
 
         {agreement === undefined && walletAddress ? (
-          <p className="text-sm text-gray-500">Loading agreement...</p>
+          <p className="hr-text-muted text-sm">Loading agreement...</p>
         ) : null}
 
         {agreement === null ? <AgreementStatusBadge /> : null}
@@ -1659,7 +1659,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
               open={isAgreementWorkspaceOpen}
               onOpenChange={setIsAgreementWorkspaceOpen}
             >
-              <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <p className="hr-text-primary truncate text-sm font-medium">{agreement.title}</p>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1688,7 +1688,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                 </ResponsiveDialogHeader>
                 <ResponsiveDialogBody>
                   <AgreementPreviewShell agreement={agreement}>
-                    <div className="space-y-6 rounded-lg border border-border p-4">
+                    <div className="space-y-6 rounded-2xl border border-border p-4">
                       <AgreementWorkspaceSection
                         title="Snapshot"
                         description="The terms both parties will rely on for payment, review, and dispute context."
@@ -1720,7 +1720,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                       >
                         {agreement.agreementType === "client_uploaded" ? (
                           <div className="space-y-3">
-                            <div className="flex items-start justify-between gap-3 rounded-md border border-border bg-muted/50 p-3 font-sans text-sm">
+                            <div className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-muted/50 p-3 font-sans text-sm">
                               <p className="text-muted-foreground">
                                 Highrable stores this file with the work record. The client is
                                 responsible for the agreement text they upload.
@@ -1739,7 +1739,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                                 />
                               </div>
                             ) : (
-                              <p className="rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
+                              <p className="rounded-2xl border border-border bg-muted p-4 text-sm text-muted-foreground">
                                 Uploaded agreement metadata is not available.
                               </p>
                             )}
@@ -1933,7 +1933,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                       </AgreementWorkspaceSection>
                     ) : null}
 
-                    <details className="group mt-8 rounded-lg border border-border bg-card p-4">
+                    <details className="group mt-8 rounded-2xl border border-border bg-card p-4">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                         <span>
                           <span className="hr-text-muted text-xs">More details</span>
@@ -2000,7 +2000,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
             </AppButton>
           </div>
         ) : walletAddress && isFreelancerViewer ? (
-          <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-muted/50 p-4 font-sans text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-muted/50 p-4 font-sans text-sm text-muted-foreground">
             The client has not sent a work agreement yet.
           </p>
         ) : null}

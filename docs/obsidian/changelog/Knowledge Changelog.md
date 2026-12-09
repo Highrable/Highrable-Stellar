@@ -194,6 +194,10 @@ source_of_truth: repository
 
 - Documented the UI-only Freelancer/Client mode system, yellow client theme, stepped forms, and plain-language term hints in [[frontend/Feature Slices]].
 
+## 2026-12-09
+
+- Documented milestone project workflow tabs, the product radius/color token scale, and removal of unused UI components (`MilestoneTimeline`, `HeaderProfileLink`, the legacy `landing` slice, unused `@repo/ui` primitives/samples). Corrected stale landing scroll-snap notes in [[frontend/Frontend Overview]].
+
 ## Maintenance rule
 
 Add an entry when documentation structure or a durable system-status classification changes. Feature-level implementation history belongs in version control and the relevant source/module note; this file should stay short.

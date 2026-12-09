@@ -127,7 +127,7 @@ export function MilestoneActionPanel({
   };
 
   return (
-    <div className="space-y-4 rounded-md bg-muted/40 p-4" aria-busy={isPending}>
+    <div className="space-y-4 rounded-2xl bg-muted/40 p-4" aria-busy={isPending}>
       <EscrowActionProgress progress={progress} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="hr-text-primary text-sm font-semibold">Payment</h4>
@@ -168,7 +168,7 @@ export function MilestoneActionPanel({
         <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
       ) : null}
       {walletIdentity.walletType ? (
-        <p className="rounded-lg border border-border/60 bg-muted/50 px-3 py-2 font-sans text-xs text-muted-foreground">
+        <p className="rounded-2xl border border-border/60 bg-muted/50 px-3 py-2 font-sans text-xs text-muted-foreground">
           {isPasskeyMode
             ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
             : "Signing with Freighter or WalletConnect."}

@@ -39,7 +39,7 @@ export function TalentPage() {
               </p>
             </div>
           </div>
-          <div className="rounded-lg border border-dashed border-border p-4">
+          <div className="rounded-2xl border border-dashed border-border p-4">
             <h3 className="hr-text-primary flex items-center gap-2 text-sm font-semibold">
               <Search className="hr-text-muted h-4 w-4" aria-hidden="true" />
               What will be useful here

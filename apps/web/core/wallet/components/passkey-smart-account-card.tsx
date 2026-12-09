@@ -196,14 +196,14 @@ export function PasskeySmartAccountCard() {
 
   if (!isSupported) {
     return (
-      <section className="w-full rounded-2xl border border-gray-200 bg-linear-to-br from-white to-gray-50 p-6 shadow-md">
+      <section className="w-full rounded-2xl border border-border bg-card p-6 shadow-md">
         <div className="flex items-start gap-4">
           <div className="shrink-0 rounded-xl bg-amber-100 p-3 text-amber-600">
             <KeyRound className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-semibold text-gray-900">Passkeys Not Supported</p>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="hr-text-primary font-semibold">Passkeys Not Supported</p>
+            <p className="hr-text-secondary mt-2 text-sm">
               Passkeys are not supported on this browser or device. Please use a compatible browser
               with WebAuthn support.
             </p>
@@ -215,14 +215,14 @@ export function PasskeySmartAccountCard() {
 
   if (!hasConfig) {
     return (
-      <section className="w-full rounded-2xl border border-gray-200 bg-linear-to-br from-white to-gray-50 p-6 shadow-md">
+      <section className="w-full rounded-2xl border border-border bg-card p-6 shadow-md">
         <div className="flex items-start gap-4">
           <div className="shrink-0 rounded-xl bg-red-100 p-3 text-red-600">
             <KeyRound className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-semibold text-gray-900">Configuration Missing</p>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="hr-text-primary font-semibold">Configuration Missing</p>
+            <p className="hr-text-secondary mt-2 text-sm">
               Passkey account setup is not configured. Please contact support to enable this
               feature.
             </p>
@@ -259,13 +259,13 @@ export function PasskeySmartAccountCard() {
                 </Badge>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                <div className="border-b border-gray-200 px-4 py-4">
-                  <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+              <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+                <div className="border-b border-border px-4 py-4">
+                  <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                     Account Address
                   </p>
                   <div className="mt-3 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 font-sans text-sm font-medium break-all text-gray-900">
+                    <p className="hr-text-primary min-w-0 flex-1 font-sans text-sm font-medium break-all">
                       {smartAccountAddress}
                     </p>
                     <AppButton
@@ -281,20 +281,20 @@ export function PasskeySmartAccountCard() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 divide-x divide-gray-200">
+                <div className="grid grid-cols-3 divide-x divide-border">
                   <div className="p-4">
-                    <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                    <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                       XLM Balance
                     </p>
-                    <p className="mt-3 font-sans text-base font-bold wrap-break-word text-gray-900">
+                    <p className="hr-text-primary mt-3 font-sans text-base font-bold wrap-break-word">
                       {formatNativeBalance(nativeBalance)}
                     </p>
                   </div>
                   <div className="p-4">
-                    <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                    <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                       {stablecoinConfig.symbol} balance
                     </p>
-                    <p className="mt-3 font-sans text-base font-bold wrap-break-word text-gray-900">
+                    <p className="hr-text-primary mt-3 font-sans text-base font-bold wrap-break-word">
                       {formatSmartBalance(
                         stablecoinBalance,
                         stablecoinConfig.symbol,
@@ -303,23 +303,23 @@ export function PasskeySmartAccountCard() {
                     </p>
                   </div>
                   <div className="p-4">
-                    <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                    <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                       Fee Readiness
                     </p>
-                    <p className="mt-3 text-sm font-bold wrap-break-word text-gray-900">
+                    <p className="hr-text-primary mt-3 text-sm font-bold wrap-break-word">
                       {formatFeePath(feeReadiness)}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                <div className="flex flex-col items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center">
+              <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+                <div className="flex flex-col items-start justify-between gap-4 border-b border-border px-5 py-4 sm:flex-row sm:items-center">
                   <div>
-                    <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                    <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                       Passkey Execution Status
                     </p>
-                    <p className="mt-2 font-sans text-sm font-semibold text-gray-900">
+                    <p className="hr-text-primary mt-2 font-sans text-sm font-semibold">
                       {feeReadiness?.canExecute ? "Ready to execute payment hold" : "Not ready"}
                     </p>
                   </div>
@@ -335,43 +335,45 @@ export function PasskeySmartAccountCard() {
                     </span>
                   </div>
                 </div>
-                <div className="grid gap-0 divide-y divide-gray-200 text-sm md:grid-cols-2 md:divide-x md:divide-y-0">
+                <div className="grid gap-0 divide-y divide-border text-sm md:grid-cols-2 md:divide-x md:divide-y-0">
                   <div className="space-y-4 p-5">
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Wallet Mode
                       </p>
-                      <p className="mt-2 font-sans font-medium text-gray-900">{activeWalletMode}</p>
+                      <p className="hr-text-primary mt-2 font-sans font-medium">
+                        {activeWalletMode}
+                      </p>
                     </div>
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Type
                       </p>
-                      <p className="mt-2 font-sans font-medium text-gray-900">passkey account</p>
+                      <p className="hr-text-primary mt-2 font-sans font-medium">passkey account</p>
                     </div>
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Network
                       </p>
-                      <p className="mt-2 font-sans font-medium text-gray-900">
+                      <p className="hr-text-primary mt-2 font-sans font-medium">
                         {feeReadiness?.network ?? STELLAR_NETWORK}
                       </p>
                     </div>
                   </div>
                   <div className="space-y-4 p-5">
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Classic Source
                       </p>
-                      <p className="mt-2 font-sans text-xs font-medium break-all text-gray-900">
+                      <p className="hr-text-primary mt-2 font-sans text-xs font-medium break-all">
                         {feeReadiness?.classicSourceAddress ?? "Not available"}
                       </p>
                     </div>
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Funded
                       </p>
-                      <p className="mt-2 font-sans font-medium text-gray-900">
+                      <p className="hr-text-primary mt-2 font-sans font-medium">
                         {feeReadiness?.classicSourceIsFunded ? (
                           <span className="text-emerald-600">✓ Funded</span>
                         ) : (
@@ -380,10 +382,10 @@ export function PasskeySmartAccountCard() {
                       </p>
                     </div>
                     <div>
-                      <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+                      <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
                         Digital dollar readiness
                       </p>
-                      <p className="mt-2 font-sans font-medium text-gray-900">
+                      <p className="hr-text-primary mt-2 font-sans font-medium">
                         {stablecoinBalance.balance === null
                           ? "Balance unreadable. Funding actions will check balance when possible."
                           : `${fromTokenUnits(
@@ -419,7 +421,7 @@ export function PasskeySmartAccountCard() {
               </div>
 
               {feeReadiness && !feeReadiness.canExecute ? (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
                   <p className="font-semibold text-amber-900">Cannot send at this time</p>
                   <p className="mt-2 wrap-break-word text-amber-800">{feeReadiness.reason}</p>
                 </div>
@@ -526,7 +528,7 @@ export function PasskeySmartAccountCard() {
                 Secure your account with your device's biometric or PIN. No seed phrases needed.
               </p>
               {isCreating ? (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800">
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800">
                   <p className="flex items-center gap-2">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
                     Creating account... Follow your device prompt.
@@ -534,7 +536,7 @@ export function PasskeySmartAccountCard() {
                 </div>
               ) : null}
               {isReconnecting ? (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 font-sans text-sm font-medium text-blue-800">
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 font-sans text-sm font-medium text-blue-800">
                   <p className="flex items-center gap-2">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
                     Reconnecting... Follow your device prompt.
@@ -542,7 +544,7 @@ export function PasskeySmartAccountCard() {
                 </div>
               ) : null}
               {isRestoring ? (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800">
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-800">
                   <p className="flex items-center gap-2">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
                     Restoring your session...
@@ -587,7 +589,7 @@ export function PasskeySmartAccountCard() {
           )}
 
           {error ? (
-            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
+            <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm">
               <p className="font-semibold text-red-900">{error}</p>
               <AppButton
                 type="button"
@@ -604,7 +606,7 @@ export function PasskeySmartAccountCard() {
       </div>
 
       <Dialog open={isContractPickerOpen} onOpenChange={(open) => !open && dismissContractPicker()}>
-        <DialogContent className="max-w-2xl border-gray-200 bg-white">
+        <DialogContent className="max-w-2xl border-border bg-white">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Select Passkey Account</DialogTitle>
             <DialogDescription className="text-sm">
@@ -612,10 +614,10 @@ export function PasskeySmartAccountCard() {
             </DialogDescription>
           </DialogHeader>
           <div className="p-4">
-            <p className="font-mono text-xs font-semibold tracking-wider text-gray-600 uppercase">
+            <p className="hr-text-secondary font-mono text-xs font-semibold tracking-wider uppercase">
               Fee Path
             </p>
-            <p className="mt-3 text-base font-bold wrap-break-word text-gray-900">
+            <p className="hr-text-primary mt-3 text-base font-bold wrap-break-word">
               {formatFeePath(feeReadiness)}
             </p>
           </div>
@@ -625,7 +627,7 @@ export function PasskeySmartAccountCard() {
               <button
                 key={contract.contract_id}
                 type="button"
-                className="w-full rounded-xl border border-gray-300 bg-white p-4 text-left transition-all hover:border-highrable-orange-2/40 hover:bg-highrable-orange-2/5 hover:shadow-md focus:ring-2 focus:ring-ring/30 focus:outline-none"
+                className="w-full rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-highrable-orange-2/40 hover:bg-highrable-orange-2/5 hover:shadow-md focus:ring-2 focus:ring-ring/30 focus:outline-none"
                 aria-label={`Select contract ${contract.contract_id}`}
                 onClick={() =>
                   void runPasskeyUiAction(() =>
@@ -635,10 +637,10 @@ export function PasskeySmartAccountCard() {
               >
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-sm font-semibold break-all text-gray-900">
+                    <p className="hr-text-primary font-mono text-sm font-semibold break-all">
                       {contract.contract_id}
                     </p>
-                    <p className="mt-2 text-xs text-gray-600">
+                    <p className="hr-text-secondary mt-2 text-xs">
                       {contract.context_rule_count} rule
                       {contract.context_rule_count === 1 ? "" : "s"} •{" "}
                       {contract.external_signer_count + contract.delegated_signer_count} signer
@@ -653,7 +655,7 @@ export function PasskeySmartAccountCard() {
             ))}
           </div>
           <DialogFooter showCloseButton>
-            <span className="text-xs text-gray-500">
+            <span className="hr-text-muted text-xs">
               Current: {smartAccountAddress ? shortenWalletAddress(smartAccountAddress) : "none"}
             </span>
           </DialogFooter>

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { MilestoneTimeline } from "@repo/ui/components/ui/milestone-timeline";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -107,19 +106,36 @@ describe("product UI primitives", () => {
     expect(badge.className).toContain("bg-emerald-50");
   });
 
-  it("keeps timeline content in supplied order with named states", () => {
+  it("supports workflow strips with completion progress and a named tab list", () => {
+    const onSelect = vi.fn();
+    const workflowSteps: readonly IFormStep[] = Array.from({ length: 6 }, (_, index) => ({
+      id: `milestone-${index + 1}`,
+      title: `Milestone ${index + 1}`,
+      hint: "Fund, deliver, and release.",
+      isComplete: index === 0,
+      hasError: index === 2,
+    }));
     render(
-      <MilestoneTimeline
-        items={[
-          { id: "first", state: "complete", content: <p>Requirements approved</p> },
-          { id: "second", state: "active", content: <p>Core logic audit</p> },
-        ]}
+      <FormStepTabs
+        steps={workflowSteps}
+        activeIndex={1}
+        onSelect={onSelect}
+        idPrefix="project-workflow"
+        ariaLabel="Project workflow steps"
+        progressValue={25}
+        progressLabel="Milestones paid"
+        progressText="1 of 4 milestones paid"
+        scrollable
       />,
     );
 
-    const timeline = screen.getByRole("list", { name: "Project milestones" });
-    expect(timeline.children).toHaveLength(2);
-    expect(screen.getByText("Requirements approved")).toBeTruthy();
-    expect(screen.getByText("Core logic audit")).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Project workflow steps" })).toBeTruthy();
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
+    const progress = screen.getByRole("progressbar", { name: "Milestones paid" });
+    expect(Number(progress.getAttribute("aria-valuenow"))).toBe(25);
+    expect(screen.getByText("1 of 4 milestones paid")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Milestone 3/ }));
+    expect(onSelect).toHaveBeenCalledWith(2);
   });
 });

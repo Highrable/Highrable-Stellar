@@ -74,7 +74,7 @@ export function MilestoneContinuationPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+    <div className="space-y-3 rounded-2xl border border-border bg-muted/30 p-3">
       <div>
         <h4 className="text-sm font-semibold text-foreground">Milestone continuation</h4>
         <p className="mt-1 text-sm text-muted-foreground">{applicationGate.message}</p>

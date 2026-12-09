@@ -548,12 +548,6 @@ input::selection {
   box-shadow: var(--highrable-product-card-shadow);
 }
 
-[data-product-ui="refresh"] .hr-milestone-timeline article {
-  border-radius: 1.25rem;
-  background-color: var(--card);
-  box-shadow: var(--highrable-product-card-shadow);
-}
-
 [data-product-ui="refresh"]
   :is(
     [data-slot="input"],

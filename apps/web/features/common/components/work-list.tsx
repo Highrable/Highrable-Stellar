@@ -35,7 +35,7 @@ export function WorkListRow({
   children,
 }: IWorkListRowProps) {
   return (
-    <li className="hr-clickable-card rounded-lg border bg-card px-4 py-4 transition-colors hover:border-(--mode-border) hover:bg-muted/30 sm:px-5">
+    <li className="hr-clickable-card rounded-2xl border bg-card px-4 py-4 transition-colors hover:border-(--mode-border) hover:bg-muted/30 sm:px-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1">
           <Link
@@ -84,7 +84,7 @@ export function WorkListSkeleton({ rows = 3 }: { readonly rows?: number }) {
   return (
     <div className="flex flex-col gap-3" aria-hidden="true">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex justify-between gap-4 rounded-lg border px-5 py-4">
+        <div key={i} className="flex justify-between gap-4 rounded-2xl border px-5 py-4">
           <div className="w-2/3 space-y-2">
             <div className="h-3.5 w-1/2 animate-pulse rounded bg-muted" />
             <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />

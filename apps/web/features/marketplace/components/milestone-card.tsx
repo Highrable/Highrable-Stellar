@@ -41,10 +41,10 @@ export function MilestoneCard({
     milestone.status === "released";
 
   return (
-    <article className="space-y-4 rounded-lg border p-4 sm:p-5">
+    <article className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="hr-text-primary font-sans text-base font-semibold">
+          <h3 className="hr-text-primary font-sans text-lg font-semibold">
             <span className="hr-text-muted mr-2 font-normal">{milestone.order}.</span>
             {milestone.title}
           </h3>
@@ -67,14 +67,14 @@ export function MilestoneCard({
         </div>
       </div>
 
-      <dl className="grid gap-3 text-sm sm:grid-cols-3">
-        <div>
+      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+        <div className="rounded-2xl bg-muted/60 px-3 py-2">
           <dt className="hr-text-secondary text-xs">Amount</dt>
           <dd className="hr-text-primary font-sans font-medium">
             {formatAmount(milestone.amount)} {formatAssetLabel(milestone.asset)}
           </dd>
         </div>
-        <div>
+        <div className="rounded-2xl bg-muted/60 px-3 py-2">
           <dt className="hr-text-secondary text-xs">Assigned freelancer</dt>
           <dd className="hr-text-primary font-sans font-medium">
             {milestone.assignedFreelancerWallet ? (
@@ -89,7 +89,7 @@ export function MilestoneCard({
             )}
           </dd>
         </div>
-        <div>
+        <div className="rounded-2xl bg-muted/60 px-3 py-2">
           <dt className="hr-text-secondary text-xs">Applications</dt>
           <dd className="hr-text-primary font-sans font-medium">{safeApplications.length}</dd>
         </div>
@@ -106,7 +106,7 @@ export function MilestoneCard({
 
       {!isFunded ? <TrustSafetyNotice type="unfunded" compact /> : null}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.85fr)]">
+      <div className="space-y-6">
         <div className="space-y-4">
           <MilestoneContinuationPanel
             job={job}

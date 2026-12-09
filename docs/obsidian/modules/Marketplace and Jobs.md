@@ -2,7 +2,7 @@
 type: module
 area: marketplace
 status: current
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 source_of_truth: repository
 ---
 
@@ -60,7 +60,7 @@ agreement/escrow flow → funded → submitted/revision → completed/cancelled/
 
 ## Common Change Locations
 
-Change schema/status fields in `jobs/schema.ts`; validation and transitions in `jobs/helpers.ts`/`mutations.ts`; marketplace composition in `features/marketplace`; route metadata in `app/marketplace/jobs/[jobId]/page.tsx`. Quick-job details organize participant actions into Hiring & Payment, Agreement, and Work tabs. Availability and completion derive from the live job, escrow, and `getAgreementStatusForParent` query. New work requires accepted terms and verified funding; already-progressed legacy jobs and terminal states retain Work access. Tabs guide navigation; existing role visibility, component guards, Convex authorization, and contract checks remain authoritative. Job detail renders ordered milestone records with the shared `packages/ui` `MilestoneTimeline`; its display reads existing statuses and does not own milestone gates or action permissions.
+Change schema/status fields in `jobs/schema.ts`; validation and transitions in `jobs/helpers.ts`/`mutations.ts`; marketplace composition in `features/marketplace`; route metadata in `app/marketplace/jobs/[jobId]/page.tsx`. Quick-job details organize participant actions into Hiring & Payment, Agreement, and Work tabs. Availability and completion derive from the live job, escrow, and `getAgreementStatusForParent` query. New work requires accepted terms and verified funding; already-progressed legacy jobs and terminal states retain Work access. Tabs guide navigation; existing role visibility, component guards, Convex authorization, and contract checks remain authoritative. Milestone project details organize the project into workflow tabs (Agreement for participants, then one tab per milestone) derived from `getMilestoneProjectSummary` and the agreement status; the tabs read existing statuses and do not own milestone gates or action permissions.
 
 ## Risks / Gotchas
 

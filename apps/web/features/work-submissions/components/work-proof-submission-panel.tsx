@@ -738,18 +738,18 @@ function WorkProofSubmissionDialogContent({
         {canViewProof && submissions === undefined ? (
           <div className="grid gap-4">
             {[0, 1].map((item) => (
-              <div key={item} className="h-32 animate-pulse border border-[#e8e8e8] bg-gray-50" />
+              <div key={item} className="h-32 animate-pulse border border-[#e8e8e8] bg-muted/40" />
             ))}
           </div>
         ) : latestSubmission ? (
           <div className="space-y-8">
-            <article className="rounded-lg border bg-white p-4 sm:p-5">
+            <article className="rounded-2xl border bg-white p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#e8e8e8] pb-4">
                 <div className="flex items-center gap-3">
                   <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-xs font-medium">
                     {getStatusLabel(latestSubmission.status)}
                   </Badge>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                  <span className="hr-text-muted inline-flex items-center gap-1.5 text-xs font-medium">
                     <Clock3 className="h-3.5 w-3.5" />
                     Submitted {formatDate(latestSubmission.submittedAt)}
                   </span>
@@ -839,7 +839,7 @@ function WorkProofSubmissionDialogContent({
                                   : "original version"
                                 : "change request"}
                             </Badge>
-                            <span className="font-mono text-[11px] font-medium text-gray-500">
+                            <span className="hr-text-muted font-mono text-[11px] font-medium">
                               {formatDate(event.at)}
                             </span>
                           </div>
@@ -961,7 +961,7 @@ export function WorkProofSubmissionPanel({
   const isReleased = escrow?.status === "released" || job.status === "completed";
 
   return (
-    <section className="rounded-lg border p-4" aria-label="Work submission">
+    <section className="rounded-2xl border p-4" aria-label="Work submission">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">

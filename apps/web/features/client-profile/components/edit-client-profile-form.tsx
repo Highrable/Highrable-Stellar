@@ -84,7 +84,7 @@ export function EditClientProfileForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-4 rounded-lg border border-[#e8e8e8] bg-white p-5"
+      className="space-y-4 rounded-2xl border border-[#e8e8e8] bg-white p-5"
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">

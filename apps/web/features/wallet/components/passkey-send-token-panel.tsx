@@ -79,8 +79,8 @@ export function PasskeySendTokenPanel({
     return (
       <section className="overflow-hidden rounded-lg border border-border">
         {/* Header */}
-        <div className="border-b border-gray-200 bg-gray-50 px-5 py-4">
-          <p className="text-xs font-semibold text-gray-600">Confirm Transfer</p>
+        <div className="border-b border-border bg-muted/40 px-5 py-4">
+          <p className="hr-text-secondary text-xs font-semibold">Confirm Transfer</p>
           <p className="mt-1 font-sans text-sm text-muted-foreground">
             Review before passkey approval.
           </p>
@@ -89,31 +89,31 @@ export function PasskeySendTokenPanel({
         <div className="space-y-5 p-5">
           <dl className="grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-semibold text-gray-600">Asset</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Asset</dt>
               <dd className="mt-2 font-sans text-sm font-semibold text-foreground">
                 {selectedAssetSymbol}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-gray-600">Amount</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Amount</dt>
               <dd className="mt-2 font-sans text-sm font-semibold text-foreground">
                 {transfer.draft.amount} {selectedAssetSymbol}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-gray-600">From</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">From</dt>
               <dd className="mt-2 font-mono text-xs break-all text-foreground">
                 {formatAddress(smartAccountAddress)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-gray-600">Recipient</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Recipient</dt>
               <dd className="mt-2 font-mono text-xs break-all text-foreground">
                 {formatAddress(transfer.draft.recipientAddress.trim().toUpperCase())}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-gray-600">Recipient Type</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Recipient Type</dt>
               <dd className="mt-2 font-sans text-sm text-foreground">
                 {transfer.validation.recipientType === "contract_account"
                   ? "passkey account"
@@ -121,11 +121,11 @@ export function PasskeySendTokenPanel({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-gray-600">Network</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Network</dt>
               <dd className="mt-2 font-sans text-sm text-foreground">{STELLAR_NETWORK}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs font-semibold text-gray-600">Estimated Fee Path</dt>
+              <dt className="hr-text-secondary text-xs font-semibold">Estimated Fee Path</dt>
               <dd className="mt-2 font-sans text-sm text-foreground">
                 {feePath}
                 {transfer.readiness.feeSourceAddress
@@ -167,9 +167,9 @@ export function PasskeySendTokenPanel({
   return (
     <section className="overflow-hidden rounded-lg border border-border">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-4">
+      <div className="flex items-center justify-between border-b border-border bg-muted/40 px-5 py-4">
         <div>
-          <p className="text-xs font-semibold text-gray-600">Send Token</p>
+          <p className="hr-text-secondary text-xs font-semibold">Send Token</p>
           <p className="mt-1 font-sans text-sm text-muted-foreground">passkey account transfer</p>
         </div>
         <Button
@@ -195,7 +195,10 @@ export function PasskeySendTokenPanel({
         {/* Asset + Recipient row */}
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
           <div className="space-y-2">
-            <Label htmlFor="passkey-transfer-asset" className="text-xs font-semibold text-gray-600">
+            <Label
+              htmlFor="passkey-transfer-asset"
+              className="hr-text-secondary text-xs font-semibold"
+            >
               Asset
             </Label>
             <Select
@@ -223,7 +226,7 @@ export function PasskeySendTokenPanel({
           <div className="space-y-2">
             <Label
               htmlFor="passkey-transfer-recipient"
-              className="text-xs font-semibold text-gray-600"
+              className="hr-text-secondary text-xs font-semibold"
             >
               Recipient
             </Label>
@@ -245,7 +248,7 @@ export function PasskeySendTokenPanel({
           <div className="space-y-2">
             <Label
               htmlFor="passkey-transfer-amount"
-              className="text-xs font-semibold text-gray-600"
+              className="hr-text-secondary text-xs font-semibold"
             >
               Amount
             </Label>
@@ -258,14 +261,14 @@ export function PasskeySendTokenPanel({
               className="font-mono"
             />
           </div>
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-            <p className="text-xs font-semibold text-gray-600">Balance</p>
+          <div className="rounded-2xl border border-border bg-muted/40 px-4 py-3">
+            <p className="hr-text-secondary text-xs font-semibold">Balance</p>
             <p className="mt-2 font-sans text-sm font-semibold text-foreground">{balanceDisplay}</p>
           </div>
         </div>
 
         {/* Info bar */}
-        <div className="grid gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4 font-sans text-xs text-muted-foreground sm:grid-cols-3">
+        <div className="grid gap-2 rounded-2xl border border-border bg-muted/40 p-4 font-sans text-xs text-muted-foreground sm:grid-cols-3">
           <p className="flex items-center gap-2">
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-highrable-orange-2"

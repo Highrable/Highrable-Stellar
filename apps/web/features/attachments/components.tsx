@@ -359,7 +359,7 @@ export function AttachmentPreviewCard({
 export function AttachmentList({ attachments, readOnly = false, onRemove }: IAttachmentListProps) {
   if (attachments.length === 0) {
     return (
-      <div className="hr-text-secondary flex items-center gap-2 rounded-lg border border-dashed border-border px-4 py-4 font-sans text-sm">
+      <div className="hr-text-secondary flex items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-4 font-sans text-sm">
         <span aria-hidden="true" className="hr-text-muted">
           ·
         </span>
@@ -749,7 +749,7 @@ export function AttachmentUploader({
       />
 
       {/* Protected preview toggle */}
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 px-4 py-3">
         <label
           htmlFor={protectedPreviewId}
           className="hr-text-primary flex min-w-0 cursor-pointer items-center gap-2 text-sm font-semibold"

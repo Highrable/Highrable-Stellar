@@ -64,7 +64,7 @@ export function DisputeResponseComposer({
 
   return (
     <form
-      className="space-y-3 rounded-lg border p-4"
+      className="space-y-3 rounded-2xl border p-4"
       aria-describedby={error ? errorId : undefined}
       onSubmit={(event) => {
         event.preventDefault();

@@ -17,7 +17,7 @@ export function RegistryRegistrationCard() {
   return (
     <section
       aria-labelledby="registry-registration-title"
-      className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="max-w-2xl space-y-1">
         <h2 id="registry-registration-title" className="font-sans text-sm font-semibold">

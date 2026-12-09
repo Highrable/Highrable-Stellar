@@ -71,7 +71,7 @@ export function MilestoneApplicationsList({
 
   if (!applications || applications.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border bg-muted/30 p-4 font-sans text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-dashed border-border bg-muted/30 p-4 font-sans text-sm text-muted-foreground">
         No applications for this milestone yet.
       </p>
     );

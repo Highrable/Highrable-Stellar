@@ -54,16 +54,16 @@ export function WalletTransferActivity({ walletAddress }: IWalletTransferActivit
     | undefined;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+    <section className="overflow-hidden rounded-lg border border-border bg-muted/40">
+      <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
-          <p className="text-xs font-semibold text-gray-600">Recent Transfers</p>
+          <p className="hr-text-secondary text-xs font-semibold">Recent Transfers</p>
           <p className="mt-1 font-sans text-sm text-muted-foreground">
             Passkey wallet transfer activity
           </p>
         </div>
       </div>
-      <div className="divide-y divide-gray-200">
+      <div className="divide-y divide-border">
         {transfers === undefined ? (
           <div className="flex items-center gap-2 px-5 py-4 font-sans text-sm text-muted-foreground">
             <span
@@ -80,7 +80,7 @@ export function WalletTransferActivity({ walletAddress }: IWalletTransferActivit
           transfers.map((transfer) => (
             <article
               key={transfer._id}
-              className="grid gap-3 px-5 py-4 transition-colors hover:bg-gray-100/60 sm:grid-cols-[1fr_auto]"
+              className="grid gap-3 px-5 py-4 transition-colors hover:bg-muted/60 sm:grid-cols-[1fr_auto]"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

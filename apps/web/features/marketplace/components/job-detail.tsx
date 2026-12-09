@@ -5,13 +5,18 @@ import { isNativeXlmEscrowAsset } from "@/core/stellar/payment-assets";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { AttachmentList } from "@/features/attachments/components";
 import { ConversationThread } from "@/features/chat";
-import { RouteCallout } from "@/features/common";
+import { RouteCallout, SectionCard } from "@/features/common";
 import { FormStepPanel, FormStepTabs } from "@/features/common/components/form/form-stepper";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
 import { formatAmount } from "@/features/dashboard/lib/format";
 import { DeadlineBadge } from "@/features/deadlines";
 import { getMarketplaceStatusMeta } from "@/features/marketplace/lib/escrow-status";
 import { getJobSafetyLabel, getJobSafetyStatus } from "@/features/marketplace/lib/job-safety";
+import {
+  getInitialMilestoneProjectStep,
+  getMilestoneProjectProgress,
+  getMilestoneProjectWorkflowSteps,
+} from "@/features/marketplace/lib/milestone-project-workflow";
 import {
   getInitialQuickJobWorkflowStep,
   getQuickJobWorkflowState,
@@ -23,15 +28,11 @@ import { SocialSession, SocialSessionStatus } from "@/features/newsfeed/session"
 import { WorkAgreementSetupPanel } from "@/features/work-agreements";
 import { api } from "@repo/convex-client";
 import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
-import {
-  MilestoneTimeline,
-  type TMilestoneTimelineState,
-} from "@repo/ui/components/ui/milestone-timeline";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import React, { useState } from "react";
 
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
+import type { TConvexId } from "@repo/convex-client";
 
 import { ApplicationsList } from "./applications-list";
 import { ApplyToJobForm } from "./apply-to-job-form";
@@ -42,22 +43,6 @@ import { JobSafetyBadge } from "./job-safety-badge";
 import { MilestoneCard } from "./milestone-card";
 import { ReportJobButton } from "./report-job-button";
 import { StatusBadge } from "./status-badge";
-
-function getMilestoneTimelineState(
-  status: TConvexDoc<"milestones">["status"],
-): TMilestoneTimelineState {
-  if (status === "released") return "complete";
-  if (status === "disputed") return "attention";
-  if (
-    status === "funded" ||
-    status === "submitted" ||
-    status === "revision_requested" ||
-    status === "revision_submitted"
-  ) {
-    return "active";
-  }
-  return "pending";
-}
 
 export function JobDetail({ jobId }: { jobId: string }) {
   const walletIdentity = useHighrableWalletIdentity();
@@ -140,6 +125,12 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const selectWorkflowStep = (stepIndex: number) => {
     setWorkflowSelection({ jobId: normalizedJobId, stepIndex });
   };
+  // Project steps are remembered by id so the agreement step appearing later does not shift
+  // the viewer onto a different milestone.
+  const [projectStepSelection, setProjectStepSelection] = useState<{
+    jobId: string;
+    stepId: string;
+  } | null>(null);
 
   if (!hasJobId) {
     return <p className="text-sm text-muted-foreground">Job not found.</p>;
@@ -223,32 +214,60 @@ export function JobDetail({ jobId }: { jobId: string }) {
       ] as const)
     : [];
 
+  const projectMilestones = projectSummary?.milestones ?? [];
+  const projectSteps = isMilestoneProject
+    ? getMilestoneProjectWorkflowSteps({
+        milestones: projectMilestones.map((milestone, index) => ({
+          id: milestone._id,
+          order: milestone.order,
+          title: milestone.title,
+          status: milestone.status,
+          gateStatus: projectSummary?.applicationGates[index]?.status,
+          gateMessage: projectSummary?.applicationGates[index]?.message,
+        })),
+        showAgreementStep: canViewAgreementPanel,
+        agreementStatus: agreementStatus?.status,
+      })
+    : [];
+  const selectedProjectStepIndex =
+    projectStepSelection?.jobId === normalizedJobId
+      ? projectSteps.findIndex((step) => step.id === projectStepSelection.stepId)
+      : -1;
+  const activeProjectStep =
+    selectedProjectStepIndex >= 0
+      ? selectedProjectStepIndex
+      : getInitialMilestoneProjectStep(projectSteps);
+  const paidMilestoneCount = projectSummary?.milestoneCountsByStatus.released ?? 0;
+  const totalMilestoneCount = projectSummary?.milestones.length ?? job.milestoneCount ?? 0;
+  const selectProjectStep = (stepIndex: number) => {
+    const step = projectSteps[stepIndex];
+    if (step) setProjectStepSelection({ jobId: normalizedJobId, stepId: step.id });
+  };
+
   return (
     <div className="space-y-6">
-      <header className="space-y-3 border-b pb-5">
+      <header className="space-y-3">
         <Link
           href="/marketplace"
           className="hr-text-muted inline-flex text-sm hover:text-foreground hover:underline"
         >
           ← All jobs
         </Link>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-          <div className="min-w-0 space-y-2">
-            <h1 className="hr-text-primary font-sans text-2xl leading-tight font-semibold tracking-tight">
-              {job.title}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <JobSafetyBadge status={safetyStatus.status} />
-              {shouldShowMarketplaceStatusBadge ? <StatusBadge label={marketplaceStatus} /> : null}
-              <span className="hr-text-secondary text-xs">
-                {isMilestoneProject ? "Milestone project" : "Quick job"}
-              </span>
-              <HighrableV2IconNotice
-                label="Off-platform safety notice"
-                tone="warning"
-                message="Keep communication and payment on Highrable. Off-platform work is harder to prove and protect."
-              />
-            </div>
+        <div className="min-w-0 space-y-2">
+          <h1 className="hr-text-primary font-sans text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+            {job.title}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <JobSafetyBadge status={safetyStatus.status} />
+            {shouldShowMarketplaceStatusBadge ? <StatusBadge label={marketplaceStatus} /> : null}
+            <span className="hr-text-secondary text-xs">
+              {isMilestoneProject ? "Milestone project" : "Quick job"}
+            </span>
+            <HighrableV2IconNotice
+              label="Off-platform safety notice"
+              tone="warning"
+              message="Keep communication and payment on Highrable. Off-platform work is harder to prove and protect."
+            />
           </div>
         </div>
       </header>
@@ -271,195 +290,229 @@ export function JobDetail({ jobId }: { jobId: string }) {
         </RouteCallout>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-8">
-          <section aria-labelledby="job-description-title" className="space-y-2">
-            <h2 id="job-description-title" className="hr-text-primary text-base font-semibold">
-              Description
-            </h2>
-            <p className="hr-text-secondary max-w-3xl font-sans text-sm leading-relaxed whitespace-pre-line">
-              {job.description}
-            </p>
-          </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-6">
+          <SectionCard title="Description">
+            <div className="space-y-6">
+              <p className="hr-text-secondary max-w-3xl font-sans text-sm leading-relaxed whitespace-pre-line">
+                {job.description}
+              </p>
 
-          {attachments === undefined || attachments.length > 0 ? (
-            <section aria-labelledby="job-files-title" className="space-y-2">
-              <h2 id="job-files-title" className="hr-text-primary text-base font-semibold">
-                Reference files
-                {attachments ? (
-                  <span className="hr-text-muted ml-2 text-sm font-normal">
-                    {attachments.length}
-                  </span>
-                ) : null}
-              </h2>
-              {attachments === undefined ? (
-                <p className="text-sm text-muted-foreground">Loading files…</p>
-              ) : (
-                <AttachmentList attachments={attachments} readOnly />
-              )}
-            </section>
-          ) : null}
+              {attachments === undefined || attachments.length > 0 ? (
+                <section aria-labelledby="job-files-title" className="space-y-2">
+                  <h3 id="job-files-title" className="hr-text-primary text-sm font-semibold">
+                    Reference files
+                    {attachments ? (
+                      <span className="hr-text-muted ml-2 text-sm font-normal">
+                        {attachments.length}
+                      </span>
+                    ) : null}
+                  </h3>
+                  {attachments === undefined ? (
+                    <p className="text-sm text-muted-foreground">Loading files…</p>
+                  ) : (
+                    <AttachmentList attachments={attachments} readOnly />
+                  )}
+                </section>
+              ) : null}
+            </div>
+          </SectionCard>
 
           {!isMilestoneProject && quickJobWorkflow ? (
-            <section aria-labelledby="quick-job-workflow-title" className="space-y-4">
-              <h2 id="quick-job-workflow-title" className="hr-text-primary text-base font-semibold">
-                Job workflow
-              </h2>
-              <FormStepTabs
-                steps={workflowSteps}
-                activeIndex={activeWorkflowStep}
-                onSelect={selectWorkflowStep}
-                idPrefix="quick-job-workflow"
-              />
-              {!quickJobWorkflow.isAgreementAvailable ? (
-                <p
-                  className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
-                  role="status"
-                >
-                  {quickJobWorkflow.agreementDisabledReason}
-                </p>
-              ) : !quickJobWorkflow.isWorkAvailable ? (
-                <p
-                  className="rounded-md border border-dashed p-3 text-sm text-muted-foreground"
-                  role="status"
-                >
-                  {quickJobWorkflow.workDisabledReason}
-                </p>
-              ) : null}
-
-              <FormStepPanel
-                stepId="hiring"
-                isActive={activeWorkflowStep === 0}
-                idPrefix="quick-job-workflow"
-              >
-                <ModeOnly mode="freelancer">
-                  <ApplyToJobForm
-                    job={job}
-                    hasApplied={hasAppliedToJob ?? false}
-                    isCheckingApplicationStatus={
-                      !!walletIdentity.walletAddress && hasAppliedToJob === undefined
-                    }
-                    onApplied={() => {}}
-                  />
-                </ModeOnly>
-                <EscrowActionPanel
-                  job={job}
-                  escrow={escrow}
-                  applications={safeApplications}
-                  workflowStep="hiring"
+            <SectionCard
+              title="Job workflow"
+              description="Move through each step in order. Later steps open when the earlier ones are done."
+            >
+              <div className="space-y-6">
+                <FormStepTabs
+                  steps={workflowSteps}
+                  activeIndex={activeWorkflowStep}
+                  onSelect={selectWorkflowStep}
+                  idPrefix="quick-job-workflow"
+                  ariaLabel="Job workflow steps"
+                  progressLabel="Job workflow progress"
                 />
-                <ModeOnly mode="client">
-                  <ApplicationsList
-                    job={job}
-                    escrow={mergedEscrow}
-                    applications={applications}
-                    isLoading={applications === undefined}
-                    onSelected={() => {}}
-                  />
-                </ModeOnly>
-              </FormStepPanel>
-
-              <FormStepPanel
-                stepId="agreement"
-                isActive={activeWorkflowStep === 1}
-                idPrefix="quick-job-workflow"
-              >
-                {canViewAgreementPanel ? (
-                  <WorkAgreementSetupPanel
-                    jobId={convexJobId}
-                    viewerRole={isConnectedClient ? "client" : "freelancer"}
-                    {...(mergedEscrow?._id ? { escrowId: mergedEscrow._id } : {})}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Agreement details are visible to the client and selected freelancer.
+                {!quickJobWorkflow.isAgreementAvailable ? (
+                  <p
+                    className="rounded-2xl border border-dashed p-3 text-sm text-muted-foreground"
+                    role="status"
+                  >
+                    {quickJobWorkflow.agreementDisabledReason}
                   </p>
-                )}
-              </FormStepPanel>
+                ) : !quickJobWorkflow.isWorkAvailable ? (
+                  <p
+                    className="rounded-2xl border border-dashed p-3 text-sm text-muted-foreground"
+                    role="status"
+                  >
+                    {quickJobWorkflow.workDisabledReason}
+                  </p>
+                ) : null}
 
-              <FormStepPanel
-                stepId="work"
-                isActive={activeWorkflowStep === 2}
-                idPrefix="quick-job-workflow"
-              >
-                <EscrowActionPanel
-                  job={job}
-                  escrow={escrow}
-                  applications={safeApplications}
-                  workflowStep="work"
-                />
-              </FormStepPanel>
-            </section>
+                <FormStepPanel
+                  stepId="hiring"
+                  isActive={activeWorkflowStep === 0}
+                  idPrefix="quick-job-workflow"
+                >
+                  <ModeOnly mode="freelancer">
+                    <ApplyToJobForm
+                      job={job}
+                      hasApplied={hasAppliedToJob ?? false}
+                      isCheckingApplicationStatus={
+                        !!walletIdentity.walletAddress && hasAppliedToJob === undefined
+                      }
+                      onApplied={() => {}}
+                    />
+                  </ModeOnly>
+                  <EscrowActionPanel
+                    job={job}
+                    escrow={escrow}
+                    applications={safeApplications}
+                    workflowStep="hiring"
+                  />
+                  <ModeOnly mode="client">
+                    <ApplicationsList
+                      job={job}
+                      escrow={mergedEscrow}
+                      applications={applications}
+                      isLoading={applications === undefined}
+                      onSelected={() => {}}
+                    />
+                  </ModeOnly>
+                </FormStepPanel>
+
+                <FormStepPanel
+                  stepId="agreement"
+                  isActive={activeWorkflowStep === 1}
+                  idPrefix="quick-job-workflow"
+                >
+                  {canViewAgreementPanel ? (
+                    <WorkAgreementSetupPanel
+                      jobId={convexJobId}
+                      viewerRole={isConnectedClient ? "client" : "freelancer"}
+                      {...(mergedEscrow?._id ? { escrowId: mergedEscrow._id } : {})}
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Agreement details are visible to the client and selected freelancer.
+                    </p>
+                  )}
+                </FormStepPanel>
+
+                <FormStepPanel
+                  stepId="work"
+                  isActive={activeWorkflowStep === 2}
+                  idPrefix="quick-job-workflow"
+                >
+                  <EscrowActionPanel
+                    job={job}
+                    escrow={escrow}
+                    applications={safeApplications}
+                    workflowStep="work"
+                  />
+                </FormStepPanel>
+              </div>
+            </SectionCard>
           ) : null}
 
           {isMilestoneProject ? (
-            <section aria-labelledby="job-milestones-title" className="space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="job-milestones-title" className="hr-text-primary text-base font-semibold">
-                  Milestones
-                </h2>
-                <p className="hr-text-secondary text-sm">
-                  {projectSummary?.milestoneCountsByStatus.released ?? 0} of{" "}
-                  {projectSummary?.milestones.length ?? job.milestoneCount ?? 0} paid
-                </p>
-              </div>
-              <p className="hr-text-secondary text-sm">
-                Each milestone is funded and paid on its own.
-              </p>
-              <dl className="hr-text-secondary flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                {(
-                  [
-                    ["Open", projectSummary?.milestoneCountsByStatus.open ?? 0],
-                    ["Funded", projectSummary?.milestoneCountsByStatus.funded ?? 0],
-                    ["Paid", projectSummary?.milestoneCountsByStatus.released ?? 0],
-                    ["Disputed", projectSummary?.milestoneCountsByStatus.disputed ?? 0],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="flex gap-1.5">
-                    <dt>{label}</dt>
-                    <dd className="hr-text-primary hr-num font-medium">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+            <SectionCard
+              title="Project workflow"
+              description="Each milestone is funded, delivered, and paid on its own. Pick a step to see what to do next."
+              action={
+                <span className="hr-text-secondary hr-num text-sm">
+                  {paidMilestoneCount} of {totalMilestoneCount} paid
+                </span>
+              }
+            >
+              <div className="space-y-6">
+                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {(
+                    [
+                      ["Open", projectSummary?.milestoneCountsByStatus.open ?? 0],
+                      ["Funded", projectSummary?.milestoneCountsByStatus.funded ?? 0],
+                      ["Paid", paidMilestoneCount],
+                      ["Disputed", projectSummary?.milestoneCountsByStatus.disputed ?? 0],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label} className="rounded-2xl bg-muted/60 px-3 py-2">
+                      <dt className="hr-text-secondary text-xs">{label}</dt>
+                      <dd className="hr-text-primary hr-num text-base font-semibold">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
 
-              {projectSummary === undefined ? (
-                <p className="text-sm text-muted-foreground">Loading milestones…</p>
-              ) : null}
-              {projectSummary?.milestones.length === 0 ? (
-                <p className="text-sm text-muted-foreground">This project has no milestones.</p>
-              ) : null}
-              <MilestoneTimeline
-                ariaLabel="Milestone progress"
-                items={
-                  projectSummary?.milestones.flatMap((milestone, index) => {
-                    const applicationGate = projectSummary.applicationGates[index];
-                    if (!applicationGate) return [];
+                {projectSummary === undefined ? (
+                  <p className="text-sm text-muted-foreground" role="status">
+                    Loading milestones…
+                  </p>
+                ) : null}
+                {projectSummary?.milestones.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">This project has no milestones.</p>
+                ) : null}
 
-                    return [
-                      {
-                        id: milestone._id,
-                        state: getMilestoneTimelineState(milestone.status),
-                        content: (
+                {projectSteps.length > 0 ? (
+                  <>
+                    <FormStepTabs
+                      steps={projectSteps}
+                      activeIndex={activeProjectStep}
+                      onSelect={selectProjectStep}
+                      idPrefix="project-workflow"
+                      ariaLabel="Project workflow steps"
+                      progressValue={getMilestoneProjectProgress(projectSteps)}
+                      progressLabel="Milestones paid"
+                      progressText={`${paidMilestoneCount} of ${totalMilestoneCount} milestones paid`}
+                      scrollable={projectSteps.length > 4}
+                    />
+
+                    {projectSteps.map((step, stepIndex) => {
+                      const isActive = stepIndex === activeProjectStep;
+
+                      if (step.kind === "agreement") {
+                        return (
+                          <FormStepPanel
+                            key={step.id}
+                            stepId={step.id}
+                            isActive={isActive}
+                            idPrefix="project-workflow"
+                          >
+                            <WorkAgreementSetupPanel
+                              jobId={convexJobId}
+                              viewerRole={isConnectedClient ? "client" : "freelancer"}
+                              {...(mergedEscrow?._id ? { escrowId: mergedEscrow._id } : {})}
+                            />
+                          </FormStepPanel>
+                        );
+                      }
+
+                      const milestone =
+                        step.milestoneIndex !== undefined
+                          ? projectMilestones[step.milestoneIndex]
+                          : undefined;
+                      const applicationGate =
+                        step.milestoneIndex !== undefined
+                          ? projectSummary?.applicationGates[step.milestoneIndex]
+                          : undefined;
+                      if (!milestone || !applicationGate) return null;
+
+                      return (
+                        <FormStepPanel
+                          key={step.id}
+                          stepId={step.id}
+                          isActive={isActive}
+                          idPrefix="project-workflow"
+                        >
                           <MilestoneCard
                             job={job}
                             milestone={milestone}
                             applicationGate={applicationGate}
                           />
-                        ),
-                      },
-                    ];
-                  }) ?? []
-                }
-              />
-            </section>
-          ) : null}
-
-          {isMilestoneProject && canViewAgreementPanel ? (
-            <WorkAgreementSetupPanel
-              jobId={convexJobId}
-              viewerRole={isConnectedClient ? "client" : "freelancer"}
-              {...(mergedEscrow?._id ? { escrowId: mergedEscrow._id } : {})}
-            />
+                        </FormStepPanel>
+                      );
+                    })}
+                  </>
+                ) : null}
+              </div>
+            </SectionCard>
           ) : null}
 
           {!isMilestoneProject && canShowWorkChat ? (
@@ -474,8 +527,8 @@ export function JobDetail({ jobId }: { jobId: string }) {
           ) : null}
         </div>
 
-        <aside className="space-y-6 lg:border-l lg:pl-6">
-          <section aria-labelledby="job-terms-title" className="space-y-3">
+        <aside className="space-y-6">
+          <section aria-labelledby="job-terms-title" className="hr-card-surface space-y-4 p-5">
             <h2 id="job-terms-title" className="sr-only">
               Terms
             </h2>
@@ -529,7 +582,9 @@ export function JobDetail({ jobId }: { jobId: string }) {
                       {shortenWalletAddress(job.selectedFreelancerWallet)}
                     </Link>
                   ) : (
-                    <span className="hr-text-muted font-sans">Not chosen yet</span>
+                    <span className="hr-text-muted font-sans">
+                      {isMilestoneProject ? "Chosen per milestone" : "Not chosen yet"}
+                    </span>
                   )}
                 </dd>
               </div>
@@ -552,7 +607,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
             </div>
           </section>
 
-          <section aria-labelledby="job-client-title" className="space-y-3 border-t pt-5">
+          <section aria-labelledby="job-client-title" className="hr-card-surface space-y-3 p-5">
             <h2 id="job-client-title" className="hr-text-primary text-sm font-semibold">
               About the client
             </h2>
@@ -560,7 +615,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
           </section>
 
           {!isMilestoneProject ? (
-            <section className="border-t pt-5">
+            <section className="hr-card-surface p-5">
               <FreelancerSafetyChecklist
                 job={job}
                 escrow={mergedEscrow}

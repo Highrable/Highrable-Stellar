@@ -80,7 +80,7 @@ export function CancellationTimeline({ cancellationRequestId }: ICancellationTim
   if (!timeline || timeline.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-[#e8e8e8] bg-white p-3">
+    <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3">
       <p className="text-xs text-[#6f6f6f]">Cancellation Timeline</p>
       <ol className="mt-3 space-y-3">
         {timeline.map((event) => (
@@ -158,7 +158,7 @@ export function FreelancerCancellationResponsePanel({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#e8e8e8] bg-white p-3">
+    <div className="space-y-3 rounded-2xl border border-[#e8e8e8] bg-white p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold text-[#0a0a0a]">Cancellation response required</p>
         <CancellationStatusBadge status={request.status} />

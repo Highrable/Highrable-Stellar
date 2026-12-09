@@ -104,7 +104,7 @@ export function ReleasePaymentDialog({
         </ResponsiveDialogHeader>
 
         <ResponsiveDialogBody>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm">
+          <div className="grid gap-2 rounded-2xl border border-border bg-muted/30 p-3 text-sm">
             <p>
               <span className="font-medium text-foreground">Job:</span> {jobTitle}
             </p>

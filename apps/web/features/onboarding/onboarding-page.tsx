@@ -422,7 +422,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
           </DialogHeader>
 
           {!isDraftReady ? (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <div className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
               {sessionStatus ?? <p role="status">Preparing your saved profile…</p>}
             </div>
           ) : null}
@@ -433,7 +433,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
               disabled={!isDraftReady}
               aria-pressed={selectedRole === "freelancer"}
               onClick={() => selectRole("freelancer")}
-              className="group rounded-xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="group rounded-2xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Search className="mb-4 size-6 text-primary" aria-hidden="true" />
               <span className="hr-text-primary block text-lg font-semibold">Freelancer</span>
@@ -446,7 +446,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
               disabled={!isDraftReady}
               aria-pressed={selectedRole === "client"}
               onClick={() => selectRole("client")}
-              className="group rounded-xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="group rounded-2xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <BriefcaseBusiness className="mb-4 size-6 text-primary" aria-hidden="true" />
               <span className="hr-text-primary block text-lg font-semibold">Client</span>
@@ -474,7 +474,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
           </DialogHeader>
 
           {!isDraftReady ? (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <div className="rounded-2xl border border-border bg-muted/40 p-3 text-sm">
               {sessionStatus ?? <p role="status">Preparing your saved profile…</p>}
             </div>
           ) : null}

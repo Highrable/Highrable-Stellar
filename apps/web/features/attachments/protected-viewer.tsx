@@ -70,7 +70,7 @@ export function AttachmentProtectionBadge({
 
 export function ProtectionNotice() {
   return (
-    <div className="rounded-lg border border-[#ffd7bd] bg-[#fff7f1] p-3 text-sm text-[#5f2a00]">
+    <div className="rounded-2xl border border-[#ffd7bd] bg-[#fff7f1] p-3 text-sm text-[#5f2a00]">
       Protected until payment release. You can preview this work, but downloads are restricted until
       the freelancer is paid. Agreement context may keep downloads restricted during cancellation or
       dispute review unless the platform-reviewed outcome explicitly allows access.
@@ -80,7 +80,7 @@ export function ProtectionNotice() {
 
 export function DownloadRestrictedNotice() {
   return (
-    <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-[#fafafa] p-3 text-sm text-[#5f5f5f]">
+    <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-[#fafafa] p-3 text-sm text-[#5f5f5f]">
       Download unlocks after funds are released. This protects freelancers from unpaid use of
       submitted work.
     </p>
@@ -276,7 +276,7 @@ export function AttachmentAccessLogsPanel({
   }
 
   return (
-    <div className="max-h-44 overflow-auto rounded-lg border border-[#e8e8e8] bg-[#fafafa] p-3">
+    <div className="max-h-44 overflow-auto rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-3">
       <p className="text-xs font-semibold text-[#0a0a0a]">Access logged</p>
       <div className="mt-2 space-y-2">
         {logs.slice(0, 12).map((log) => (

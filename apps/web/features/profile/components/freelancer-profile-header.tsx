@@ -123,7 +123,7 @@ export function FreelancerProfileHeader({
             {profile.discordHandle || profile.xHandle || profile.githubUsername ? (
               <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
                 {profile.discordHandle ? (
-                  <span className="hr-text-primary inline-flex items-center gap-2 rounded-lg border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium">
+                  <span className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium">
                     <span
                       className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#5865F2] text-[9px] font-bold text-white"
                       aria-hidden="true"
@@ -138,7 +138,7 @@ export function FreelancerProfileHeader({
                     href={xProfileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hr-text-primary inline-flex items-center gap-2 rounded-lg border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
+                    className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
                   >
                     <span
                       className="inline-flex h-4 w-4 items-center justify-center rounded bg-highrable-orange-2 text-[9px] font-bold text-[var(--mode-on)]"
@@ -154,7 +154,7 @@ export function FreelancerProfileHeader({
                     href={githubProfileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hr-text-primary inline-flex items-center gap-2 rounded-lg border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
+                    className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
                   >
                     <Github className="h-3.5 w-3.5" aria-hidden="true" />
                     {profile.githubUsername}

@@ -1392,7 +1392,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                 {formState.milestones.map((milestone, index) => (
                   <div
                     key={milestone.id}
-                    className="space-y-4 rounded-lg border border-border bg-muted/30 p-4"
+                    className="space-y-4 rounded-2xl border border-border bg-muted/30 p-4"
                   >
                     {/* Milestone header */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1498,7 +1498,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               </div>
 
               {/* Milestone total */}
-              <div className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+              <div className="mt-4 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
                 <span className="hr-text-primary font-sans font-medium">Total project budget:</span>{" "}
                 <span className="hr-text-secondary font-sans">
                   {parsedMilestoneTotal.toLocaleString(undefined, { maximumFractionDigits: 7 })}{" "}
@@ -1516,7 +1516,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         <FormStepPanel stepId="review" isActive={stepIndex === 3} idPrefix={CREATE_JOB_ID_PREFIX}>
           <section aria-labelledby="section-review-summary">
             <SectionDivider label="Your job at a glance" />
-            <dl className="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
+            <dl className="grid gap-3 rounded-2xl border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted-foreground">Type</dt>
                 <dd className="hr-text-primary mt-0.5 font-medium">
@@ -1553,7 +1553,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {!isMilestoneProject ? (
             <section aria-labelledby="section-escrow">
               <SectionDivider label="Secure the payment" />
-              <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <div className="rounded-2xl border border-border bg-muted/30 p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="flex gap-1.5">

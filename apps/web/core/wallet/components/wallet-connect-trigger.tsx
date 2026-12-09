@@ -137,7 +137,7 @@ export function WalletConnectTrigger({
 
           {errorMessage ? (
             <p
-              className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+              className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
               role="alert"
             >
               {errorMessage}

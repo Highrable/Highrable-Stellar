@@ -239,7 +239,7 @@ export function CancelWorkButton({
         </div>
       ) : null}
       {displayedRequest ? (
-        <div className="space-y-3 rounded-lg border border-[#e8e8e8] bg-[#fafafa] p-3">
+        <div className="space-y-3 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-semibold text-[#0a0a0a]">Cancellation request</p>
@@ -342,7 +342,7 @@ export function CancelWorkButton({
                   />
                 </div>
 
-                <div className="flex items-start gap-3 rounded-lg border border-[#e8e8e8] bg-white p-3 text-sm">
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e8e8e8] bg-white p-3 text-sm">
                   <Checkbox
                     id="cancellation-client-warning"
                     checked={clientWarningAccepted}

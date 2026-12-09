@@ -15,7 +15,7 @@ export function ModeSwitchCard() {
   const walletIdentity = useHighrableWalletIdentity();
 
   return (
-    <section className="flex h-full flex-col justify-between gap-4 rounded-lg border p-5">
+    <section className="flex h-full flex-col justify-between gap-4 rounded-2xl border p-5">
       <div>
         <h2 className="hr-text-primary font-sans text-sm font-semibold">Mode</h2>
         <p className="hr-text-secondary mt-1 text-sm">

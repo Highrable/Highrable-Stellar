@@ -107,7 +107,7 @@ export function RouteEmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-1.5 rounded-xl border border-dashed border-border px-4 py-6 text-left",
+        "flex flex-col items-start gap-1.5 rounded-2xl border border-dashed border-border px-4 py-6 text-left",
         className,
       )}
       {...props}

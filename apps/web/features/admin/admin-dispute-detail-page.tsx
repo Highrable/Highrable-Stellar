@@ -288,7 +288,7 @@ function AdminCaseBrief({ detail }: IAdminCaseBriefProps) {
         </div>
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-x-6 gap-y-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
         <DefinitionItem label="Reason">
           {getDisputeReasonLabel(detail.dispute.reasonCategory)}
         </DefinitionItem>

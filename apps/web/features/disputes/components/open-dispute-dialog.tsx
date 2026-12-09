@@ -80,7 +80,7 @@ export function DisputeReasonSelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as TDisputeReasonCategory)}
-      className="h-10 rounded-lg border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
+      className="h-10 rounded-2xl border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
     >
       {DISPUTE_REASON_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>
@@ -584,7 +584,7 @@ export function OpenDisputeDialog({
                   disabled={isSubmitting || Boolean(createdDisputeId)}
                   onChange={(event) => setTitle(event.target.value)}
                   aria-label="Title"
-                  className="h-10 rounded-lg border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
+                  className="h-10 rounded-2xl border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
                   placeholder="Briefly summarize the dispute"
                 />
               </label>

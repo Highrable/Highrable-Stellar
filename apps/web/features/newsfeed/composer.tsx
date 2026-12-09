@@ -61,11 +61,11 @@ function PostDraftPreview({
       </header>
       <div className="space-y-4 px-5 py-4">
         {body.trim() ? (
-          <p className="break-words whitespace-pre-wrap text-lg leading-8 sm:text-base sm:leading-7">
+          <p className="text-lg leading-8 break-words whitespace-pre-wrap sm:text-base sm:leading-7">
             {body}
           </p>
         ) : (
-          <p className="text-sm italic text-muted-foreground">No caption yet.</p>
+          <p className="text-sm text-muted-foreground italic">No caption yet.</p>
         )}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-2" aria-label="Post tags">
@@ -120,7 +120,7 @@ function PostDraftPreview({
         <span>0 reactions</span>
         <span>0 comments</span>
       </div>
-      <div className="grid grid-cols-3 gap-1 border-b py-1 px-3">
+      <div className="grid grid-cols-3 gap-1 border-b px-3 py-1">
         <Button variant="ghost" disabled className="h-10 w-full gap-1 text-sm">
           👍 Like
         </Button>
@@ -475,7 +475,7 @@ export function Composer({
           />
         </div>
         {!originalId && (
-          <div className="hidden min-h-0 w-[48%] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-muted/20 px-4 py-4 md:flex sm:px-5">
+          <div className="hidden min-h-0 w-[48%] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-muted/20 px-4 py-4 sm:px-5 md:flex">
             <ComposerSectionLabel>Post preview</ComposerSectionLabel>
             <PostDraftPreview
               viewer={viewer}

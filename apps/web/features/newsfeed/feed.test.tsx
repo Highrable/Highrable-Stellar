@@ -1,5 +1,5 @@
 import { api } from "@repo/convex-client";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -79,10 +79,115 @@ it("renders participant names, safe text, and unavailable originals", () => {
 it("shows failed reaction feedback while retaining the last confirmed value", async () => {
   mock.mutate.mockRejectedValue(new Error("Session expired"));
   render(<PostCard post={post} />);
-  fireEvent.click(screen.getByRole("button", { name: "Like" }));
-  fireEvent.click(await screen.findByRole("button", { name: "React Love" }));
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
   await screen.findByRole("alert");
-  expect(screen.getByRole("button", { name: "Like" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Kudos" })).toBeTruthy();
+});
+it("updates the post reaction summary when the viewer changes their reaction", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={post} />);
+
+  const reactionCount = screen.getByText("1 reaction");
+  const reactionSummary = reactionCount.parentElement;
+  expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+    "/newsfeed/reactions/kudos.png",
+  );
+
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
+
+  await waitFor(() =>
+    expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+      "/newsfeed/reactions/adore.png",
+    ),
+  );
+  expect(reactionCount.textContent).toBe("1 reaction");
+});
+it("removes a reaction when its selected option is clicked again", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={{ ...post, viewerReaction: "Love" }} />);
+
+  const reactionCount = screen.getByText("1 reaction");
+  const reactionSummary = reactionCount.parentElement;
+  expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+    "/newsfeed/reactions/adore.png",
+  );
+
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Adore" }), {
+    pointerType: "mouse",
+  });
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
+
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: null,
+    }),
+  );
+  expect(reactionSummary?.querySelector("img")).toBeNull();
+  expect(screen.getByRole("button", { name: "Kudos" })).toBeTruthy();
+});
+it("clicks the main reaction button to add Kudos, then remove it", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={{ ...post, reactionCount: 0, viewerReaction: null }} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Kudos" }));
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: "Like",
+    }),
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Kudos" }).hasAttribute("disabled")).toBe(false),
+  );
+  mock.mutate.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Kudos" }));
+
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: null,
+    }),
+  );
+});
+it("shows the illustrated reactions in the requested order on hover", async () => {
+  render(<PostCard post={{ ...post, viewerReaction: null }} />);
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+
+  const group = await screen.findByRole("group", { name: "Reactions" });
+  expect(
+    within(group)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([
+    "React Kudos",
+    "React Adore",
+    "React Boost",
+    "React Spark",
+    "React Solid",
+    "React Amazing",
+  ]);
+  expect(Array.from(group.querySelectorAll("img"), (image) => image.getAttribute("src"))).toEqual([
+    "/newsfeed/reactions/kudos.png",
+    "/newsfeed/reactions/adore.png",
+    "/newsfeed/reactions/boost.png",
+    "/newsfeed/reactions/spark.png",
+    "/newsfeed/reactions/solid.png",
+    "/newsfeed/reactions/amazing.png",
+  ]);
 });
 it("opens comments and submits a comment without randomUUID", async () => {
   vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });

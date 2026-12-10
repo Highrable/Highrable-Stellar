@@ -48,6 +48,7 @@ source_of_truth: repository
 - Newsfeed uses skeletons for route transitions, feed pagination, post and showcase details, and pending media. Post and showcase attachments use generic preview labels and omit original filenames from the interface. The showcase photo timer starts after the image is ready.
 - Newsfeed creates opaque request IDs from Web Crypto's `getRandomValues()` during user actions so rendering and submission work when the browser lacks `randomUUID()`. Post and showcase drafts, comments, and replies reuse the same request ID on retry until success.
 - Newsfeed post galleries use the existing media download when a video is at least half visible. Playback starts inline with sound when the browser permits it, retries muted when autoplay with sound is blocked, and pauses below the visibility threshold or when another post video starts. Native controls support manual playback and unmuting. Failed downloads can be retried from the media card.
+- Newsfeed posts, comments, and showcases share an illustrated reaction picker ordered Kudos, Adore, Boost, Spark, Solid, Amazing. Hover and keyboard focus reveal the choices. Clicking the main button applies Kudos when no reaction is selected and clears the active reaction otherwise; selecting the active option in the picker also clears it. The selected post reaction appears beside the total count, and that icon hides when no reaction is selected. Display names map to the existing Convex reaction kinds, preserving stored reaction data and mutations.
 
 ## Cross-slice rules
 

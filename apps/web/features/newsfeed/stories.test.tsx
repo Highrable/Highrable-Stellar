@@ -236,10 +236,12 @@ it("restores the confirmed story reaction after a failed request", async () => {
   render(<Stories />);
   fireEvent.click(screen.getByRole("button", { name: "View Ada Builder's showcase" }));
   await screen.findByRole("dialog");
-  const love = screen.getByRole("button", { name: "React Love" });
-  fireEvent.click(love);
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
   await screen.findByRole("alert");
-  expect(love.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("button", { name: "Kudos" })).toBeTruthy();
 });
 
 it("lets the story author delete their story", async () => {

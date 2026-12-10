@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/
 import { Skeleton } from "@repo/ui/components/ui/skeleton";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useConvex, useMutation, usePaginatedQuery } from "convex/react";
-import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2, ThumbsUp } from "lucide-react";
+import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -17,21 +17,12 @@ import type { FormEvent, ReactNode } from "react";
 
 import { MediaSkeleton, PostListSkeleton, ThreadSkeleton } from "./loading-skeletons";
 import { readMedia, uploadMedia } from "./media-client";
+import { ReactionImage, ReactionPicker, type ReactionKind } from "./reaction-picker";
 import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
 
 const Composer = dynamic(() => import("./composer").then((module) => module.Composer));
 type Post = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.post>>;
-const reactions = ["Like", "Celebrate", "Support", "Love", "Insightful", "Funny"] as const;
-type Reaction = (typeof reactions)[number];
-const reactionEmoji: Record<(typeof reactions)[number], string> = {
-  Like: "👍",
-  Celebrate: "🎉",
-  Support: "🙌",
-  Love: "❤️",
-  Insightful: "💡",
-  Funny: "😂",
-};
 type Media = Post["media"][number];
 const postVideoThreshold = 0.5;
 let playingPostVideo: HTMLVideoElement | null = null;
@@ -389,7 +380,7 @@ type CommentRecord = {
   updatedAt: number;
   author: Post["author"];
   reactionCount: number;
-  viewerReaction: Reaction | null;
+  viewerReaction: ReactionKind | null;
 };
 function CommentReactions({ comment }: { comment: CommentRecord }) {
   const { token } = useSocialSession();
@@ -404,7 +395,7 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
       : comment.viewerReaction;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function choose(kind: Reaction | null) {
+  async function choose(kind: ReactionKind | null) {
     if (!token || busy) return;
     const previous = selected;
     setReactionState({ server: comment.viewerReaction, selected: kind });
@@ -421,51 +412,12 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!token || busy}
-            aria-label="React to comment"
-            className="h-7 px-2"
-          >
-            {selected ? reactionEmoji[selected] : "👍"} {selected ?? "React"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" aria-label="Choose a comment reaction">
-          <div role="group" aria-label="Comment reactions" className="flex gap-1">
-            {reactions.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={busy}
-                aria-label={`React ${kind}`}
-                aria-pressed={selected === kind}
-                title={kind}
-                className="text-xl"
-                onClick={() => void choose(kind)}
-              >
-                {reactionEmoji[kind]}
-              </Button>
-            ))}
-            {selected && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => void choose(null)}
-              >
-                Remove
-              </Button>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <ReactionPicker
+        size="comment"
+        selected={selected}
+        disabled={!token || busy}
+        onSelect={(kind) => void choose(kind)}
+      />
       <span className="text-xs text-muted-foreground">{comment.reactionCount}</span>
       {error && (
         <span role="alert" className="text-xs text-destructive">
@@ -1104,12 +1056,12 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-engagement flex items-center justify-between border-b py-3 text-sm text-muted-foreground ${variant === "detail" ? "px-5 sm:px-7" : "px-4 sm:px-5"}`}
       >
         <span className="flex items-center gap-1.5">
-          {post.reactionCount > 0 && (
-            <span className="text-base" aria-hidden="true">
-              👍❤️
-            </span>
+          {post.reactionCount > 0 && selectedReaction && (
+            <ReactionImage kind={selectedReaction as ReactionKind} size={20} />
           )}
-          <span>{post.reactionCount} reactions</span>
+          <span>
+            {post.reactionCount} {post.reactionCount === 1 ? "reaction" : "reactions"}
+          </span>
         </span>
         <button type="button" className="hover:underline" onClick={() => setComments(true)}>
           {post.commentCount} comments
@@ -1119,54 +1071,11 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-actions grid ${viewer ? "grid-cols-3" : "grid-cols-1"} gap-1 border-b py-1 ${variant === "detail" ? "px-5 sm:px-7" : "px-3 sm:px-4"}`}
       >
         {viewer && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-12 w-full min-w-0 flex-col justify-center gap-0 px-1 text-[11px] leading-tight sm:h-10 sm:flex-row sm:gap-1 sm:px-2 sm:text-sm"
-              >
-                <span className="text-lg leading-none" aria-hidden="true">
-                  {selectedReaction ? (
-                    reactionEmoji[selectedReaction as (typeof reactions)[number]]
-                  ) : (
-                    <ThumbsUp className="size-4" />
-                  )}
-                </span>
-                <span className="max-w-full truncate text-[10px] sm:text-sm">
-                  {selectedReaction ?? "Like"}
-                </span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-2" aria-label="Choose a reaction">
-              <div role="group" aria-label="Reactions" className="flex gap-1">
-                {reactions.map((kind) => (
-                  <Button
-                    key={kind}
-                    variant="ghost"
-                    size="icon"
-                    disabled={busy}
-                    aria-label={`React ${kind}`}
-                    aria-pressed={selectedReaction === kind}
-                    title={kind}
-                    className="text-xl"
-                    onClick={() => void chooseReaction(kind)}
-                  >
-                    {reactionEmoji[kind]}
-                  </Button>
-                ))}
-                {selectedReaction && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void chooseReaction(null)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <ReactionPicker
+            selected={selectedReaction as ReactionKind | null}
+            disabled={busy}
+            onSelect={(kind) => void chooseReaction(kind)}
+          />
         )}
         <Button
           variant="ghost"

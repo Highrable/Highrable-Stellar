@@ -11,6 +11,7 @@ source_of_truth: repository
 ## 2026-12-10
 
 - Documented initial HTML rendering through the shared wallet providers, the narrower waitlist Proxy matcher, and on-demand product data and forms in [[architecture/Frontend Architecture]] and [[frontend/Frontend Overview]].
+- Added the shared illustrated Newsfeed reaction picker for posts, comments, and showcases, with hover and keyboard-focus access. Clicking the main button applies Kudos or clears the active reaction; selecting the active picker option also clears it. The selected post icon hides when cleared. Existing Convex reaction values are preserved. See [[frontend/Feature Slices]].
 
 ## 2026-11-28
 

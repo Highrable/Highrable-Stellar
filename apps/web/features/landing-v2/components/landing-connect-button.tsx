@@ -11,6 +11,8 @@ import { useEffect, useRef } from "react";
 
 interface ILandingConnectButtonProps {
   readonly className: string;
+  /** Visible button text. Defaults to "Login". */
+  readonly label?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ interface ILandingConnectButtonProps {
  * Freelancers land on Find Work, clients on the dashboard. Accounts that still need onboarding
  * go to the dashboard, which sends them through onboarding first.
  */
-export function LandingConnectButton({ className }: ILandingConnectButtonProps) {
+export function LandingConnectButton({ className, label = "Login" }: ILandingConnectButtonProps) {
   const router = useRouter();
   const walletIdentity = useHighrableWalletIdentity();
   const onboardingState = useOnboardingState();
@@ -46,7 +48,7 @@ export function LandingConnectButton({ className }: ILandingConnectButtonProps) 
   if (walletIdentity.isConnected) {
     return (
       <Link href={destination} className={className}>
-        Login
+        {label}
       </Link>
     );
   }
@@ -54,7 +56,7 @@ export function LandingConnectButton({ className }: ILandingConnectButtonProps) 
   return (
     <WalletConnectTrigger
       className={className}
-      label="Login"
+      label={label}
       onOpen={() => {
         hasStartedLogin.current = true;
       }}

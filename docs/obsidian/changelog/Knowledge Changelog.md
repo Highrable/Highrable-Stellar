@@ -8,7 +8,16 @@ source_of_truth: repository
 
 # Knowledge Changelog
 
+## 2026-12-11
+
+- Landing-v3: how it works and the final invitation joined the pinned stage as full-screen panels, so every step above the footer crossfades instead of scrolling (see [[frontend/Frontend Overview]]).
+- Landing-v3: the hero joined the pinned stage as step 0 (`components/v3-stage.tsx`), so the phone stays still from the hero through all five strengths; text hand-off is staggered and the hero waves pause once hidden (see [[frontend/Frontend Overview]]).
+
 ## 2026-12-10
+
+- Landing-v3: the five strengths now share one pinned stage whose phone stays still while copy, screen and notification crossfade per snap step; hero and final invitation are white with the orange-gradient button, and the hero uses the landing-v2 `GradientWaves` background (see [[frontend/Frontend Overview]]).
+- Rebuilt landing-v3 as a single-column, full-screen deck with native CSS scroll-snap (one section per scroll, `proximity` fallback on short viewports), a section rail / mobile progress bar, and one-glance slides. This replaces the sticky-phone story and the earlier no-scroll-snap rule for this page (see [[frontend/Frontend Overview]], [[frontend/Feature Slices]]).
+- Replaced the routed landing page with `features/landing-v3` (`/` and `/home`). Documented its sticky-phone story, dark-mode-safe phone screens, reduced-motion handling, page-scoped Plus Jakarta Sans loading, and the verified-claims-only copy policy (see [[frontend/Frontend Overview]], [[frontend/Feature Slices]]).
 
 - Documented initial HTML rendering through the shared wallet providers, the narrower waitlist Proxy matcher, and on-demand product data and forms in [[architecture/Frontend Architecture]] and [[frontend/Frontend Overview]].
 - Added the shared illustrated Newsfeed reaction picker for posts, comments, and showcases, with hover and keyboard-focus access. Clicking the main button applies Kudos or clears the active reaction; selecting the active picker option also clears it. The selected post icon hides when cleared. Existing Convex reaction values are preserved. See [[frontend/Feature Slices]].

@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 source_of_truth: repository
 ---
 
@@ -19,7 +19,8 @@ source_of_truth: repository
 | `deadlines` | Deadline badges, reminder/notification panel. | `deadline-badge.tsx`, `notifications-panel.tsx` |
 | `disputes` | Participant dispute list/detail and retryable chain marking. | `lib`, `types`, index exports |
 | `jobs` | Job browsing/listing surface. | `jobs-page.tsx` |
-| `landing-v2` | Marketing/landing page (the older `landing` slice was removed). | `landing-v2-page.tsx` |
+| `landing-v3` | Current marketing/landing page: a single-column deck that snaps one full screen per scroll (one pinned stage that crossfades from the hero through five strengths on one still phone, then to how it works and the final invitation; only the footer scrolls). | `landing-v3-page.tsx`, `components/v3-deck.tsx`, `components/v3-stage.tsx`, `components/phone-screens.tsx` |
+| `landing-v2` | Previous landing page, no longer routed; kept for rollback. `LandingConnectButton` (wallet/passkey login, optional `label`) is still used by v3. | `landing-v2-page.tsx`, `components/landing-connect-button.tsx` |
 | `marketplace` | Marketplace, job detail, application, escrow and sync hooks. | `marketplace-page.tsx`, `job-detail-page.tsx`, hooks |
 | `mode` | App-wide Freelancer/Client mode: provider, header switch, banner, `ModeGate`/`ModeOnly`, per-mode navigation. | `mode-provider.tsx`, `mode-config.ts`, `mode-gate.tsx` |
 | `newsfeed` | Verified-session social feed, post/repost composer, expiring showcases, and media editing. | `newsfeed-page.tsx`, `composer.tsx`, `stories.tsx`, `image-editor.tsx` |

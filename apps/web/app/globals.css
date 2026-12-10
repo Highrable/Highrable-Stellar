@@ -12,8 +12,8 @@ body {
   font-family: var(--font-geist-sans);
 }
 
-/* Marketing pages use natural scrolling so every section remains reachable on
-   small screens, zoomed layouts, and assistive technology. */
+/* Marketing pages use natural scrolling by default. Landing-v3 opts into scroll-snap
+   from its own CSS module, with a proximity fallback on short viewports. */
 .landing-v2-page {
   overflow-x: clip;
 }

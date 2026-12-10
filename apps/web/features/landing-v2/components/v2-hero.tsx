@@ -1,13 +1,13 @@
 "use client";
 
-import { withModeHref } from "@/features/mode";
+import { withModeHref } from "@/features/mode/mode-config";
 import GradientWaves from "@repo/ui/components/highrable/gradient-waves";
 import { useThemeMode } from "@repo/ui/hooks/use-theme-mode";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { EDITORIAL_CONTAINER_CLASS } from "./editorial-layout";
-import { V2AnnouncementMarquee, V2Reveal } from "./v2-animated-elements";
+import { V2AnnouncementMarquee } from "./v2-animated-elements";
 
 function HeroLaunchActions() {
   return (
@@ -52,41 +52,27 @@ export function V2Hero() {
       />
 
       <div className={`${EDITORIAL_CONTAINER_CLASS} relative z-10 py-10 text-center`}>
-        <V2Reveal
-          as="p"
-          className="mb-5 font-mono text-[0.65rem] font-semibold tracking-[0.12em] text-highrable-text-accent uppercase"
-        >
+        <p className="mb-5 font-mono text-[0.65rem] font-semibold tracking-[0.12em] text-highrable-text-accent uppercase">
           Freelance work, made fair
-        </V2Reveal>
+        </p>
 
-        <V2Reveal
-          as="h1"
-          delay={0.08}
-          className="mx-auto max-w-6xl text-[clamp(2.4rem,7.2vw,6rem)] leading-[0.98] font-bold tracking-[-0.055em]"
-        >
+        <h1 className="mx-auto max-w-6xl text-[clamp(2.4rem,7.2vw,6rem)] leading-[0.98] font-bold tracking-[-0.055em]">
           Get Funded. Do the Work.
           <br />
           <span className="bg-linear-to-r from-highrable-orange-1 to-highrable-orange-2 bg-clip-text text-transparent">
             Get Paid.
           </span>
-        </V2Reveal>
+        </h1>
 
-        <V2Reveal
-          as="p"
-          delay={0.16}
-          className="hr-text-muted mx-auto mt-6 max-w-xl font-mono text-sm leading-relaxed sm:text-base"
-        >
+        <p className="hr-text-muted mx-auto mt-6 max-w-xl font-mono text-sm leading-relaxed sm:text-base">
           A freelance platform built on contracts, not promises.
-        </V2Reveal>
+        </p>
 
-        <V2Reveal delay={0.24} className="mt-8 flex justify-center">
+        <div className="mt-8 flex justify-center">
           <HeroLaunchActions />
-        </V2Reveal>
+        </div>
 
-        <V2Reveal
-          delay={0.32}
-          className="mt-8 inline-flex flex-wrap items-center justify-center gap-3"
-        >
+        <div className="mt-8 inline-flex flex-wrap items-center justify-center gap-3">
           <div className="flex" aria-hidden="true">
             <span className="h-8 w-8 rounded-full border-2 border-background bg-[#FFD9B0] shadow-sm" />
             <span className="-ml-2.5 h-8 w-8 rounded-full border-2 border-background bg-[#FFB877] shadow-sm" />
@@ -104,7 +90,7 @@ export function V2Hero() {
               For freelancers and clients, everywhere
             </p>
           </div>
-        </V2Reveal>
+        </div>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-10">

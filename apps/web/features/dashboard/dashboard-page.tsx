@@ -1,26 +1,57 @@
 "use client";
 
 import { WalletRequiredNotice } from "@/core/wallet/components/wallet-required-notice";
-import { AdminDashboardEntry } from "@/features/admin";
-import { ProductPageHero, RouteCallout, StatCard } from "@/features/common";
+import { ProductPageHero } from "@/features/common/components/layout/product-page-hero";
+import { RouteCallout } from "@/features/common/components/layout/route-surface";
+import { StatCard } from "@/features/common/components/stat-card";
 import { AppliedJobsSection } from "@/features/dashboard/components/applied-jobs-section";
-import { OngoingJobsSection } from "@/features/dashboard/components/ongoing-jobs-section";
-import { PostedJobsSection } from "@/features/dashboard/components/posted-jobs-section";
-import { RecentPayoutsList } from "@/features/dashboard/components/recent-payouts-list";
-import { RegistryRegistrationCard } from "@/features/dashboard/components/registry-registration-card";
 import { useDashboardRole } from "@/features/dashboard/hooks/use-dashboard-role";
 import { useFreelancerDashboard } from "@/features/dashboard/hooks/use-freelancer-dashboard";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
-import { DeadlineNotificationsPanel, useDeadlineNotifications } from "@/features/deadlines";
+import {
+  DeadlineNotificationsPanel,
+  useDeadlineNotifications,
+} from "@/features/deadlines/notifications-panel";
 import { useAppMode } from "@/features/mode";
 import { useRequireOnboarding } from "@/features/onboarding";
 import { Button as AppButton } from "@repo/ui/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ui/tabs";
 import { AlertTriangle } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import React from "react";
 
 import type { TAssetAmount, TDashboardMode } from "@/features/dashboard/types";
+
+// Load role-specific and inactive work sections only when they are needed.
+const AdminDashboardEntry = dynamic(
+  () => import("@/features/admin/admin-dashboard-entry").then((m) => m.AdminDashboardEntry),
+  { loading: () => <p role="status">Loading administration…</p> },
+);
+const OngoingJobsSection = dynamic(
+  () =>
+    import("@/features/dashboard/components/ongoing-jobs-section").then(
+      (m) => m.OngoingJobsSection,
+    ),
+  { loading: () => <p role="status">Loading work in progress…</p> },
+);
+const PostedJobsSection = dynamic(
+  () =>
+    import("@/features/dashboard/components/posted-jobs-section").then((m) => m.PostedJobsSection),
+  { loading: () => <p role="status">Loading posted jobs…</p> },
+);
+const RecentPayoutsList = dynamic(
+  () =>
+    import("@/features/dashboard/components/recent-payouts-list").then((m) => m.RecentPayoutsList),
+  { loading: () => <p role="status">Loading payments…</p> },
+);
+const RegistryRegistrationCard = dynamic(
+  () =>
+    import("@/features/dashboard/components/registry-registration-card").then(
+      (m) => m.RegistryRegistrationCard,
+    ),
+  { loading: () => null },
+);
 
 const WORK_TABS = [
   ["applied", "Applications"],
@@ -68,13 +99,16 @@ function SummarySkeleton() {
 
 /** Summarizes wallet-specific escrow activity for the connected freelancer using Convex data. */
 export function DashboardPage() {
-  const { summary, isLoading, isConnected, isTestnet, isFunded } = useFreelancerDashboard();
   const onboardingGuard = useRequireOnboarding();
   const { role, isLoading: isRoleLoading } = useDashboardRole();
   const { mode: selectedMode, isReady: isModeReady } = useAppMode();
+  const showFreelancerSections =
+    !isRoleLoading && role !== "admin" && isModeReady && selectedMode === "freelancer";
+  const { summary, isLoading, isConnected, isTestnet, isFunded } = useFreelancerDashboard(
+    showFreelancerSections && !onboardingGuard.isCheckingOnboarding,
+  );
   const deadlineNotifications = useDeadlineNotifications();
 
-  const showFreelancerSections = !isRoleLoading && isModeReady && selectedMode === "freelancer";
   const showClientSections = !isRoleLoading && isModeReady && selectedMode === "client";
   const hasDeadlineNotifications =
     Boolean(deadlineNotifications.walletAddress) && deadlineNotifications.rows.length > 0;

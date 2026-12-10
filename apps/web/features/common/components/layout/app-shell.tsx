@@ -1,8 +1,10 @@
 "use client";
 
+import { WalletConnectTrigger } from "@/core/wallet/components/wallet-connect-trigger";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { AppModeProvider, ModeBanner, useAppMode } from "@/features/mode";
 import { SidebarInset, SidebarProvider } from "@repo/ui/components/ui/sidebar";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -11,6 +13,27 @@ import { Header } from "./header";
 
 function matchesRouteTree(pathname: string, root: string) {
   return pathname === root || pathname.startsWith(`${root}/`);
+}
+
+/** Compact wallet-connect header for guests browsing the marketplace. */
+function PublicHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link href="/home" className="flex items-center gap-2.5">
+          <img
+            src="/logo/highrable-landscape.png"
+            alt="Highrable"
+            className="h-7 w-auto max-w-[128px] object-contain"
+          />
+        </Link>
+        <WalletConnectTrigger
+          label="Connect wallet"
+          className="h-10 rounded-xl px-4 font-sans text-xs font-semibold tracking-normal normal-case sm:text-sm"
+        />
+      </div>
+    </header>
+  );
 }
 
 /**
@@ -62,8 +85,8 @@ function ShellFrame({ children, pathname }: { children: React.ReactNode; pathnam
   useRedirectHomeOnDisconnect(isConnected);
   const { mode } = useAppMode();
   const isAdminRoute = matchesRouteTree(pathname, "/admin");
-  const showSidebar =
-    isConnected || !(matchesRouteTree(pathname, "/marketplace") || pathname === "/post-job");
+  const isPublicMarketplace = !isConnected && matchesRouteTree(pathname, "/marketplace");
+  const showSidebar = !isPublicMarketplace && (isConnected || pathname !== "/post-job");
   const activeMode = isAdminRoute ? "admin" : mode;
   const productUi =
     matchesRouteTree(pathname, "/messages") || matchesRouteTree(pathname, "/newsfeed")
@@ -89,13 +112,13 @@ function ShellFrame({ children, pathname }: { children: React.ReactNode; pathnam
     <div
       data-mode={activeMode}
       data-product-ui={productUi}
-      className="min-h-screen bg-(--mode-page) text-foreground"
+      className={`min-h-screen text-foreground ${isPublicMarketplace ? "bg-background" : "bg-(--mode-page)"}`}
     >
       <SidebarProvider enableKeyboardShortcut={showSidebar}>
         {showSidebar && <AppSidebar />}
-        <SidebarInset className="min-w-0 bg-muted/60">
-          <Header showSidebarToggle={showSidebar} />
-          {isAdminRoute ? null : <ModeBanner />}
+        <SidebarInset className={isPublicMarketplace ? "min-w-0" : "min-w-0 bg-muted/60"}>
+          {isPublicMarketplace ? <PublicHeader /> : <Header showSidebarToggle={showSidebar} />}
+          {isAdminRoute || isPublicMarketplace ? null : <ModeBanner />}
           <div className="hr-app-main mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
             {children}
           </div>

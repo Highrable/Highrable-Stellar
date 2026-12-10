@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-11-28
+last_updated: 2026-12-10
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-10
+
+- Documented initial HTML rendering through the shared wallet providers, the narrower waitlist Proxy matcher, and on-demand product data and forms in [[architecture/Frontend Architecture]] and [[frontend/Frontend Overview]].
 
 ## 2026-11-28
 

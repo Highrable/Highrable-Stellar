@@ -65,30 +65,33 @@ it.each(["/marketplace", "/marketplace/jobs/job-1", "/post-job"])(
   },
 );
 
-it("restores sidebar controls after connection without remounting the page", () => {
-  usePathname.mockReturnValue("/post-job");
-  const page = (
-    <AppShell>
-      <input aria-label="Job title" />
-    </AppShell>
-  );
-  const { rerender } = render(page);
-  const jobTitle = screen.getByRole<HTMLInputElement>("textbox", { name: "Job title" });
-  fireEvent.change(jobTitle, { target: { value: "My draft" } });
+it.each(["/marketplace", "/post-job"])(
+  "restores sidebar controls without remounting %s after connection",
+  (pathname) => {
+    usePathname.mockReturnValue(pathname);
+    const page = (
+      <AppShell>
+        <input aria-label="Job title" />
+      </AppShell>
+    );
+    const { rerender } = render(page);
+    const jobTitle = screen.getByRole<HTMLInputElement>("textbox", { name: "Job title" });
+    fireEvent.change(jobTitle, { target: { value: "My draft" } });
 
-  useHighrableWalletIdentity.mockReturnValue({ isConnected: true });
-  rerender(
-    <AppShell>
-      <input aria-label="Job title" />
-    </AppShell>,
-  );
+    useHighrableWalletIdentity.mockReturnValue({ isConnected: true });
+    rerender(
+      <AppShell>
+        <input aria-label="Job title" />
+      </AppShell>,
+    );
 
-  expect(screen.getByRole("navigation", { name: "App sidebar" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Toggle navigation sidebar" })).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Open messages" })).toBeNull();
-  expect(screen.getByRole("textbox", { name: "Job title" })).toBe(jobTitle);
-  expect(jobTitle.value).toBe("My draft");
-});
+    expect(screen.getByRole("navigation", { name: "App sidebar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Toggle navigation sidebar" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open messages" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Job title" })).toBe(jobTitle);
+    expect(jobTitle.value).toBe("My draft");
+  },
+);
 
 it("preserves the existing sidebar on other routes", () => {
   usePathname.mockReturnValue("/dashboard");

@@ -28,15 +28,23 @@ import {
 } from "@repo/ui/components/ui/select";
 import { useMutation, useQuery } from "convex/react";
 import { Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import React from "react";
 
 import type { TMarketplaceJobRow } from "@/features/marketplace/types";
 
-import { CreateJobForm } from "./components/create-job-form";
-import { JobApplicationDialog } from "./components/job-application-dialog";
 import { JobList } from "./components/job-list";
+
+const CreateJobForm = dynamic(
+  () => import("./components/create-job-form").then((module) => module.CreateJobForm),
+  { loading: () => <p role="status">Loading the job form…</p> },
+);
+const JobApplicationDialog = dynamic(
+  () => import("./components/job-application-dialog").then((module) => module.JobApplicationDialog),
+  { loading: () => <p role="status">Loading the application form…</p> },
+);
 
 type TMarketplaceFilter = "all" | "verified_funded";
 type TMarketplaceSortOption = "safest" | "budget_high" | "budget_low";
@@ -295,22 +303,25 @@ export function MarketplacePage() {
         />
       </section>
 
-      <JobApplicationDialog
-        isOpen={!!selectedJobForApply}
-        isSubmitting={!!applyingJobId}
-        jobTitle={selectedJobForApply?.title ?? "this job"}
-        trustSafetyNoticeType={getApplicationTrustSafetyNoticeType(
-          selectedRowForApply ? getJobSafetyStatus(selectedRowForApply).status : "unfunded",
-        )}
-        errorMessage={applyError}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setSelectedJobForApplyId(null);
-            setApplyError(null);
-          }
-        }}
-        onSubmit={handleApplyFromList}
-      />
+      {selectedRowForApply ? (
+        <JobApplicationDialog
+          key={selectedRowForApply.job._id}
+          isOpen
+          isSubmitting={!!applyingJobId}
+          jobTitle={selectedRowForApply.job.title}
+          trustSafetyNoticeType={getApplicationTrustSafetyNoticeType(
+            getJobSafetyStatus(selectedRowForApply).status,
+          )}
+          errorMessage={applyError}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setSelectedJobForApplyId(null);
+              setApplyError(null);
+            }
+          }}
+          onSubmit={handleApplyFromList}
+        />
+      ) : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 type: workflow
 area: workflow
 status: current
-last_updated: 2026-09-21
+last_updated: 2026-12-10
 source_of_truth: repository
 ---
 
@@ -28,6 +28,10 @@ source_of_truth: repository
 | Trustline/top-up failure | Horizon network, funded classic account, USDC trustline, spendable XLM, path liquidity/slippage. |
 | Convex state stale | Whether the product flow invoked sync, action env config, on-chain read, terminal-state guard. |
 | Confirmation timeout | Preserve hash, inspect explorer/RPC, avoid blind retry, reconcile local phase. |
+
+## Web performance
+
+Run `pnpm --filter web dev` and request the same path twice. Record Next.js's compile, Proxy, and render breakdown for both requests. The first request after startup can include route compilation. Inspect the returned HTML or use a browser with JavaScript disabled to confirm when visible content arrives. In a normal browser session, use the Network panel to check hydration, deferred chunks, and repeat React Server Component requests.
 
 ## Evidence discipline
 

@@ -41,8 +41,10 @@ const runtime = vi.hoisted(() => ({
 vi.mock("@/core/wallet/components/wallet-required-notice", () => ({
   WalletRequiredNotice: () => createElement("div", null, "Connect wallet"),
 }));
-vi.mock("@/features/admin", () => ({ AdminDashboardEntry: () => null }));
-vi.mock("@/features/common", () => ({
+vi.mock("@/features/admin/admin-dashboard-entry", () => ({
+  AdminDashboardEntry: () => null,
+}));
+vi.mock("@/features/common/components/layout/product-page-hero", () => ({
   ProductPageHero: ({
     title,
     description,
@@ -59,8 +61,12 @@ vi.mock("@/features/common", () => ({
       createElement("p", null, description),
       actions,
     ),
+}));
+vi.mock("@/features/common/components/layout/route-surface", () => ({
   RouteCallout: ({ children }: { children: ReactNode }) =>
     createElement("div", { role: "status" }, children),
+}));
+vi.mock("@/features/common/components/stat-card", () => ({
   StatCard: ({ label, value }: { label: string; value: ReactNode }) =>
     createElement("div", { "data-testid": `stat-${label}` }, label, ": ", value),
 }));
@@ -83,16 +89,17 @@ vi.mock("@/features/dashboard/components/registry-registration-card", () => ({
 vi.mock("@/features/dashboard/hooks/use-dashboard-role", () => ({
   useDashboardRole: () => ({ role: runtime.role, isLoading: runtime.isRoleLoading }),
 }));
+const { readIncomeSummary } = vi.hoisted(() => ({ readIncomeSummary: vi.fn() }));
 vi.mock("@/features/dashboard/hooks/use-freelancer-dashboard", () => ({
-  useFreelancerDashboard: () => ({
-    summary: runtime.summary,
+  useFreelancerDashboard: (enabled: boolean) => ({
+    summary: enabled ? readIncomeSummary() : undefined,
     isLoading: runtime.isLoading,
     isConnected: runtime.isConnected,
     isTestnet: runtime.isTestnet,
     isFunded: runtime.isFunded,
   }),
 }));
-vi.mock("@/features/deadlines", () => ({
+vi.mock("@/features/deadlines/notifications-panel", () => ({
   useDeadlineNotifications: () => runtime.notifications,
   DeadlineNotificationsPanel: ({ state }: { state: typeof runtime.notifications }) =>
     createElement(
@@ -128,6 +135,7 @@ describe("DashboardPage", () => {
     runtime.isTestnet = false;
     runtime.isFunded = true;
     runtime.isLoading = false;
+    readIncomeSummary.mockReset().mockImplementation(() => runtime.summary);
     runtime.notifications.markAllRead.mockReset();
     runtime.notifications.rows = [
       {
@@ -165,7 +173,7 @@ describe("DashboardPage", () => {
     expect(applicationsTab.getAttribute("aria-selected")).toBe("true");
     expect(applicationsTab.tagName).toBe("BUTTON");
     expect(inProgressTab.tagName).toBe("BUTTON");
-    expect(screen.getByRole("tab", { name: "Payments received" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Payments" })).toBeTruthy();
     applicationsTab.focus();
     fireEvent.keyDown(applicationsTab, { key: "ArrowRight" });
     await waitFor(() => {
@@ -173,9 +181,10 @@ describe("DashboardPage", () => {
         "true",
       );
     });
+    expect(await screen.findByText("In progress list")).toBeTruthy();
   });
 
-  it("shows the client reminder and posted-jobs surface without freelancer metrics", () => {
+  it("loads posted jobs and reminders without reading freelancer income in client mode", async () => {
     runtime.mode = "client";
     runtime.role = "client";
 
@@ -184,8 +193,9 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("heading", { name: "My jobs" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Post a job" }).getAttribute("href")).toBe("/post-job");
     expect(screen.getByRole("region", { name: "Deadline reminders" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Posted jobs surface" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Posted jobs surface" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Earnings summary" })).toBeNull();
+    expect(readIncomeSummary).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
     expect(runtime.notifications.markAllRead).toHaveBeenCalledOnce();

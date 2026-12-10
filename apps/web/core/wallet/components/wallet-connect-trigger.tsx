@@ -1,6 +1,5 @@
 "use client";
 
-import { PasskeySmartAccountCard } from "@/core/wallet/components/passkey-smart-account-card";
 import { WALLETCONNECT_ENABLED } from "@/core/wallet/config";
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { usePasskeySmartAccount } from "@/core/wallet/passkey-smart-account-context";
@@ -17,8 +16,14 @@ import { Button as AppButton } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { useMutation } from "convex/react";
 import { Wallet } from "lucide-react";
+import dynamic from "next/dynamic";
 import React from "react";
 import { useState } from "react";
+
+const PasskeySmartAccountCard = dynamic(
+  () => import("./passkey-smart-account-card").then((module) => module.PasskeySmartAccountCard),
+  { loading: () => <p role="status">Loading passkey options…</p> },
+);
 
 interface IWalletConnectTriggerProps {
   className?: string;
@@ -192,7 +197,7 @@ export function WalletConnectTrigger({
               </div>
             </section>
 
-            <PasskeySmartAccountCard />
+            {isOpen ? <PasskeySmartAccountCard /> : null}
           </div>
         </div>
       </ResponsiveDialogContent>

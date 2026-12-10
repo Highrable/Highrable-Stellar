@@ -7,7 +7,7 @@ import {
   SEO_CONFIG,
   SeoJsonLd,
 } from "@/core/seo";
-import { AppShell } from "@/features/common";
+import { AppShell } from "@/features/common/components/layout/app-shell";
 import { Analytics } from "@vercel/analytics/next";
 import "@repo/ui/globals.css";
 import type { Metadata } from "next";

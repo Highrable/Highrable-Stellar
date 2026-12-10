@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --o1:#FF8C42; --o2:#FF6B6B; --o3:#E85D00; --o4:#B94A00;
+    --ink:#1A1A1A; --muted:#7F7F7F; --line:#EAE4DD;
+    --grad: linear-gradient(to right, #FF8703, #FE6002);
+    --btn: linear-gradient(135deg, #FF8703, #FE6002);
+    --hard: 8px 8px 0 rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:#FFF8F1; }
+  body { font-family:"Plus Jakarta Sans", system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+  .mono { font-family:"JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.12em; }
+  #stage { position:absolute; inset:0; overflow:hidden; }
+  #waves { position:absolute; inset:0; }
+  .scene { position:absolute; inset:0; display:none; }
+  .a { will-change:transform,opacity; }
+  .grad-text { padding-right:.06em; margin-right:-.06em; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  /* hook */
+  #s1 { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #s1 .eyebrow { font-size:22px; font-weight:600; color:var(--o4); margin-bottom:34px; }
+  #s1 h1 { font-size:168px; line-height:.98; font-weight:800; letter-spacing:-.055em; }
+  #s1 h1 span { display:inline-block; padding:0 .04em; }
+
+  /* feature scenes */
+  .left { position:absolute; left:150px; top:0; bottom:0; width:760px; display:flex; flex-direction:column; justify-content:center; }
+  .left .eyebrow { font-size:22px; font-weight:700; color:var(--o4); margin-bottom:28px; display:flex; align-items:center; gap:14px; }
+  .left .eyebrow i { display:inline-block; width:44px; height:4px; border-radius:2px; background:var(--grad); }
+  .left h2 { font-size:92px; line-height:1.0; font-weight:800; letter-spacing:-.05em; }
+  .left p { margin-top:30px; font-size:34px; line-height:1.35; color:#4A4642; font-weight:500; max-width:680px; }
+  .right { position:absolute; left:1010px; top:0; bottom:0; width:760px; display:flex; flex-direction:column; justify-content:center; }
+
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:28px; box-shadow:var(--hard); padding:40px 44px; }
+  .row { display:flex; align-items:center; justify-content:space-between; }
+  .pill { border-radius:999px; padding:8px 18px; font-size:17px; font-weight:700; }
+  .tag { font-size:16px; font-weight:700; color:var(--muted); }
+
+  /* agreement card */
+  #job h3 { font-size:44px; font-weight:800; letter-spacing:-.03em; margin-top:22px; }
+  #job .sub { font-size:22px; color:var(--muted); margin-top:6px; font-weight:500; }
+  .amount { margin-top:26px; display:flex; align-items:baseline; gap:12px; }
+  .amount b { font-size:56px; font-weight:800; letter-spacing:-.03em; }
+  .amount span { font-size:24px; font-weight:700; color:var(--muted); }
+  .notice-wrap { position:relative; margin-top:26px; height:104px; }
+  .notice { position:absolute; inset:0; display:flex; align-items:center; gap:16px; padding:0 22px; border-left:4px solid; font-size:23px; line-height:1.35; font-weight:500; }
+  .notice.amber { border-color:#FBBF24; background:rgba(255,251,235,.85); color:#78350F; }
+  .notice.green { border-color:#10B981; background:rgba(236,253,245,.85); color:#064E3B; }
+  .notice svg { flex-shrink:0; width:30px; height:30px; }
+  .btns { display:flex; gap:16px; margin-top:28px; }
+  .btn { flex:1; height:74px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:10px; font-family:"JetBrains Mono",monospace; font-size:19px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; position:relative; }
+  .btn.primary { background:var(--btn); color:#fff; }
+  .btn.ghost { border:2px solid #E5E1DC; color:#B5AFA8; background:#FAF8F6; }
+  .btn .who { position:absolute; top:-13px; left:18px; font-size:12px; padding:3px 9px; border-radius:6px; background:var(--ink); color:#fff; letter-spacing:.12em; }
+  #cursor { position:absolute; width:46px; height:46px; z-index:9; filter:drop-shadow(2px 4px 4px rgba(0,0,0,.25)); }
+  #ripple { position:absolute; width:20px; height:20px; border-radius:50%; border:3px solid var(--o3); z-index:8; }
+
+  /* wallet */
+  .seg { display:flex; background:#F4F0EC; border-radius:999px; padding:6px; position:relative; }
+  .seg div { position:relative; z-index:1; width:120px; text-align:center; padding:10px 0; font-weight:800; font-size:20px; }
+  .seg .knob { position:absolute; z-index:0; top:6px; left:6px; width:120px; height:calc(100% - 12px); border-radius:999px; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  .asset { display:flex; align-items:center; gap:20px; padding:22px 0; border-top:1.5px solid #F1ECE6; }
+  .coin { width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:26px; }
+  .asset .nm { flex:1; }
+  .asset .nm b { display:block; font-size:28px; font-weight:800; }
+  .asset .nm span { font-size:19px; color:var(--muted); font-weight:500; }
+  .asset .bal { font-size:36px; font-weight:800; letter-spacing:-.02em; text-align:right; font-variant-numeric:tabular-nums; }
+  .toast { overflow:hidden; display:flex; align-items:center; gap:16px; background:#ECFDF5; border-left:4px solid #10B981; padding:18px 22px; font-size:22px; font-weight:600; color:#064E3B; margin-bottom:18px; }
+  .delta { font-size:20px; font-weight:800; color:#059669; display:block; }
+  .compare { display:flex; gap:18px; margin-top:26px; }
+  .chip { flex:1; border-radius:18px; padding:18px 22px; font-size:20px; font-weight:600; line-height:1.3; position:relative; }
+  .chip b { display:block; font-size:34px; font-weight:800; letter-spacing:-.02em; }
+  .chip.old { background:#fff; border:1.5px solid var(--line); color:#8A847E; }
+  .chip.new { background:#ECFDF5; border:1.5px solid #A7F3D0; color:#065F46; }
+  .chip .strike { position:absolute; left:18px; top:68px; height:4px; background:#EF4444; border-radius:2px; }
+  .chip small { display:block; font-size:14px; font-weight:500; margin-top:4px; opacity:.85; }
+
+  /* post */
+  .avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#FFB877,#FF6B6B); color:#fff; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; }
+  .author { display:flex; align-items:center; gap:18px; }
+  .author b { display:block; font-size:28px; font-weight:800; }
+  .author span { display:block; font-size:19px; color:var(--muted); font-weight:500; }
+  .avail { display:inline-block; margin-top:6px; border-radius:999px; background:#ECFDF5; color:#047857; font-size:14px; font-weight:600; padding:3px 12px; }
+  .follow { margin-left:auto; height:54px; padding:0 26px; border-radius:14px; font-weight:800; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .post-body { margin-top:24px; font-size:27px; line-height:1.4; font-weight:500; }
+  .shot { margin-top:22px; height:220px; border-radius:20px; background:linear-gradient(135deg,#1F2A44,#33476F); position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:22px; }
+  .shot .mark { width:84px; height:84px; border-radius:22px; background:linear-gradient(135deg,#9AD7FF,#5B8CFF); transform:rotate(45deg); }
+  .shot .word { color:#fff; font-size:52px; font-weight:800; letter-spacing:.18em; }
+  .reacts { display:flex; align-items:center; gap:4px; margin-top:22px; height:64px; }
+  .reacts img { width:56px; height:56px; }
+  .reacts .count { margin-left:14px; font-size:21px; color:var(--muted); font-weight:600; }
+  .bubble { position:absolute; right:-10px; bottom:96px; width:440px; background:var(--ink); color:#fff; border-radius:24px 24px 6px 24px; padding:20px 24px; box-shadow:var(--hard); z-index:5; }
+  .bubble .from { font-size:15px; color:#FFB877; font-weight:700; margin-bottom:6px; }
+  .bubble .msg { font-size:25px; font-weight:600; line-height:1.3; }
+
+  /* outro */
+  #s5 { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .joinrow { display:flex; align-items:center; gap:44px; }
+  #s5 img { height:260px; width:auto; }
+  #s5 h1 { margin-top:-18px; font-size:176px; font-weight:800; letter-spacing:-.055em; line-height:1; }
+  #s5 .tag2 { margin-top:42px; font-size:26px; font-weight:700; color:var(--o4); }
+  #flash { position:absolute; inset:0; background:#FFF8F1; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="waves" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFBF6"/><stop offset="1" stop-color="#FFF1E3"/>
+      </linearGradient>
+      <linearGradient id="crest" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#FF8C42"/><stop offset="1" stop-color="#FF6B6B"/>
+      </linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <path id="w1" fill="#FFE0C2" opacity=".55"/>
+    <path id="w2" fill="#FFD3A8" opacity=".55"/>
+    <path id="w3" fill="url(#crest)" opacity=".9"/>
+  </svg>
+
+  <!-- 1 HOOK -->
+  <section class="scene" id="s1">
+    <div class="eyebrow mono a" id="s1e">Freelance work, made fair</div>
+    <h1><span class="a" id="s1a">Funded first.</span><br><span class="a" id="s1b">Keep more.</span><br><span class="a grad-text" id="s1c">Get seen.</span></h1>
+  </section>
+
+  <!-- 2 FUNDED FIRST -->
+  <section class="scene" id="s2">
+    <div class="left">
+      <div class="eyebrow mono a" id="s2e"><i></i>01 · Funded first</div>
+      <h2 class="a" id="s2h">Work starts when the money's <span class="grad-text">locked.</span></h2>
+      <p class="a" id="s2p">Clients fund first. You never go unpaid.</p>
+    </div>
+    <div class="right">
+      <div class="card a" id="job">
+        <div class="row">
+          <span class="mono tag">Your project</span>
+          <span class="pill" id="jobPill"></span>
+        </div>
+        <h3>Logo refresh</h3>
+        <div class="sub">Northwind Studio · Milestone 1 of 2</div>
+        <div class="amount"><b>600.00</b><span>USDC</span></div>
+        <div class="notice-wrap">
+          <div class="notice amber" id="nAmber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            You were selected, but do not start yet. Wait until the client funds payment hold.
+          </div>
+          <div class="notice green" id="nGreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            Payment Secured: the money is set aside and held safely.
+          </div>
+        </div>
+        <div class="btns">
+          <div class="btn primary" id="fundBtn"><span class="who">Client</span>Fund project</div>
+          <div class="btn ghost" id="startBtn"><span class="who" style="background:#B94A00">You</span>Start work →</div>
+        </div>
+      </div>
+    </div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L4 20 L9 15.5 L12.5 22.5 L15.5 21 L12 14.2 L18.5 14 Z" fill="#1A1A1A" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <div id="ripple"></div>
+  </section>
+
+  <!-- 3 STABLECOIN PAY -->
+  <section class="scene" id="s3">
+    <div class="left">
+      <div class="eyebrow mono a" id="s3e"><i></i>02 · Keep more</div>
+      <h2 class="a" id="s3h">Keep more of what you <span class="grad-text">earn.</span></h2>
+      <p class="a" id="s3p">Get paid in USDC or XLM. Tiny fees, more in your pocket.</p>
+    </div>
+    <div class="right">
+      <div class="card a" id="wallet">
+        <div class="row" style="margin-bottom:24px">
+          <span style="font-size:32px;font-weight:800;letter-spacing:-.02em">Wallet</span>
+          <div class="seg"><div class="knob" id="knob"></div><div>USDC</div><div>XLM</div></div>
+        </div>
+        <div class="toast a" id="toast">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          Work approved · you got paid
+        </div>
+        <div class="asset" id="rowUsdc">
+          <div class="coin" style="background:#2775CA">$</div>
+          <div class="nm"><b>USDC</b><span>Digital dollar · stays at $1.00</span></div>
+          <div class="bal"><span id="usdcBal">0.00</span><span class="delta a" id="delta">+600.00 USDC</span></div>
+        </div>
+        <div class="asset" id="rowXlm">
+          <div class="coin" style="background:#fff;border:1.5px solid #E5E1DC"><img src="assets/Stellar_Symbol.png" style="width:52px;mix-blend-mode:multiply"></div>
+          <div class="nm"><b>XLM</b><span>Send and receive in seconds</span></div>
+          <div class="bal">250.00</div>
+        </div>
+      </div>
+      <div class="compare">
+        <div class="chip old a" id="chipOld">Sending money abroad<b>6.49%</b><small>Average cost · World Bank, 2025</small><div class="strike" id="strike"></div></div>
+        <div class="chip new a" id="chipNew">With Highrable<b>Near-zero fees</b><small>Paid fast, anywhere</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 CONNECT -->
+  <section class="scene" id="s4">
+    <div class="left">
+      <div class="eyebrow mono a" id="s4e"><i></i>03 · Get seen</div>
+      <h2 class="a" id="s4h">Post. Message. <span class="grad-text">Connect.</span></h2>
+      <p class="a" id="s4p">Build credibility clients can see.</p>
+    </div>
+    <div class="right">
+      <div class="card a" id="post" style="position:relative">
+        <div class="author">
+          <div class="avatar">M</div>
+          <div><b>Maya Reyes</b><span>Brand designer · 2h</span><em class="avail" style="font-style:normal">Open to work</em></div>
+          <div class="follow" id="follow"></div>
+        </div>
+        <div class="post-body">Shipped the Northwind logo refresh. Client loved it and paid the same day.</div>
+        <div class="shot"><div class="mark"></div><div class="word">NORTHWIND</div></div>
+        <div class="reacts">
+          <img class="a" id="r1" src="assets/kudos.png"><img class="a" id="r2" src="assets/spark.png"><img class="a" id="r3" src="assets/amazing.png">
+          <span class="count" id="rcount"></span>
+        </div>
+      </div>
+      <div class="bubble a" id="bubble"><div class="from">Northwind Studio</div><div class="msg">Loved the work. Next project?</div></div>
+    </div>
+  </section>
+
+  <!-- 5 OUTRO -->
+  <section class="scene" id="s5">
+    <img class="a" id="s5l" src="assets/highrable-landscape.png">
+    <div class="tag2 mono a" id="s5t">Funded first · Keep more · Get seen</div>
+  </section>
+
+  <div id="flash"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const prog = (t,a,d) => clamp((t-a)/d);
+const outCubic = p => 1 - Math.pow(1-p,3);
+const outBack = p => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(p-1,3) + c1*Math.pow(p-1,2); };
+const inOut = p => p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+const lerp = (a,b,p) => a+(b-a)*p;
+
+// in at `a` over `d`, out at `o` over `od`; dy slide, dx slide, s start scale
+function anim(el, t, a, d, o, od, {dy=40, dx=0, s=1, ody=-30, odx=0, back=false}={}) {
+  const pi = (back?outBack:outCubic)(prog(t,a,d));
+  const po = o==null ? 0 : inOut(prog(t,o,od));
+  const op = clamp(prog(t,a,d*0.6)) * (1-po);
+  const x = lerp(dx,0,pi) + odx*po, y = lerp(dy,0,pi) + ody*po, sc = lerp(s,1,pi);
+  el.style.opacity = op;
+  el.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+}
+
+function waves(t, lift) {
+  const make = (base, amp, k, sp, ph) => {
+    let d = `M0 1080 L0 ${base}`;
+    for (let x=0; x<=1920; x+=24) {
+      const y = base + Math.sin(x*k + t*sp + ph)*amp + Math.sin(x*k*2.3 - t*sp*0.7 + ph)*amp*0.35;
+      d += ` L${x} ${y.toFixed(1)}`;
+    }
+    return d + ' L1920 1080 Z';
+  };
+  $('w1').setAttribute('d', make(860 - lift*0.6, 22, 0.0042, 1.1, 0));
+  $('w2').setAttribute('d', make(930 - lift*0.8, 18, 0.0055, 1.5, 2));
+  $('w3').setAttribute('d', make(1010 - lift, 14, 0.0068, 1.9, 4));
+}
+
+const scenes = [['s1',0,3],['s2',3,8],['s3',8,13],['s4',13,17.5],['s5',17.5,21.01]];
+const fmt = n => n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+
+function render(t) {
+  for (const [id,a,b] of scenes) $(id).style.display = (t>=a && t<b) ? (id==='s1'||id==='s5'?'flex':'block') : 'none';
+
+  // background waves: high in hook/outro, low behind feature cards
+  const lowP = inOut(prog(t,2.8,0.6)) * (1 - inOut(prog(t,17.3,0.8)));
+  waves(t, lerp(20, -40, lowP));
+
+  // dip-to-warm flash at outro cut
+  const fl = t<17.25 ? 0 : (t<17.5 ? prog(t,17.25,0.25) : 1-prog(t,17.5,0.35));
+  $('flash').style.opacity = fl;
+
+  if (t < 3) {
+    anim($('s1e'), t, 0, .3, 2.8, .2, {dy:16});
+    anim($('s1a'), t, 0, .3, 2.8, .2, {dy:60, s:1.08, back:true});
+    anim($('s1b'), t, .5, .3, 2.8, .2, {dy:60, s:1.08, back:true});
+    anim($('s1c'), t, 1.0, .35, 2.8, .2, {dy:60, s:1.12, back:true});
+    if (t < 0.0001) { ['s1e','s1a','s1b','s1c'].forEach(i=>{$(i).style.opacity=1;$(i).style.transform='none';}); }
+  } else if (t < 8) {
+    const O = 7.75, OD = .25;
+    anim($('s2e'), t, 3.0, .35, O, OD, {dy:20, ody:0, odx:-40});
+    anim($('s2h'), t, 3.1, .4, O, OD, {dy:50, ody:0, odx:-40});
+    anim($('s2p'), t, 3.35, .4, O, OD, {dy:30, ody:0, odx:-40});
+    anim($('job'), t, 3.2, .5, O, OD, {dy:0, dx:160, ody:0, odx:-60});
+    const funded = t >= 5.25;
+    const fp = prog(t,5.25,.3);
+    $('nAmber').style.opacity = 1-fp; $('nGreen').style.opacity = fp;
+    $('nGreen').style.transform = `translateY(${lerp(12,0,outCubic(fp))}px)`;
+    const pill = $('jobPill');
+    pill.textContent = funded ? '● Funded · money set aside' : '● Waiting for client';
+    pill.style.background = funded ? '#D1FAE5' : '#FEF3C7';
+    pill.style.color = funded ? '#065F46' : '#92400E';
+    pill.style.transform = `scale(${funded ? lerp(1.25,1,outBack(prog(t,5.25,.35))) : 1})`;
+    const press = t>=4.95 && t<5.12 ? .95 : 1;
+    const fb = $('fundBtn');
+    fb.style.transform = `scale(${press})`;
+    fb.style.opacity = funded ? lerp(1,.35,prog(t,5.4,.3)) : 1;
+    const sb = $('startBtn'), sp = prog(t,5.6,.3);
+    if (sp > 0) { sb.className = 'btn primary'; sb.style.opacity = 1; sb.style.transform = `scale(${lerp(1.08,1,outBack(sp))})`; }
+    else { sb.className = 'btn ghost'; sb.style.transform='none'; }
+    // cursor: enters 4.1, reaches button 4.9, leaves after 5.6
+    const fbr = fb.getBoundingClientRect();
+    const tx = fbr.left + fbr.width*0.55, ty = fbr.top + fbr.height*0.5;
+    const cp = inOut(prog(t,4.1,.8));
+    const cx = lerp(1880, tx, cp) + 260*inOut(prog(t,5.7,.6));
+    const cy = lerp(1060, ty, cp) + 200*inOut(prog(t,5.7,.6));
+    const cur = $('cursor');
+    cur.style.left = (cx-6)+'px'; cur.style.top = (cy-4)+'px';
+    cur.style.opacity = clamp(prog(t,4.1,.2)) * (1-prog(t,6.0,.3));
+    cur.style.transform = `scale(${press<1?.88:1})`;
+    const rp = prog(t,5.0,.45), rip = $('ripple');
+    const rs = lerp(1,7,outCubic(rp));
+    rip.style.left = (tx-10)+'px'; rip.style.top=(ty-10)+'px';
+    rip.style.opacity = rp>0 && rp<1 ? 1-rp : 0;
+    rip.style.transform = `scale(${rs})`;
+    // card glow when funded
+    $('job').style.boxShadow = funded ? `8px 8px 0 rgba(0,0,0,.08), 0 0 0 ${lerp(10,3,outCubic(fp))}px rgba(16,185,129,${lerp(.35,.18,fp)})` : 'var(--hard)';
+  } else if (t < 13) {
+    const O = 12.75, OD = .25;
+    anim($('s3e'), t, 8.0, .35, O, OD, {dy:20, ody:0, odx:-40});
+    anim($('s3h'), t, 8.1, .4, O, OD, {dy:50, ody:0, odx:-40});
+    anim($('s3p'), t, 8.35, .4, O, OD, {dy:30, ody:0, odx:-40});
+    anim($('wallet'), t, 8.2, .5, O, OD, {dy:120, ody:0, odx:-60});
+    // toggle: start on XLM, show the switch to USDC at 9.0
+    const kp = inOut(prog(t,9.0,.35));
+    $('knob').style.transform = `translateX(${lerp(120,0,kp)}px)`;
+    const toastP = prog(t,9.5,.35);
+    const toast = $('toast');
+    toast.style.opacity = outCubic(toastP);
+    toast.style.height = lerp(0,66,outCubic(prog(t,9.4,.3)))+'px'; toast.style.paddingTop = toast.style.paddingBottom = lerp(0,18,outCubic(prog(t,9.4,.3)))+'px'; toast.style.marginBottom = lerp(0,18,outCubic(prog(t,9.4,.3)))+'px';
+    toast.style.transform = `translateY(${lerp(-14,0,outCubic(toastP))}px)`;
+    const cnt = outCubic(prog(t,9.6,1.3)) * 600;
+    $('usdcBal').textContent = fmt(cnt);
+    $('rowUsdc').style.background = t>9.0 ? `rgba(255,140,66,${0.08*kp})` : 'transparent';
+    anim($('delta'), t, 11.0, .35, null, 0, {dy:10, s:.7, back:true});
+    const bump = t>=11 ? lerp(1.12,1,outBack(prog(t,11,.35))) : 1;
+    $('usdcBal').parentElement.style.transform = `scale(${bump})`;
+    $('usdcBal').parentElement.style.transformOrigin = 'right center';
+    anim($('chipOld'), t, 10.0, .4, O, OD, {dy:40, ody:0, odx:-60});
+    anim($('chipNew'), t, 10.5, .4, O, OD, {dy:40, ody:0, odx:-60, back:true});
+    $('strike').style.width = (outCubic(prog(t,11.5,.3))*120)+'px';
+  } else if (t < 17.5) {
+    const O = 17.25, OD = .25;
+    anim($('s4e'), t, 13.0, .35, O, OD, {dy:20, ody:0});
+    anim($('s4h'), t, 13.1, .4, O, OD, {dy:50, ody:0});
+    anim($('s4p'), t, 13.35, .4, O, OD, {dy:30, ody:0});
+    anim($('post'), t, 13.2, .5, O, OD, {dy:0, dx:160, ody:0});
+    anim($('r1'), t, 14.0, .3, O, OD, {dy:30, s:.3, back:true, ody:0});
+    anim($('r2'), t, 14.25, .3, O, OD, {dy:30, s:.3, back:true, ody:0});
+    anim($('r3'), t, 14.5, .3, O, OD, {dy:30, s:.3, back:true, ody:0});
+    const n = t<14 ? 0 : t<14.25 ? 8 : t<14.5 ? 16 : 24;
+    $('rcount').textContent = n ? n + ' reactions' : '';
+    const f = $('follow'), following = t>=15.0;
+    f.textContent = following ? '✓ Following' : '+ Follow';
+    f.style.background = following ? '#F4F0EC' : 'var(--btn)';
+    f.style.color = following ? '#1A1A1A' : '#fff';
+    f.style.transform = `scale(${following ? lerp(1.15,1,outBack(prog(t,15,.3))) : 1})`;
+    anim($('bubble'), t, 15.5, .4, O, OD, {dy:50, dx:40, s:.85, back:true, ody:0});
+  } else {
+    anim($('s5l'), t, 17.6, .55, null, 0, {dy:30, s:.86, back:true});
+    anim($('s5t'), t, 18.0, .4, null, 0, {dy:20});
+  }
+}
+window.render = render;
+window.ready = (async () => {
+  await Promise.all(['400','500','600','700','800'].map(w=>document.fonts.load(w+' 40px "Plus Jakarta Sans"')).concat(['500','600','700'].map(w=>document.fonts.load(w+' 20px "JetBrains Mono"'))));
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  render(0);
+  return true;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --o3:#E85D00; --o4:#B94A00;
+    --ink:#1A1A1A; --muted:#7F7F7F; --line:#EAE4DD;
+    --grad: linear-gradient(to right, #FF8703, #FE6002);
+    --btn: linear-gradient(135deg, #FF8703, #FE6002);
+    --hard: 8px 8px 0 rgba(0,0,0,.08);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:#FFF8F1; }
+  body { font-family:"Plus Jakarta Sans", system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+  .mono { font-family:"JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.12em; }
+  #stage { position:absolute; inset:0; overflow:hidden; }
+  #waves { position:absolute; inset:0; }
+  .scene { position:absolute; inset:0; display:none; }
+  .a { will-change:transform,opacity; }
+  .grad-text { padding-right:.06em; margin-right:-.06em; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  /* hook */
+  #s1 { flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #s1 .eyebrow { font-size:22px; font-weight:600; color:var(--o4); margin-bottom:34px; }
+  #s1 h1 { font-size:176px; line-height:.98; font-weight:800; letter-spacing:-.055em; }
+  #s1 h1 span { display:inline-block; padding:0 .04em; }
+
+  /* feature scenes */
+  .left { position:absolute; left:150px; top:0; bottom:0; width:760px; display:flex; flex-direction:column; justify-content:center; }
+  .left .eyebrow { font-size:22px; font-weight:700; color:var(--o4); margin-bottom:28px; display:flex; align-items:center; gap:14px; }
+  .left .eyebrow i { display:inline-block; width:44px; height:4px; border-radius:2px; background:var(--grad); }
+  .left h2 { font-size:92px; line-height:1.0; font-weight:800; letter-spacing:-.05em; }
+  .left p { margin-top:30px; font-size:34px; line-height:1.35; color:#4A4642; font-weight:500; max-width:690px; }
+  .right { position:absolute; left:1010px; top:0; bottom:0; width:760px; display:flex; flex-direction:column; justify-content:center; }
+
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:28px; box-shadow:var(--hard); padding:40px 44px; position:relative; }
+  .row { display:flex; align-items:center; justify-content:space-between; }
+  .pill { border-radius:999px; padding:8px 18px; font-size:17px; font-weight:700; white-space:nowrap; }
+  .pill.amber { background:#FEF3C7; color:#92400E; }
+  .pill.green { background:#D1FAE5; color:#065F46; }
+  .pill.blue { background:#DBEAFE; color:#1E40AF; }
+  .tag { font-size:16px; font-weight:700; color:var(--muted); }
+  .ctitle { font-size:34px; font-weight:800; letter-spacing:-.02em; }
+
+  /* sign up */
+  .roles { display:flex; gap:16px; margin-top:26px; }
+  .role { flex:1; border:2px solid #E5E1DC; border-radius:20px; padding:20px 22px; position:relative; }
+  .role b { display:block; font-size:26px; font-weight:800; }
+  .role span { font-size:18px; color:var(--muted); font-weight:500; }
+  .role .ck { position:absolute; top:16px; right:16px; width:30px; height:30px; border-radius:50%; background:var(--btn); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; }
+  .field { margin-top:24px; }
+  .field label { display:block; font-size:16px; font-weight:700; color:var(--muted); margin-bottom:8px; }
+  .input { height:64px; border:2px solid #E5E1DC; border-radius:14px; padding:0 20px; display:flex; align-items:center; font-size:24px; font-weight:600; }
+  .caret { display:inline-block; width:2px; height:28px; background:var(--o3); margin-left:2px; }
+  .chips { display:flex; gap:10px; flex-wrap:wrap; min-height:48px; }
+  .skill { border-radius:999px; padding:10px 18px; background:#FFF1E3; color:var(--o4); font-size:19px; font-weight:700; border:1.5px solid #FFD3A8; }
+  .wide { margin-top:28px; height:76px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:14px; font-size:23px; font-weight:800; color:#fff; }
+
+  /* jobs */
+  .search { height:60px; border-radius:14px; background:#F6F2EE; display:flex; align-items:center; gap:12px; padding:0 20px; font-size:21px; color:#6B655F; font-weight:600; margin-top:22px; }
+  .jobrow { margin-top:16px; border:1.5px solid #EFE9E2; border-radius:18px; padding:20px 22px; display:flex; align-items:center; gap:18px; }
+  .jobrow .jt { flex:1; }
+  .jobrow .jt b { display:block; font-size:25px; font-weight:800; }
+  .jobrow .jt span { font-size:18px; color:var(--muted); font-weight:500; }
+  .jobrow .jt .pill { display:inline-block; margin-top:10px; font-size:15px; padding:5px 12px; }
+  .jobrow .amt { font-size:26px; font-weight:800; text-align:right; white-space:nowrap; }
+  .jobrow .amt small { display:block; font-size:15px; color:var(--muted); font-weight:600; }
+  .apply { height:52px; padding:0 22px; border-radius:12px; display:flex; align-items:center; font-weight:800; font-size:19px; white-space:nowrap; }
+
+  /* agreement card */
+  #job h3 { font-size:44px; font-weight:800; letter-spacing:-.03em; margin-top:22px; }
+  #job .sub { font-size:22px; color:var(--muted); margin-top:6px; font-weight:500; }
+  .amount { margin-top:26px; display:flex; align-items:baseline; gap:12px; }
+  .amount b { font-size:56px; font-weight:800; letter-spacing:-.03em; }
+  .amount span { font-size:24px; font-weight:700; color:var(--muted); }
+  .notice-wrap { position:relative; margin-top:26px; height:104px; }
+  .notice { position:absolute; inset:0; display:flex; align-items:center; gap:16px; padding:0 22px; border-left:4px solid; font-size:23px; line-height:1.35; font-weight:500; }
+  .notice.amber { border-color:#FBBF24; background:rgba(255,251,235,.85); color:#78350F; }
+  .notice.green { border-color:#10B981; background:rgba(236,253,245,.85); color:#064E3B; }
+  .notice svg { flex-shrink:0; width:30px; height:30px; }
+  .btns { display:flex; gap:16px; margin-top:28px; }
+  .btn { flex:1; height:74px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:10px; font-family:"JetBrains Mono",monospace; font-size:19px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; position:relative; }
+  .btn.primary { background:var(--btn); color:#fff; }
+  .btn.ghost { border:2px solid #E5E1DC; color:#B5AFA8; background:#FAF8F6; }
+  .btn .who { position:absolute; top:-13px; left:18px; font-size:12px; padding:3px 9px; border-radius:6px; background:var(--ink); color:#fff; letter-spacing:.12em; }
+  #cursor { position:absolute; width:46px; height:46px; z-index:9; filter:drop-shadow(2px 4px 4px rgba(0,0,0,.25)); }
+  #ripple { position:absolute; width:20px; height:20px; border-radius:50%; border:3px solid var(--o3); z-index:8; }
+
+  /* deliver */
+  .prog { height:10px; border-radius:5px; background:#F1ECE6; margin-top:16px; overflow:hidden; }
+  .prog i { display:block; height:100%; background:var(--grad); border-radius:5px; }
+  .ms { display:flex; align-items:center; gap:18px; padding:20px 0; border-top:1.5px solid #F1ECE6; }
+  .ms .num { width:46px; height:46px; border-radius:50%; background:#F4F0EC; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; }
+  .ms .nm { flex:1; font-size:25px; font-weight:800; }
+  .ms .nm span { display:block; font-size:18px; color:var(--muted); font-weight:500; }
+  .file { display:flex; align-items:center; gap:16px; border:2px dashed #E5D8CB; border-radius:16px; padding:16px 18px; margin-top:6px; }
+  .file .ic { width:48px; height:48px; border-radius:12px; background:#FFF1E3; color:var(--o3); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+  .file .fn { flex:1; font-size:20px; font-weight:700; }
+  .file .fb { height:8px; border-radius:4px; background:#F1ECE6; margin-top:8px; overflow:hidden; }
+  .file .fb i { display:block; height:100%; background:#10B981; }
+  .bell { position:absolute; top:-64px; right:-26px; white-space:nowrap; background:var(--ink); color:#fff; border-radius:18px; padding:16px 20px; display:flex; gap:14px; align-items:center; box-shadow:var(--hard); z-index:4; font-size:19px; font-weight:600; line-height:1.3; }
+  .bell .bi { width:40px; height:40px; border-radius:50%; background:var(--btn); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+  /* wallet */
+  .seg { display:flex; background:#F4F0EC; border-radius:999px; padding:6px; position:relative; }
+  .seg div { position:relative; z-index:1; width:120px; text-align:center; padding:10px 0; font-weight:800; font-size:20px; }
+  .seg .knob { position:absolute; z-index:0; top:6px; left:6px; width:120px; height:calc(100% - 12px); border-radius:999px; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  .asset { display:flex; align-items:center; gap:20px; padding:22px 0; border-top:1.5px solid #F1ECE6; }
+  .coin { width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:26px; }
+  .asset .nm { flex:1; }
+  .asset .nm b { display:block; font-size:28px; font-weight:800; }
+  .asset .nm span { font-size:19px; color:var(--muted); font-weight:500; }
+  .asset .bal { font-size:36px; font-weight:800; letter-spacing:-.02em; text-align:right; font-variant-numeric:tabular-nums; }
+  .toast { overflow:hidden; display:flex; align-items:center; gap:16px; background:#ECFDF5; border-left:4px solid #10B981; padding:18px 22px; font-size:22px; font-weight:600; color:#064E3B; margin-bottom:18px; }
+  .delta { font-size:20px; font-weight:800; color:#059669; display:block; }
+  .compare { display:flex; gap:18px; margin-top:26px; }
+  .chip { flex:1; border-radius:18px; padding:18px 22px; font-size:20px; font-weight:600; line-height:1.3; position:relative; }
+  .chip b { display:block; font-size:34px; font-weight:800; letter-spacing:-.02em; }
+  .chip.old { background:#fff; border:1.5px solid var(--line); color:#8A847E; }
+  .chip.new { background:#ECFDF5; border:1.5px solid #A7F3D0; color:#065F46; }
+  .chip .strike { position:absolute; left:18px; top:68px; height:4px; background:#EF4444; border-radius:2px; }
+  .chip small { display:block; font-size:14px; font-weight:500; margin-top:4px; opacity:.85; }
+
+  /* receipt + dispute timelines */
+  .tl { margin-top:22px; }
+  .step { display:flex; align-items:center; gap:16px; padding:10px 0; font-size:23px; font-weight:700; }
+  .step .dot { width:34px; height:34px; border-radius:50%; background:#10B981; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; flex-shrink:0; }
+  .step .dot.n { background:#F4F0EC; color:#8A847E; }
+  .step span { font-size:18px; color:var(--muted); font-weight:500; margin-left:auto; }
+  .review { margin-top:20px; border-radius:18px; background:#FFF8F1; border:1.5px solid #FFE0C2; padding:20px 22px; }
+  .stars { font-size:30px; letter-spacing:4px; color:#E5E1DC; position:relative; display:inline-block; }
+  .stars i { position:absolute; left:0; top:0; color:#FF8703; overflow:hidden; white-space:nowrap; font-style:normal; }
+  .review q { display:block; font-size:24px; font-weight:700; margin-top:6px; quotes:"“" "”"; }
+  .review .by { font-size:17px; color:var(--muted); font-weight:600; margin-top:6px; display:flex; gap:12px; align-items:center; }
+  .verified { border-radius:999px; background:#D1FAE5; color:#065F46; font-size:14px; font-weight:700; padding:3px 10px; }
+  .copy { margin-top:20px; height:62px; border-radius:14px; border:2px solid var(--o3); color:var(--o3); display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; font-size:18px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .held { margin-top:20px; display:flex; align-items:center; gap:14px; padding:16px 20px; background:#ECFDF5; border-left:4px solid #10B981; color:#064E3B; font-size:21px; font-weight:600; }
+  .evf { display:inline-flex; align-items:center; gap:8px; margin-left:10px; border-radius:10px; background:#F4F0EC; padding:4px 12px; font-size:16px; font-weight:700; color:#4A4642; }
+
+  /* post */
+  .avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#FFB877,#FE6002); color:#fff; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; }
+  .author { display:flex; align-items:center; gap:18px; }
+  .author b { display:block; font-size:28px; font-weight:800; }
+  .author span { display:block; font-size:19px; color:var(--muted); font-weight:500; }
+  .avail { display:inline-block; margin-top:6px; border-radius:999px; background:#ECFDF5; color:#047857; font-size:14px; font-weight:600; padding:3px 12px; }
+  .follow { margin-left:auto; height:54px; padding:0 26px; border-radius:14px; font-weight:800; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .post-body { margin-top:24px; font-size:27px; line-height:1.4; font-weight:500; }
+  .shot { margin-top:22px; height:220px; border-radius:20px; background:linear-gradient(135deg,#1F2A44,#33476F); position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:22px; }
+  .shot .mark { width:84px; height:84px; border-radius:22px; background:linear-gradient(135deg,#9AD7FF,#5B8CFF); transform:rotate(45deg); }
+  .shot .word { color:#fff; font-size:52px; font-weight:800; letter-spacing:.18em; }
+  .reacts { display:flex; align-items:center; gap:4px; margin-top:22px; height:64px; }
+  .reacts img { width:56px; height:56px; }
+  .reacts .count { margin-left:14px; font-size:21px; color:var(--muted); font-weight:600; }
+  .bubble { position:absolute; right:-10px; bottom:96px; width:440px; background:var(--ink); color:#fff; border-radius:24px 24px 6px 24px; padding:20px 24px; box-shadow:var(--hard); z-index:5; }
+  .bubble .from { font-size:15px; color:#FFB877; font-weight:700; margin-bottom:6px; }
+  .bubble .msg { font-size:25px; font-weight:600; line-height:1.3; }
+
+  /* outro */
+  #s5 { flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #s5 img { height:260px; width:auto; }
+  #s5 .tag2 { margin-top:42px; font-size:26px; font-weight:700; color:var(--o4); }
+  #flash { position:absolute; inset:0; background:#FFF8F1; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="waves" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFBF6"/><stop offset="1" stop-color="#FFF1E3"/>
+      </linearGradient>
+      <linearGradient id="crest" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#FF8C42"/><stop offset="1" stop-color="#FF6B6B"/>
+      </linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <path id="w1" fill="#FFE0C2" opacity=".55"/>
+    <path id="w2" fill="#FFD3A8" opacity=".55"/>
+    <path id="w3" fill="url(#crest)" opacity=".9"/>
+  </svg>
+
+  <!-- HOOK -->
+  <section class="scene" id="s1">
+    <div class="eyebrow mono a" id="s1e">Freelance work, made fair</div>
+    <h1><span class="a" id="s1a">Freelancing,</span><br><span class="a" id="s1b">without the</span> <span class="a grad-text" id="s1c">worry.</span></h1>
+  </section>
+
+  <!-- 01 SIGN UP -->
+  <section class="scene" id="sA">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>01 · Get started</div>
+      <h2 class="a">Set up in <span class="grad-text">minutes.</span></h2>
+      <p class="a">Pick a role, add your skills, and sign in with your face or fingerprint.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn">
+        <div class="row"><span class="ctitle">Create your profile</span><span class="mono tag">Step 1 of 2</span></div>
+        <div class="roles">
+          <div class="role" id="roleF"><b>Freelancer</b><span>I want work</span><div class="ck" id="roleCk">✓</div></div>
+          <div class="role"><b>Client</b><span>I want to hire</span></div>
+        </div>
+        <div class="field"><label>Your name</label><div class="input"><span id="typed"></span><span class="caret" id="caret"></span></div></div>
+        <div class="field"><label>Skills</label><div class="chips"><span class="skill a" id="k1">Logo design</span><span class="skill a" id="k2">Branding</span><span class="skill a" id="k3">Illustration</span></div></div>
+        <div class="wide" id="passBtn">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+          <span id="passTxt">Continue with passkey</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 FIND WORK -->
+  <section class="scene" id="sB">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>02 · Find work</div>
+      <h2 class="a">Find jobs that are ready to <span class="grad-text">pay.</span></h2>
+      <p class="a">See which clients already set the money aside, then apply in a tap.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn">
+        <div class="row"><span class="ctitle">Jobs for you</span><span class="mono tag">3 new today</span></div>
+        <div class="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="q"></span></div>
+        <div class="jobrow a" id="j1"><div class="jt"><b>Logo refresh</b><span>Northwind Studio · 2 milestones</span><br><span class="pill green">● Funds set aside</span></div><div class="amt">600 <small>USDC</small></div><div class="apply" id="applyBtn">Apply</div></div>
+        <div class="jobrow a" id="j2"><div class="jt"><b>Landing page copy</b><span>Brightleaf · 1 milestone</span><br><span class="pill green">● Funds set aside</span></div><div class="amt">350 <small>USDC</small></div></div>
+        <div class="jobrow a" id="j3"><div class="jt"><b>Social media kit</b><span>Juniper &amp; Co. · 3 milestones</span><br><span class="pill amber">● Not funded yet</span></div><div class="amt">420 <small>USDC</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 FUNDED FIRST -->
+  <section class="scene" id="s2">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>03 · Funded first</div>
+      <h2 class="a">Work starts when the money's <span class="grad-text">locked.</span></h2>
+      <p class="a">Clients fund first. You never go unpaid.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn" id="job">
+        <div class="row">
+          <span class="mono tag">Your project</span>
+          <span class="pill" id="jobPill"></span>
+        </div>
+        <h3>Logo refresh</h3>
+        <div class="sub">Northwind Studio · Milestone 1 of 2</div>
+        <div class="amount"><b>600.00</b><span>USDC</span></div>
+        <div class="notice-wrap">
+          <div class="notice amber" id="nAmber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            You were selected, but do not start yet. Wait until the client funds payment hold.
+          </div>
+          <div class="notice green" id="nGreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            Payment Secured: the money is set aside and held safely.
+          </div>
+        </div>
+        <div class="btns">
+          <div class="btn primary" id="fundBtn"><span class="who">Client</span>Fund project</div>
+          <div class="btn ghost" id="startBtn"><span class="who" style="background:#B94A00">You</span>Start work →</div>
+        </div>
+      </div>
+    </div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L4 20 L9 15.5 L12.5 22.5 L15.5 21 L12 14.2 L18.5 14 Z" fill="#1A1A1A" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <div id="ripple"></div>
+  </section>
+
+  <!-- 04 DELIVER -->
+  <section class="scene" id="sC">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>04 · Deliver</div>
+      <h2 class="a">Deliver step by <span class="grad-text">step.</span></h2>
+      <p class="a">Hand in each milestone, with reminders before every deadline.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn">
+        <div class="bell a" id="bell"><div class="bi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>Reminder: “Final files” is due in 2 days.</div>
+        <div class="row"><span class="ctitle">Logo refresh</span><span class="mono tag">Milestone 2 of 2</span></div>
+        <div class="prog"><i id="progBar"></i></div>
+        <div style="margin-top:18px">
+          <div class="ms"><div class="num" style="background:#D1FAE5;color:#065F46">✓</div><div class="nm">Logo concepts<span>3 directions · delivered</span></div><span class="pill green">Approved · paid</span></div>
+          <div class="ms"><div class="num">2</div><div class="nm">Final files<span>Logo pack + brand guide</span></div><span class="pill" id="m2Pill"></span></div>
+        </div>
+        <div class="file a" id="file"><div class="ic">ZIP</div><div style="flex:1"><div class="fn">northwind-logo-final.zip</div><div class="fb"><i id="fileBar"></i></div></div></div>
+        <div class="wide" id="submitBtn" style="background:var(--btn)">Submit work</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 KEEP MORE -->
+  <section class="scene" id="s3">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>05 · Keep more</div>
+      <h2 class="a">Keep more of what you <span class="grad-text">earn.</span></h2>
+      <p class="a">Get paid in USDC or XLM. Tiny fees, more in your pocket.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn" id="wallet">
+        <div class="row" style="margin-bottom:24px">
+          <span style="font-size:32px;font-weight:800;letter-spacing:-.02em">Wallet</span>
+          <div class="seg"><div class="knob" id="knob"></div><div>USDC</div><div>XLM</div></div>
+        </div>
+        <div class="toast" id="toast">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          Work approved · you got paid
+        </div>
+        <div class="asset" id="rowUsdc">
+          <div class="coin" style="background:#2775CA">$</div>
+          <div class="nm"><b>USDC</b><span>Digital dollar · stays at $1.00</span></div>
+          <div class="bal"><span id="usdcBal">0.00</span><span class="delta a" id="delta">+600.00 USDC</span></div>
+        </div>
+        <div class="asset">
+          <div class="coin" style="background:#fff;border:1.5px solid #E5E1DC"><img src="assets/Stellar_Symbol.png" style="width:52px;mix-blend-mode:multiply"></div>
+          <div class="nm"><b>XLM</b><span>Send and receive in seconds</span></div>
+          <div class="bal">250.00</div>
+        </div>
+      </div>
+      <div class="compare">
+        <div class="chip old a" id="chipOld">Sending money abroad<b>6.49%</b><small>Average cost · World Bank, 2025</small><div class="strike" id="strike"></div></div>
+        <div class="chip new a" id="chipNew">With Highrable<b>Near-zero fees</b><small>Paid fast, anywhere</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 PROOF -->
+  <section class="scene" id="sD">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>06 · Proof of work</div>
+      <h2 class="a">Your work, on the <span class="grad-text">record.</span></h2>
+      <p class="a">Every paid job becomes a receipt you can share, and a review no one can fake.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn">
+        <div class="row"><span class="mono tag">Delivery receipt</span><span class="pill green">Payment released</span></div>
+        <div class="ctitle" style="margin-top:14px">Logo refresh · 600.00 USDC</div>
+        <div class="tl">
+          <div class="step a" id="p1"><div class="dot">✓</div>Project funded<span>Mar 3</span></div>
+          <div class="step a" id="p2"><div class="dot">✓</div>Work submitted<span>Mar 12</span></div>
+          <div class="step a" id="p3"><div class="dot">✓</div>Work approved<span>Mar 13</span></div>
+          <div class="step a" id="p4"><div class="dot">✓</div>Payment released<span>Mar 13</span></div>
+        </div>
+        <div class="review a" id="rev">
+          <div class="stars">★★★★★<i id="starFill">★★★★★</i></div>
+          <q>Clear communication, delivered early.</q>
+          <div class="by">Northwind Studio <span class="verified">From a real, paid job</span></div>
+        </div>
+        <div class="copy" id="copyBtn">Copy proof link</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 DISPUTES -->
+  <section class="scene" id="sE">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>07 · Fair disputes</div>
+      <h2 class="a">If things go wrong, it's still <span class="grad-text">fair.</span></h2>
+      <p class="a">Add your proof, and a neutral reviewer helps settle it. The money stays safe.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn">
+        <div class="row"><span class="ctitle">Delivery dispute</span><span class="pill" id="dPill"></span></div>
+        <div class="held"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Money stays safely held while it's reviewed.</div>
+        <div class="tl">
+          <div class="step a" id="d1"><div class="dot n">1</div>Dispute opened<span>by client</span></div>
+          <div class="step a" id="d2"><div class="dot n">2</div>Evidence added<span class="evf">📎 delivery-proof.pdf</span></div>
+          <div class="step a" id="d3"><div class="dot n">3</div>Neutral reviewer assigned<span></span></div>
+          <div class="step a" id="d4"><div class="dot">✓</div>Settled · both sides notified<span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 CONNECT -->
+  <section class="scene" id="s4">
+    <div class="left">
+      <div class="eyebrow mono a"><i></i>08 · Get seen</div>
+      <h2 class="a">Post. Message. <span class="grad-text">Connect.</span></h2>
+      <p class="a">Build credibility clients can see.</p>
+    </div>
+    <div class="right">
+      <div class="card a cardIn" id="post">
+        <div class="author">
+          <div class="avatar">M</div>
+          <div><b>Maya Reyes</b><span>Brand designer · 2h</span><em class="avail" style="font-style:normal">Open to work</em></div>
+          <div class="follow" id="follow"></div>
+        </div>
+        <div class="post-body">Shipped the Northwind logo refresh. Client loved it and paid the same day.</div>
+        <div class="shot"><div class="mark"></div><div class="word">NORTHWIND</div></div>
+        <div class="reacts">
+          <img class="a" id="r1" src="assets/kudos.png"><img class="a" id="r2" src="assets/spark.png"><img class="a" id="r3" src="assets/amazing.png">
+          <span class="count" id="rcount"></span>
+        </div>
+      </div>
+      <div class="bubble a" id="bubble"><div class="from">Northwind Studio</div><div class="msg">Loved the work. Next project?</div></div>
+    </div>
+  </section>
+
+  <!-- OUTRO -->
+  <section class="scene" id="s5">
+    <img class="a" id="s5l" src="assets/highrable-landscape.png">
+    <div class="tag2 mono a" id="s5t">Where fair work keeps you Highrable</div>
+  </section>
+
+  <div id="flash"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const prog = (t,a,d) => clamp((t-a)/d);
+const outCubic = p => 1 - Math.pow(1-p,3);
+const outBack = p => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(p-1,3) + c1*Math.pow(p-1,2); };
+const inOut = p => p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+const lerp = (a,b,p) => a+(b-a)*p;
+
+function anim(el, t, a, d, o, od, {dy=40, dx=0, s=1, ody=-30, odx=0, back=false}={}) {
+  const pi = (back?outBack:outCubic)(prog(t,a,d));
+  const po = o==null ? 0 : inOut(prog(t,o,od));
+  const op = clamp(prog(t,a,d*0.6)) * (1-po);
+  const x = lerp(dx,0,pi) + odx*po, y = lerp(dy,0,pi) + ody*po, sc = lerp(s,1,pi);
+  el.style.opacity = op;
+  el.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+}
+
+function waves(t, lift) {
+  const make = (base, amp, k, sp, ph) => {
+    let d = `M0 1080 L0 ${base}`;
+    for (let x=0; x<=1920; x+=24) {
+      const y = base + Math.sin(x*k + t*sp + ph)*amp + Math.sin(x*k*2.3 - t*sp*0.7 + ph)*amp*0.35;
+      d += ` L${x} ${y.toFixed(1)}`;
+    }
+    return d + ' L1920 1080 Z';
+  };
+  $('w1').setAttribute('d', make(860 - lift*0.6, 22, 0.0042, 1.1, 0));
+  $('w2').setAttribute('d', make(930 - lift*0.8, 18, 0.0055, 1.5, 2));
+  $('w3').setAttribute('d', make(1010 - lift, 14, 0.0068, 1.9, 4));
+}
+
+// scene windows (seconds); every cut on the 120 BPM beat grid
+const S = { s1:[0,4.5], sA:[4.5,10.5], sB:[10.5,17], s2:[17,23.5], sC:[23.5,30], s3:[30,36.5], sD:[36.5,43], sE:[43,49.5], s4:[49.5,56], s5:[56,62.01] };
+const fmt = n => n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+
+// standard feature-scene layout: left copy + right card in, everything out at end
+function layout(id, t) {
+  const [a,b] = S[id], O = b-.25, OD = .25, sc = $(id);
+  const left = sc.querySelector('.left').children;
+  anim(left[0], t, a, .35, O, OD, {dy:20, ody:0, odx:-40});
+  anim(left[1], t, a+.1, .4, O, OD, {dy:50, ody:0, odx:-40});
+  anim(left[2], t, a+.35, .4, O, OD, {dy:30, ody:0, odx:-40});
+  anim(sc.querySelector('.cardIn'), t, a+.2, .5, O, OD, {dy:0, dx:160, ody:0, odx:-60});
+  return { a, O, OD };
+}
+
+function render(t) {
+  for (const id in S) { const [a,b] = S[id]; $(id).style.display = (t>=a && t<b) ? (id==='s1'||id==='s5'?'flex':'block') : 'none'; }
+  const E = S.s5[0];
+  const lowP = inOut(prog(t,4.3,0.6)) * (1 - inOut(prog(t,E-0.2,0.8)));
+  waves(t, lerp(20, -40, lowP));
+  const fl = t<E-.25 ? 0 : (t<E ? prog(t,E-.25,0.25) : 1-prog(t,E,0.35));
+  $('flash').style.opacity = fl;
+
+  if (t < S.sA[0]) {
+    const O = 4.3, OD = .2;
+    anim($('s1e'), t, 0, .3, O, OD, {dy:16});
+    anim($('s1a'), t, 0, .3, O, OD, {dy:60, s:1.08, back:true});
+    anim($('s1b'), t, .5, .3, O, OD, {dy:60, s:1.08, back:true});
+    anim($('s1c'), t, 1.0, .35, O, OD, {dy:60, s:1.14, back:true});
+    if (t < 0.0001) ['s1e','s1a','s1b','s1c'].forEach(i=>{$(i).style.opacity=1;$(i).style.transform='none';});
+  } else if (t < S.sB[0]) {
+    const { a, O, OD } = layout('sA', t), u = t - a;
+    const sel = prog(u, .9, .25);
+    $('roleF').style.borderColor = sel ? `rgba(254,96,2,${sel})` : '#E5E1DC';
+    $('roleF').style.background = `rgba(255,241,227,${sel})`;
+    $('roleCk').style.opacity = sel; $('roleCk').style.transform = `scale(${lerp(.4,1,outBack(sel))})`;
+    const name = 'Maya Reyes', n = Math.floor(clamp((u-1.3)/0.7)*name.length);
+    $('typed').textContent = name.slice(0, n);
+    $('caret').style.opacity = (u > 1.2 && u < 2.3 && Math.floor(u*4)%2===0) || (u>1.3&&u<2.0) ? 1 : 0;
+    anim($('k1'), t, a+2.2, .3, O, OD, {dy:16, s:.6, back:true, ody:0});
+    anim($('k2'), t, a+2.45, .3, O, OD, {dy:16, s:.6, back:true, ody:0});
+    anim($('k3'), t, a+2.7, .3, O, OD, {dy:16, s:.6, back:true, ody:0});
+    const done = u >= 3.75, pb = $('passBtn');
+    pb.style.background = done ? '#10B981' : 'var(--btn)';
+    pb.style.transform = `scale(${u>=3.5&&u<3.68 ? .96 : done ? lerp(1.05,1,outBack(prog(u,3.75,.3))) : 1})`;
+    $('passTxt').textContent = done ? "✓ You're in" : 'Continue with passkey';
+  } else if (t < S.s2[0]) {
+    const { a, O, OD } = layout('sB', t), u = t - a;
+    const q = 'logo design', n = Math.floor(clamp((u-.7)/.6)*q.length);
+    $('q').textContent = n ? q.slice(0,n) : 'Search jobs';
+    anim($('j1'), t, a+1.4, .35, O, OD, {dy:30, ody:0});
+    anim($('j2'), t, a+1.6, .35, O, OD, {dy:30, ody:0});
+    anim($('j3'), t, a+1.8, .35, O, OD, {dy:30, ody:0});
+    const applied = u >= 3.25, ab = $('applyBtn');
+    ab.textContent = applied ? '✓ Applied' : 'Apply';
+    ab.style.background = applied ? '#D1FAE5' : 'var(--btn)';
+    ab.style.color = applied ? '#065F46' : '#fff';
+    ab.style.transform = `scale(${u>=3.0&&u<3.2 ? .93 : applied ? lerp(1.1,1,outBack(prog(u,3.25,.3))) : 1})`;
+    $('j1').style.boxShadow = applied ? '0 0 0 3px rgba(16,185,129,.25)' : 'none';
+  } else if (t < S.sC[0]) {
+    layout('s2', t);
+    const u = t - (S.s2[0] - 3); // reuse original local timings (scene began at 3)
+    const funded = u >= 5.25, fp = prog(u,5.25,.3);
+    $('nAmber').style.opacity = 1-fp; $('nGreen').style.opacity = fp;
+    $('nGreen').style.transform = `translateY(${lerp(12,0,outCubic(fp))}px)`;
+    const pill = $('jobPill');
+    pill.textContent = funded ? '● Funded · money set aside' : '● Waiting for client';
+    pill.style.background = funded ? '#D1FAE5' : '#FEF3C7';
+    pill.style.color = funded ? '#065F46' : '#92400E';
+    pill.style.transform = `scale(${funded ? lerp(1.25,1,outBack(prog(u,5.25,.35))) : 1})`;
+    const press = u>=4.95 && u<5.12 ? .95 : 1, fb = $('fundBtn');
+    fb.style.transform = `scale(${press})`;
+    fb.style.opacity = funded ? lerp(1,.35,prog(u,5.4,.3)) : 1;
+    const sb = $('startBtn'), sp = prog(u,5.6,.3);
+    if (sp > 0) { sb.className = 'btn primary'; sb.style.transform = `scale(${lerp(1.08,1,outBack(sp))})`; }
+    else { sb.className = 'btn ghost'; sb.style.transform='none'; }
+    const fbr = fb.getBoundingClientRect();
+    const tx = fbr.left + fbr.width*0.55, ty = fbr.top + fbr.height*0.5;
+    const cp = inOut(prog(u,4.1,.8));
+    const cx = lerp(1880, tx, cp) + 260*inOut(prog(u,5.7,.6));
+    const cy = lerp(1060, ty, cp) + 200*inOut(prog(u,5.7,.6));
+    const cur = $('cursor');
+    cur.style.left = (cx-6)+'px'; cur.style.top = (cy-4)+'px';
+    cur.style.opacity = clamp(prog(u,4.1,.2)) * (1-prog(u,6.0,.3));
+    cur.style.transform = `scale(${press<1?.88:1})`;
+    const rp = prog(u,5.0,.45), rip = $('ripple');
+    rip.style.left = (tx-10)+'px'; rip.style.top=(ty-10)+'px';
+    rip.style.opacity = rp>0 && rp<1 ? 1-rp : 0;
+    rip.style.transform = `scale(${lerp(1,7,outCubic(rp))})`;
+    $('job').style.boxShadow = funded ? `8px 8px 0 rgba(0,0,0,.08), 0 0 0 ${lerp(10,3,outCubic(fp))}px rgba(16,185,129,${lerp(.35,.18,fp)})` : 'var(--hard)';
+  } else if (t < S.s3[0]) {
+    const { a, O, OD } = layout('sC', t), u = t - a;
+    anim($('bell'), t, a+.8, .4, O, OD, {dy:-30, s:.9, back:true, ody:0});
+    anim($('file'), t, a+1.8, .35, O, OD, {dy:20, ody:0});
+    $('fileBar').style.width = (outCubic(prog(u,2.0,.9))*100)+'%';
+    const sub = u >= 3.75, sbb = $('submitBtn');
+    sbb.style.transform = `scale(${u>=3.5&&u<3.68 ? .96 : 1})`;
+    sbb.textContent = sub ? '✓ Submitted' : 'Submit work';
+    sbb.style.background = sub ? '#10B981' : 'var(--btn)';
+    const mp = $('m2Pill');
+    mp.className = 'pill ' + (sub ? 'blue' : 'amber');
+    mp.textContent = sub ? 'Submitted · in review' : 'Due in 2 days';
+    mp.style.transform = `scale(${sub ? lerp(1.2,1,outBack(prog(u,3.75,.3))) : 1})`;
+    $('progBar').style.width = lerp(50, 100, outCubic(prog(u,3.75,.6)))+'%';
+  } else if (t < S.sD[0]) {
+    const { a, O, OD } = layout('s3', t);
+    const u = t - (a - 8); // original timings began at 8
+    const kp = inOut(prog(u,9.0,.35));
+    $('knob').style.transform = `translateX(${lerp(120,0,kp)}px)`;
+    const toast = $('toast'), te = outCubic(prog(u,9.4,.3));
+    toast.style.opacity = outCubic(prog(u,9.5,.35));
+    toast.style.height = lerp(0,66,te)+'px'; toast.style.paddingTop = toast.style.paddingBottom = lerp(0,18,te)+'px'; toast.style.marginBottom = lerp(0,18,te)+'px';
+    $('usdcBal').textContent = fmt(outCubic(prog(u,9.6,1.3)) * 600);
+    $('rowUsdc').style.background = `rgba(255,140,66,${0.08*kp})`;
+    anim($('delta'), u, 11.0, .35, null, 0, {dy:10, s:.7, back:true});
+    const bump = u>=11 ? lerp(1.12,1,outBack(prog(u,11,.35))) : 1;
+    $('usdcBal').parentElement.style.transform = `scale(${bump})`;
+    $('usdcBal').parentElement.style.transformOrigin = 'right center';
+    anim($('chipOld'), t, a+2.0, .4, O, OD, {dy:40, ody:0, odx:-60});
+    anim($('chipNew'), t, a+2.5, .4, O, OD, {dy:40, ody:0, odx:-60, back:true});
+    $('strike').style.width = (outCubic(prog(u,11.5,.3))*120)+'px';
+  } else if (t < S.sE[0]) {
+    const { a, O, OD } = layout('sD', t), u = t - a;
+    ['p1','p2','p3','p4'].forEach((id,i) => anim($(id), t, a+.8+i*.25, .3, O, OD, {dy:0, dx:-30, ody:0}));
+    anim($('rev'), t, a+2.0, .4, O, OD, {dy:30, ody:0});
+    $('starFill').style.width = (prog(u,2.4,.6)*100)+'%';
+    const cp = u >= 4.25, cb = $('copyBtn');
+    cb.textContent = cp ? '✓ Link copied' : 'Copy proof link';
+    cb.style.background = cp ? '#ECFDF5' : '#fff';
+    cb.style.borderColor = cp ? '#10B981' : 'var(--o3)';
+    cb.style.color = cp ? '#065F46' : 'var(--o3)';
+    cb.style.transform = `scale(${u>=4.0&&u<4.18 ? .96 : 1})`;
+  } else if (t < S.s4[0]) {
+    const { a, O, OD } = layout('sE', t), u = t - a;
+    ['d1','d2','d3','d4'].forEach((id,i) => anim($(id), t, a+.8+i*.75, .35, O, OD, {dy:0, dx:-30, ody:0}));
+    const res = u >= 3.05, dp = $('dPill');
+    dp.className = 'pill ' + (res ? 'green' : 'amber');
+    dp.textContent = res ? 'Resolved' : 'Under review';
+    dp.style.transform = `scale(${res ? lerp(1.25,1,outBack(prog(u,3.05,.35))) : 1})`;
+  } else if (t < S.s5[0]) {
+    const { a, O, OD } = layout('s4', t);
+    const u = t - (a - 13); // original timings began at 13
+    anim($('r1'), u, 14.0, .3, null, 0, {dy:30, s:.3, back:true});
+    anim($('r2'), u, 14.25, .3, null, 0, {dy:30, s:.3, back:true});
+    anim($('r3'), u, 14.5, .3, null, 0, {dy:30, s:.3, back:true});
+    const n = u<14 ? 0 : u<14.25 ? 8 : u<14.5 ? 16 : 24;
+    $('rcount').textContent = n ? n + ' reactions' : '';
+    const f = $('follow'), following = u>=15.0;
+    f.textContent = following ? '✓ Following' : '+ Follow';
+    f.style.background = following ? '#F4F0EC' : 'var(--btn)';
+    f.style.color = following ? '#1A1A1A' : '#fff';
+    f.style.transform = `scale(${following ? lerp(1.15,1,outBack(prog(u,15,.3))) : 1})`;
+    anim($('bubble'), t, a+2.5, .4, O, OD, {dy:50, dx:40, s:.85, back:true, ody:0});
+  } else {
+    anim($('s5l'), t, E+.1, .55, null, 0, {dy:30, s:.86, back:true});
+    anim($('s5t'), t, E+.5, .4, null, 0, {dy:20});
+  }
+}
+window.render = render;
+window.ready = (async () => {
+  await Promise.all(['400','500','600','700','800'].map(w=>document.fonts.load(w+' 40px "Plus Jakarta Sans"')).concat(['500','600','700'].map(w=>document.fonts.load(w+' 20px "JetBrains Mono"'))));
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  render(0);
+  return true;
+})();
+</script>
+</body>
+</html>

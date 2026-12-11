@@ -5,7 +5,7 @@ import {
   useXlmToUsdcTopUp,
   type TUseXlmToUsdcTopUpResult,
 } from "@/core/stellar/hooks/use-xlm-to-usdc-top-up";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 
 type TWalletType = "external_wallet" | "passkey_smart_account";
 
@@ -165,7 +165,7 @@ export function XlmToUsdcTopUpPanel({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <AppButton
+        <Button
           type="button"
           variant="secondary"
           disabled={topUp.isQuoting || topUp.isExecuting}
@@ -173,16 +173,16 @@ export function XlmToUsdcTopUpPanel({
           className="hr-v2-button-secondary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           {topUp.isQuoting ? "Getting quote..." : "Get quote"}
-        </AppButton>
-        <AppButton
+        </Button>
+        <Button
           type="button"
           disabled={!topUp.quote || topUp.isExecuting || topUp.isQuoting}
           onClick={() => void topUp.executeTopUp().catch(() => undefined)}
           className="hr-v2-button-primary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           {topUp.isExecuting ? "Converting..." : "Convert XLM to USDC"}
-        </AppButton>
-        <AppButton
+        </Button>
+        <Button
           type="button"
           variant="secondary"
           disabled={topUp.isExecuting}
@@ -190,16 +190,16 @@ export function XlmToUsdcTopUpPanel({
           className="hr-v2-button-secondary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           Refresh balance
-        </AppButton>
+        </Button>
         {canFundEscrow ? (
-          <AppButton
+          <Button
             type="button"
             disabled={isFundEscrowPending}
             onClick={() => void onFundEscrow?.()}
             className="hr-v2-button-primary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isFundEscrowPending ? "Funding Payment Hold..." : "Secure Payment"}
-          </AppButton>
+          </Button>
         ) : null}
       </div>
     </div>

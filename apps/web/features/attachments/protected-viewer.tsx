@@ -5,7 +5,7 @@ import { showWarningToast } from "@/features/common";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
 import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -467,7 +467,7 @@ export function ProtectedAttachmentDialog({
               <p className="text-xs text-[#7f7f7f]">
                 Anti-leak deterrents are active for this watermarked preview.
               </p>
-              <AppButton
+              <Button
                 type="button"
                 variant="outline"
                 disabled={protection?.downloadRestricted}
@@ -476,7 +476,7 @@ export function ProtectedAttachmentDialog({
               >
                 <Download className="mr-2 h-4 w-4" />
                 {protection?.downloadRestricted ? "Download restricted" : "Download"}
-              </AppButton>
+              </Button>
             </div>
             <AttachmentAccessLogsPanel
               attachmentId={attachment._id}

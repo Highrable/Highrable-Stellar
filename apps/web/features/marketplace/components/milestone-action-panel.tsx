@@ -24,7 +24,7 @@ import { useMilestoneEscrowActions } from "@/features/marketplace/hooks/use-mile
 import { useSyncActions } from "@/features/marketplace/hooks/use-sync-actions";
 import { WorkProofSubmissionPanel } from "@/features/work-submissions/components/work-proof-submission-panel";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 
@@ -187,14 +187,14 @@ export function MilestoneActionPanel({
       {milestone.status === "assigned" ? (
         <div className="space-y-3">
           {role === "client" ? (
-            <AppButton
+            <Button
               type="button"
               disabled={isPending || escrow !== null || !walletIdentity.canSignEscrowTransactions}
               onClick={() => void createEscrow()}
               className="disabled:opacity-60"
             >
               {pendingAction === "create_escrow" ? "Creating Escrow..." : "Create Milestone Escrow"}
-            </AppButton>
+            </Button>
           ) : (
             <p className="text-sm text-amber-800">
               You are assigned. Wait for this milestone payment hold to be funded before starting.
@@ -222,14 +222,14 @@ export function MilestoneActionPanel({
                 />
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <AppButton
+                <Button
                   type="button"
                   disabled={isFundEscrowDisabled}
                   onClick={() => void fundEscrow()}
                   className="disabled:opacity-60"
                 >
                   {pendingAction === "fund_escrow" ? "Funding..." : "Fund Milestone"}
-                </AppButton>
+                </Button>
                 <CancelWorkButton job={job} milestone={milestone} escrow={escrow} />
               </div>
             </>
@@ -274,14 +274,14 @@ export function MilestoneActionPanel({
           <WorkProofSubmissionPanel job={job} milestone={milestone} escrow={escrow} />
           {role === "client" ? (
             <div className="flex flex-wrap gap-2">
-              <AppButton
+              <Button
                 type="button"
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
                 onClick={() => setIsReleaseDialogOpen(true)}
                 className="disabled:opacity-60"
               >
                 Approve and Release
-              </AppButton>
+              </Button>
               <OpenDisputeButton
                 job={job}
                 milestone={milestone}
@@ -321,7 +321,7 @@ export function MilestoneActionPanel({
             />
           ) : null}
           {showPendingVerifiedSync ? (
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               disabled={isSyncing}
@@ -329,7 +329,7 @@ export function MilestoneActionPanel({
               className="h-8 px-3 py-1.5 text-xs"
             >
               {isSyncing ? "Syncing..." : "Sync verified milestone review"}
-            </AppButton>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -347,7 +347,7 @@ export function MilestoneActionPanel({
             <p className="text-xs text-muted-foreground/70">
               Escrow #{escrow.escrowId} · {formatAssetLabel(escrow.asset)}
             </p>
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               disabled={isSyncing}
@@ -355,7 +355,7 @@ export function MilestoneActionPanel({
               className="h-8 px-3 py-1.5 text-xs"
             >
               {isSyncing ? "Syncing..." : "Sync with Stellar"}
-            </AppButton>
+            </Button>
           </div>
           {syncMessage ? (
             <p className={`mt-2 text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}>

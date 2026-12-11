@@ -7,7 +7,7 @@ import {
   type TEscrowPaymentAsset,
 } from "@/core/stellar/payment-assets";
 import { stablecoinConfig, validateStablecoinConfig } from "@/core/stellar/stablecoin-config";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 
 import {
   useStablecoinReadiness,
@@ -131,7 +131,7 @@ export function StablecoinBalancePanel({
       ) : null}
 
       <div className="flex justify-end">
-        <AppButton
+        <Button
           type="button"
           variant="secondary"
           className="h-8 rounded-lg px-3 py-1.5 text-xs"
@@ -139,7 +139,7 @@ export function StablecoinBalancePanel({
           onClick={() => void readiness.refresh()}
         >
           {readiness.isLoading ? "Refreshing..." : "Refresh Balance"}
-        </AppButton>
+        </Button>
       </div>
     </div>
   );

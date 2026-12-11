@@ -1,7 +1,7 @@
 "use client";
 
 import { getTxExplorerUrl } from "@/core/stellar/explorer";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import React from "react";
 
 import type { TDisputeOnChainStatus } from "../types";
@@ -130,28 +130,23 @@ export function DisputeMarkingStatus({
       {retryPhase ? <p role="status">{retryPhase}</p> : null}
       {retryError && !pendingOutcomeReconciled ? <p role="alert">{retryError}</p> : null}
       {hash ? (
-        <AppButton asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm">
           <a href={getTxExplorerUrl(hash)} target="_blank" rel="noopener noreferrer">
             View transaction on Stellar Expert
           </a>
-        </AppButton>
+        </Button>
       ) : null}
       {presentation.canRetry ? (
-        <AppButton type="button" size="sm" disabled={Boolean(retryPhase)} onClick={onRetry}>
+        <Button type="button" size="sm" disabled={Boolean(retryPhase)} onClick={onRetry}>
           {retryPhase ? "Marking escrow..." : "Retry escrow marking"}
-        </AppButton>
+        </Button>
       ) : null}
       {localOutcome?.kind === "confirmed_sync_pending" &&
       localOutcome.recordingFailed &&
       onRetryRecording ? (
-        <AppButton
-          type="button"
-          size="sm"
-          disabled={Boolean(retryPhase)}
-          onClick={onRetryRecording}
-        >
+        <Button type="button" size="sm" disabled={Boolean(retryPhase)} onClick={onRetryRecording}>
           {retryPhase ? "Recording..." : "Retry recording confirmation"}
-        </AppButton>
+        </Button>
       ) : null}
     </div>
   );

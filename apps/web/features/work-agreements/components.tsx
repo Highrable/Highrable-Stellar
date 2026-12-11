@@ -16,7 +16,7 @@ import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketin
 import { RichTextContent } from "@repo/ui/components/ui-customs/rich-text-content";
 import { RichTextEditor } from "@repo/ui/components/ui-customs/rich-text-editor";
 import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Checkbox } from "@repo/ui/components/ui/checkbox";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
@@ -551,7 +551,7 @@ function ClientUploadedAgreementPicker({
           event.currentTarget.value = "";
         }}
       />
-      <AppButton
+      <Button
         type="button"
         disabled={disabled || !walletIdentity.walletAddress}
         onClick={() => inputRef.current?.click()}
@@ -559,7 +559,7 @@ function ClientUploadedAgreementPicker({
       >
         <Upload className="mr-1 h-4 w-4" />
         Select Agreement File
-      </AppButton>
+      </Button>
 
       {selectedFile ? (
         <div className="overflow-hidden rounded-lg border border-border">
@@ -1044,10 +1044,10 @@ export function AgreementExportButton({ agreement }: { readonly agreement: TWork
 
   if (!canExport) return null;
   return (
-    <AppButton type="button" variant="outline" onClick={() => void exportMarkdown()}>
+    <Button type="button" variant="outline" onClick={() => void exportMarkdown()}>
       <Download className="mr-1 h-4 w-4" />
       Export Agreement
-    </AppButton>
+    </Button>
   );
 }
 
@@ -1078,7 +1078,7 @@ function AgreementActions({
     <div className="flex flex-wrap gap-2">
       {availability.rejected ? (
         <>
-          <AppButton
+          <Button
             type="button"
             variant="outline"
             disabled={disabled || !canRevise}
@@ -1086,8 +1086,8 @@ function AgreementActions({
           >
             <RefreshCw className="mr-1 h-4 w-4" />
             Revise Agreement
-          </AppButton>
-          <AppButton
+          </Button>
+          <Button
             type="button"
             variant="destructive"
             disabled={disabled}
@@ -1095,33 +1095,28 @@ function AgreementActions({
           >
             <X className="mr-1 h-4 w-4" />
             Abandon / Choose Another Freelancer
-          </AppButton>
+          </Button>
         </>
       ) : null}
       {availability.editable && agreement.agreementType === "highrable_generated" ? (
-        <AppButton
+        <Button
           type="button"
-          variant="default"
+          variant="primary"
           disabled={disabled}
           onClick={() => void onRegenerate()}
         >
           <RefreshCw className="mr-1 h-4 w-4" />
           Regenerate
-        </AppButton>
+        </Button>
       ) : null}
       {availability.sendable ? (
-        <AppButton
-          type="button"
-          variant="primary"
-          disabled={disabled}
-          onClick={() => void onSend()}
-        >
+        <Button type="button" variant="primary" disabled={disabled} onClick={() => void onSend()}>
           <Send className="mr-1 h-4 w-4" />
           Send Agreement
-        </AppButton>
+        </Button>
       ) : null}
       {availability.accepted ? (
-        <AppButton
+        <Button
           type="button"
           disabled={disabled}
           onClick={() => void onLock()}
@@ -1129,23 +1124,18 @@ function AgreementActions({
         >
           <Lock className="mr-1 h-4 w-4" />
           Lock Agreement
-        </AppButton>
+        </Button>
       ) : null}
       {availability.cancellable ? (
-        <AppButton
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => void onCancel()}
-        >
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => void onCancel()}>
           <X className="mr-1 h-4 w-4" />
           Cancel
-        </AppButton>
+        </Button>
       ) : null}
       {availability.reviewable ? (
-        <AppButton asChild type="button" variant="primary">
+        <Button asChild type="button" variant="primary">
           <Link href={`/work-agreements/${agreement._id}/review`}>Review link</Link>
-        </AppButton>
+        </Button>
       ) : null}
     </div>
   );
@@ -1224,11 +1214,11 @@ function AgreementFreelancerResponsePanel({
       />
       <div className="flex flex-wrap gap-2">
         {showReviewLink ? (
-          <AppButton asChild type="button" variant="outline" className="rounded-none">
+          <Button asChild type="button" variant="outline" className="rounded-none">
             <Link href={`/work-agreements/${agreementId}/review`}>Review agreement</Link>
-          </AppButton>
+          </Button>
         ) : null}
-        <AppButton
+        <Button
           type="button"
           disabled={isSubmitting || !accepted}
           onClick={() => void run("accept")}
@@ -1240,8 +1230,8 @@ function AgreementFreelancerResponsePanel({
             <Check className="mr-1 h-4 w-4" />
           )}
           Accept agreement
-        </AppButton>
-        <AppButton
+        </Button>
+        <Button
           type="button"
           disabled={isSubmitting}
           variant="outline"
@@ -1250,7 +1240,7 @@ function AgreementFreelancerResponsePanel({
         >
           <X className="mr-1 h-4 w-4" />
           Reject
-        </AppButton>
+        </Button>
       </div>
       {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
@@ -1566,13 +1556,13 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                   </div>
                 </div>
                 <ResponsiveDialogTrigger asChild>
-                  <AppButton
+                  <Button
                     type="button"
                     variant="outline"
                     className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
                   >
                     Open agreement
-                  </AppButton>
+                  </Button>
                 </ResponsiveDialogTrigger>
               </div>
 
@@ -1602,7 +1592,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                         }
                         actions={
                           !isEditingAgreementContent && canEditGeneratedAgreement ? (
-                            <AppButton
+                            <Button
                               type="button"
                               variant="outline"
                               disabled={isSubmitting}
@@ -1611,7 +1601,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                             >
                               <FileText className="mr-1 h-4 w-4" />
                               Edit Agreement
-                            </AppButton>
+                            </Button>
                           ) : null
                         }
                       >
@@ -1661,7 +1651,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                                     {AGREEMENT_CONTENT_MAX_LENGTH}
                                   </p>
                                   <div className="flex flex-wrap gap-2">
-                                    <AppButton
+                                    <Button
                                       type="button"
                                       disabled={isSubmitting}
                                       onClick={() => void saveAgreementContent()}
@@ -1673,8 +1663,8 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                                         <Check className="mr-1 h-4 w-4" />
                                       )}
                                       Save changes
-                                    </AppButton>
-                                    <AppButton
+                                    </Button>
+                                    <Button
                                       type="button"
                                       variant="outline"
                                       disabled={isSubmitting}
@@ -1683,7 +1673,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                                     >
                                       <X className="mr-1 h-4 w-4" />
                                       Cancel
-                                    </AppButton>
+                                    </Button>
                                   </div>
                                 </div>
                               </div>
@@ -1882,7 +1872,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                 onUploaded={setUploadedAttachmentId}
               />
             ) : null}
-            <AppButton
+            <Button
               type="button"
               disabled={!canSubmit || isSubmitting}
               onClick={() => void createAgreement()}
@@ -1894,7 +1884,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
                 <FileText className="mr-1 h-4 w-4" />
               )}
               {agreementType === "client_uploaded" ? "Create Uploaded Agreement" : "Generate Draft"}
-            </AppButton>
+            </Button>
           </div>
         ) : walletAddress && isFreelancerViewer ? (
           <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-muted/50 p-4 font-sans text-sm text-muted-foreground">

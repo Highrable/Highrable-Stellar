@@ -1,6 +1,6 @@
 import { ProductPageHero } from "@/features/common";
 import { ModeGate } from "@/features/mode";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Search, UsersRound } from "lucide-react";
 import Link from "next/link";
 import React from "react";
@@ -20,9 +20,9 @@ export function TalentPage() {
           title="Find freelancers"
           description="A searchable list of freelancers is not available yet. For now, the best way to hire is to post a job and review the people who apply."
           actions={
-            <AppButton asChild className="hr-v2-button-primary h-9 rounded-md px-4">
+            <Button asChild className="hr-v2-button-primary h-9 rounded-md px-4">
               <Link href="/post-job">Post a job</Link>
-            </AppButton>
+            </Button>
           }
         />
 

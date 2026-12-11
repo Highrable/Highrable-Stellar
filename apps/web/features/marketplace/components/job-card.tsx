@@ -7,7 +7,7 @@ import { getJobSafetyLabel, getJobSafetyStatus } from "@/features/marketplace/li
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { useAppMode } from "@/features/mode";
 import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import React from "react";
 
@@ -119,14 +119,14 @@ export function JobCard({
         </div>
 
         {canApply ? (
-          <AppButton
+          <Button
             type="button"
             disabled={isApplying}
             onClick={() => onApply(job._id)}
             className="hr-v2-button-primary h-10 rounded-xl px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isApplying ? "Applying…" : "Apply"}
-          </AppButton>
+          </Button>
         ) : null}
       </div>
     </li>

@@ -55,7 +55,7 @@ import {
   HighrableV2IconNotice,
 } from "@repo/ui/components/highrable/v2-marketing";
 import { DateTimePicker } from "@repo/ui/components/ui-customs/date-time-picker";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
 import { Switch as AppSwitch } from "@repo/ui/components/ui/switch";
@@ -1372,7 +1372,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                     Milestones
                   </span>
                 </div>
-                <AppButton
+                <Button
                   type="button"
                   variant="secondary"
                   onClick={addMilestone}
@@ -1380,7 +1380,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                 >
                   <Plus className="h-4 w-4" />
                   Add Milestone
-                </AppButton>
+                </Button>
               </div>
 
               <p className="mb-4 font-sans text-sm text-muted-foreground">
@@ -1399,7 +1399,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       <span className="text-xs font-semibold text-muted-foreground">
                         Milestone {index + 1}
                       </span>
-                      <AppButton
+                      <Button
                         type="button"
                         variant="secondary"
                         disabled={formState.milestones.length === 1}
@@ -1408,7 +1408,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       >
                         <Trash2 className="h-2 w-2" />
                         Remove
-                      </AppButton>
+                      </Button>
                     </div>
 
                     {/* Title + amount */}
@@ -1626,7 +1626,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           finalAction={
             <div className="flex flex-wrap items-center justify-end gap-3">
               <EscrowActionProgress progress={escrowProgress} />
-              <AppButton
+              <Button
                 type="submit"
                 disabled={isSubmitting || !walletIdentity.isConnected}
                 className="hr-v2-button-primary rounded-lg px-6 disabled:cursor-not-allowed disabled:opacity-60"
@@ -1640,7 +1640,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                     : isMilestoneProject
                       ? "Create Milestone Project"
                       : "Create Job"}
-              </AppButton>
+              </Button>
             </div>
           }
         />

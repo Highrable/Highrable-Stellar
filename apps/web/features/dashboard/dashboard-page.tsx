@@ -14,7 +14,7 @@ import {
 } from "@/features/deadlines/notifications-panel";
 import { useAppMode } from "@/features/mode";
 import { useRequireOnboarding } from "@/features/onboarding";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ui/tabs";
 import { AlertTriangle } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -137,9 +137,9 @@ export function DashboardPage() {
         title={copy.title}
         description={copy.description}
         actions={
-          <AppButton asChild className="hr-v2-button-primary h-11 rounded-xl px-6 font-semibold">
+          <Button asChild className="hr-v2-button-primary h-11 rounded-xl px-6 font-semibold">
             <Link href={copy.action.href}>{copy.action.label}</Link>
-          </AppButton>
+          </Button>
         }
       />
 

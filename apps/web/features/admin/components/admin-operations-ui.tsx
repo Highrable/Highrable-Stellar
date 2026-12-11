@@ -9,7 +9,7 @@ import {
 import { StatCard } from "@/features/common";
 import { DisputeOnChainStatusBadge, DisputeStatusBadge } from "@/features/disputes";
 import { formatDisputeDate, getDisputeReasonLabel } from "@/features/disputes/lib";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import Link from "next/link";
 import React, { type ReactNode } from "react";
@@ -210,7 +210,7 @@ export function AdminDisputeQueue({
 
                   <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
                     {canClaim ? (
-                      <AppButton
+                      <Button
                         type="button"
                         variant="secondary"
                         size="sm"
@@ -218,7 +218,7 @@ export function AdminDisputeQueue({
                         onClick={() => onClaim?.(dispute.disputeId)}
                       >
                         {busyDisputeId === dispute.disputeId ? "Claiming..." : "Claim"}
-                      </AppButton>
+                      </Button>
                     ) : null}
                     {isOwner && onAssign ? (
                       <select
@@ -245,11 +245,11 @@ export function AdminDisputeQueue({
                         ))}
                       </select>
                     ) : null}
-                    <AppButton asChild variant="secondary" size="sm">
+                    <Button asChild variant="secondary" size="sm">
                       <Link href={`/admin/disputes/${encodeURIComponent(dispute.disputeId)}`}>
                         {actionLabel}
                       </Link>
-                    </AppButton>
+                    </Button>
                   </div>
                 </>
               );

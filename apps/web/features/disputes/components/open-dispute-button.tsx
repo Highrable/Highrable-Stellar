@@ -1,6 +1,6 @@
 "use client";
 
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useState } from "react";
 
 import type { TDisputeParentType } from "../types";
@@ -31,7 +31,7 @@ export function OpenDisputeButton({
 
   return (
     <>
-      <AppButton
+      <Button
         type="button"
         variant="secondary"
         disabled={disabled}
@@ -42,7 +42,7 @@ export function OpenDisputeButton({
         }
       >
         Open Dispute
-      </AppButton>
+      </Button>
       <OpenDisputeDialog
         key={escrow._id}
         isOpen={isOpen}

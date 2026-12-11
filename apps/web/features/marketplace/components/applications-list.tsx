@@ -13,7 +13,7 @@ import { showErrorToast, showSuccessToast, showWarningToast } from "@/features/c
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -243,9 +243,9 @@ export function ApplicationsList({
             <div className="flex flex-wrap items-center justify-end gap-2">
               <ResponsiveDialog>
                 <ResponsiveDialogTrigger asChild>
-                  <AppButton type="button" variant="ghost" className="h-8 px-3 text-sm">
+                  <Button type="button" variant="ghost" className="h-8 px-3 text-sm">
                     Read proposal
-                  </AppButton>
+                  </Button>
                 </ResponsiveDialogTrigger>
 
                 <ResponsiveDialogContent className="max-w-3xl">
@@ -266,15 +266,15 @@ export function ApplicationsList({
               </ResponsiveDialog>
 
               {application.showcasedWorkEscrowId ? (
-                <AppButton asChild variant="ghost" className="h-8 px-3 text-sm">
+                <Button asChild variant="ghost" className="h-8 px-3 text-sm">
                   <Link href={`/proof/${encodeURIComponent(application.showcasedWorkEscrowId)}`}>
                     Showcased work
                   </Link>
-                </AppButton>
+                </Button>
               ) : null}
 
               {canSelectFreelancer ? (
-                <AppButton
+                <Button
                   type="button"
                   onClick={() => void handleSelectFreelancer(application.freelancerWallet)}
                   disabled={selectingWallet === application.freelancerWallet}
@@ -283,7 +283,7 @@ export function ApplicationsList({
                   aria-busy={selectingWallet === application.freelancerWallet}
                 >
                   {selectingWallet === application.freelancerWallet ? "Selecting…" : "Select"}
-                </AppButton>
+                </Button>
               ) : null}
             </div>
           </li>

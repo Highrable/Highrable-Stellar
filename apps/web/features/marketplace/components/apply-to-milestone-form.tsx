@@ -11,7 +11,7 @@ import {
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
 import { useMutation } from "convex/react";
 import { useState } from "react";
@@ -147,13 +147,13 @@ export function ApplyToMilestoneForm({
         onSelectedEscrowIdChange={setShowcasedWorkEscrowId}
       />
       {error ? <p className="font-sans text-sm text-red-600">{error}</p> : null}
-      <AppButton
+      <Button
         type="submit"
         disabled={isSubmitting}
         className="hr-v2-button-primary rounded-lg font-mono tracking-[0.06em] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Applying..." : "Apply to Milestone"}
-      </AppButton>
+      </Button>
     </form>
   );
 }

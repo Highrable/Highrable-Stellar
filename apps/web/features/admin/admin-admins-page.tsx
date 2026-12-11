@@ -21,7 +21,7 @@ import {
   startAdminMembershipOperation,
 } from "@/features/admin/lib/admin-api";
 import { ProductPageHero, RouteCallout, showWarningToast } from "@/features/common";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, RotateCcw } from "lucide-react";
@@ -261,21 +261,21 @@ function AdminAdminsContent() {
               disabled={isWorking}
             />
           </label>
-          <AppButton
+          <Button
             type="button"
             onClick={() => void handleStartOperation("grant")}
             disabled={isWorking}
           >
             Grant Access
-          </AppButton>
-          <AppButton
+          </Button>
+          <Button
             type="button"
             variant="secondary"
             onClick={() => void handleStartOperation("revoke")}
             disabled={isWorking}
           >
             Revoke Access
-          </AppButton>
+          </Button>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[#777]">
           Use the owner wallet to sign contract membership changes. The owner remains implicitly
@@ -348,23 +348,23 @@ function AdminAdminsContent() {
                   </span>
                   <div className="flex gap-2">
                     {operation.status === "awaiting_signature" ? (
-                      <AppButton
+                      <Button
                         size="sm"
                         disabled={isWorking}
                         onClick={() => void executeOperation(operation)}
                       >
                         {isBusy ? "Signing…" : "Sign"}
-                      </AppButton>
+                      </Button>
                     ) : operation.transactionHash &&
                       !["succeeded", "failed"].includes(operation.status) ? (
-                      <AppButton
+                      <Button
                         size="sm"
                         variant="secondary"
                         disabled={isBusy}
                         onClick={() => void handleRecover(operation)}
                       >
                         {isBusy ? <RotateCcw className="size-4 animate-spin" /> : "Reconcile"}
-                      </AppButton>
+                      </Button>
                     ) : null}
                   </div>
                 </div>

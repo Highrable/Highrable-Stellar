@@ -4,7 +4,7 @@ import { sanitizeMultilineInput, showErrorToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { api } from "@repo/convex-client";
 import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -164,21 +164,21 @@ export function ReportJobDialog({
             ) : null}
 
             <div className="flex justify-end gap-2">
-              <AppButton
+              <Button
                 type="button"
                 variant="outline"
                 className="rounded-lg"
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
-              </AppButton>
-              <AppButton
+              </Button>
+              <Button
                 type="submit"
                 disabled={isSubmitting}
                 className="hr-v2-button-primary rounded-lg disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Submitting..." : "Submit Report"}
-              </AppButton>
+              </Button>
             </div>
           </form>
         </ResponsiveDialogBody>

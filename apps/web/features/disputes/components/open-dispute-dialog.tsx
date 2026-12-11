@@ -12,7 +12,7 @@ import { AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { showWarningToast } from "@/features/common";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import {
   ResponsiveDialog,
@@ -709,16 +709,16 @@ export function OpenDisputeDialog({
             ) : null}
 
             <div className="flex flex-wrap justify-end gap-2">
-              <AppButton
+              <Button
                 type="button"
                 variant="secondary"
                 disabled={isSubmitting}
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
-              </AppButton>
+              </Button>
               {!createdDisputeId ? (
-                <AppButton
+                <Button
                   type="submit"
                   disabled={!canSubmit}
                   className="disabled:cursor-not-allowed disabled:opacity-60"
@@ -730,7 +730,7 @@ export function OpenDisputeDialog({
                       : submissionFailed
                         ? "Retry Opening Dispute"
                         : "Open Dispute"}
-                </AppButton>
+                </Button>
               ) : null}
             </div>
           </form>

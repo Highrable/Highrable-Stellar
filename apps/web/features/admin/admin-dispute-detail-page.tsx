@@ -65,7 +65,7 @@ import {
   isTerminalDisputeStatus,
 } from "@/features/disputes/lib";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/ui/native-select";
 import { Textarea } from "@repo/ui/components/ui/textarea";
@@ -217,7 +217,7 @@ function AdminDisputeDetailActions({
 }: IAdminDisputeDetailActionsProps) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <AppButton
+      <Button
         type="button"
         variant="secondary"
         size="sm"
@@ -226,23 +226,23 @@ function AdminDisputeDetailActions({
         disabled={isRefreshing || isSubmitting}
       >
         {isRefreshing ? "Refreshing..." : "Refresh detail"}
-      </AppButton>
-      <AppButton asChild variant="secondary" size="sm" className="rounded-none">
+      </Button>
+      <Button asChild variant="secondary" size="sm" className="rounded-none">
         <Link href="/admin/disputes">
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to Disputes
         </Link>
-      </AppButton>
+      </Button>
       {detail.dispute.resolutionStellarExpertUrl ? (
-        <AppButton asChild variant="secondary" size="sm" className="rounded-none">
+        <Button asChild variant="secondary" size="sm" className="rounded-none">
           <a href={detail.dispute.resolutionStellarExpertUrl} target="_blank" rel="noreferrer">
             <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
             Resolution Transaction
           </a>
-        </AppButton>
+        </Button>
       ) : null}
       {canRetryMarkDisputed ? (
-        <AppButton
+        <Button
           type="button"
           size="sm"
           onClick={onRetryMarkDisputed}
@@ -251,7 +251,7 @@ function AdminDisputeDetailActions({
         >
           <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
           {isSubmitting ? "Retrying..." : "Retry mark_disputed"}
-        </AppButton>
+        </Button>
       ) : null}
     </div>
   );
@@ -468,9 +468,9 @@ function AdminAssignmentWorkspace({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canClaim ? (
-            <AppButton type="button" size="sm" disabled={isSubmitting} onClick={onClaim}>
+            <Button type="button" size="sm" disabled={isSubmitting} onClick={onClaim}>
               Claim Case
-            </AppButton>
+            </Button>
           ) : null}
           {isOwner ? (
             <select
@@ -561,7 +561,7 @@ function AdminModeratorWorkspace({
             <p className="text-xs text-[#7f7f7f]">
               {moderatorNote.length}/{MAX_MODERATOR_NOTE_LENGTH}
             </p>
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               className="rounded-none"
@@ -569,7 +569,7 @@ function AdminModeratorWorkspace({
               disabled={isSubmitting}
             >
               Save Note
-            </AppButton>
+            </Button>
           </div>
         </div>
 
@@ -611,7 +611,7 @@ function AdminModeratorWorkspace({
             <p className="text-xs text-[#7f7f7f]">
               {reviewMessage.length}/{MAX_REVIEW_MESSAGE_LENGTH}
             </p>
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               className="rounded-none"
@@ -619,7 +619,7 @@ function AdminModeratorWorkspace({
               disabled={isSubmitting}
             >
               Update Status
-            </AppButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -718,14 +718,14 @@ function AdminResolutionWorkspace({
             </p>
           ) : null}
         </div>
-        <AppButton
+        <Button
           type="button"
           onClick={onResolveOnChain}
           disabled={isSubmitting || !canSettle || resolutionShareError !== null}
           className="rounded-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Resolving..." : "Resolve On-Chain"}
-        </AppButton>
+        </Button>
       </div>
     </AdminSection>
   );
@@ -1408,7 +1408,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       return (
         <RouteCallout tone="danger">
           Dispute detail could not be loaded. Retry the request or return to the queue.{" "}
-          <AppButton
+          <Button
             type="button"
             variant="secondary"
             size="sm"
@@ -1417,7 +1417,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
             disabled={detailQuery.isFetching}
           >
             Retry
-          </AppButton>
+          </Button>
         </RouteCallout>
       );
     }
@@ -1429,7 +1429,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           <Link className="underline" href="/admin/disputes">
             Return to the dispute queue
           </Link>{" "}
-          <AppButton
+          <Button
             type="button"
             variant="secondary"
             size="sm"
@@ -1438,7 +1438,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
             disabled={detailQuery.isFetching}
           >
             {detailQuery.isFetching ? "Retrying..." : "Retry read"}
-          </AppButton>
+          </Button>
         </RouteCallout>
       );
     }
@@ -1488,7 +1488,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
                     ? "The dispute detail could not be reached. Check your connection and retry."
                     : getAdminApiErrorMessage(detailError) ||
                       "Dispute detail could not be loaded."}{" "}
-        <AppButton
+        <Button
           type="button"
           variant="secondary"
           size="sm"
@@ -1497,7 +1497,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           disabled={detailQuery.isFetching}
         >
           Retry
-        </AppButton>
+        </Button>
       </RouteCallout>
     );
   }
@@ -1612,7 +1612,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
                       {attempt.transactionHash ?? "Awaiting signed transaction"}
                     </p>
                   </div>
-                  <AppButton
+                  <Button
                     type="button"
                     size="sm"
                     variant="secondary"
@@ -1625,7 +1625,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
                     }
                   >
                     {isAnyActionRunning ? "Checking…" : "Reconcile"}
-                  </AppButton>
+                  </Button>
                 </div>
               ))}
           </div>

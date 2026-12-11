@@ -11,7 +11,7 @@ import {
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Label } from "@repo/ui/components/ui/label";
 import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
 import {
@@ -142,9 +142,9 @@ export function ApplyToJobForm({
     <div>
       <ResponsiveDialog>
         <ResponsiveDialogTrigger asChild>
-          <AppButton type="button" className="hr-v2-button-primary h-9 rounded-md px-4 text-sm">
+          <Button type="button" className="hr-v2-button-primary h-9 rounded-md px-4 text-sm">
             Apply for this job
-          </AppButton>
+          </Button>
         </ResponsiveDialogTrigger>
 
         <ResponsiveDialogContent className="max-w-3xl">
@@ -189,7 +189,7 @@ export function ApplyToJobForm({
               ) : null}
 
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-                <AppButton
+                <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
@@ -199,11 +199,11 @@ export function ApplyToJobForm({
                   }}
                 >
                   Cancel
-                </AppButton>
+                </Button>
 
-                <AppButton type="submit" disabled={isSubmitting} variant="primary">
+                <Button type="submit" disabled={isSubmitting} variant="primary">
                   {isSubmitting ? "Submitting..." : "Submit Application"}
-                </AppButton>
+                </Button>
               </div>
             </form>
           </ResponsiveDialogBody>

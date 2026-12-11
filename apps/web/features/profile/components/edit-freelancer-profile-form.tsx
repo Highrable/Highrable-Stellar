@@ -11,7 +11,7 @@ import {
   validateAvatarFile,
 } from "@/features/profile/lib/profile-identity-form";
 import { api, type TConvexStorageId } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -156,12 +156,12 @@ export function EditFreelancerProfileForm({
       ) : null}
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        <AppButton type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
-        </AppButton>
-        <AppButton type="submit" disabled={status === "saving"} variant="primary">
+        </Button>
+        <Button type="submit" disabled={status === "saving"} variant="primary">
           {status === "saving" ? "Saving..." : "Save profile"}
-        </AppButton>
+        </Button>
       </div>
     </form>
   );

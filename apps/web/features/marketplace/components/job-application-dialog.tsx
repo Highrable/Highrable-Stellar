@@ -7,7 +7,7 @@ import {
   type TTrustSafetyNoticeType,
 } from "@/features/marketplace/components/trust-safety-notice";
 import { useOnboardingState } from "@/features/onboarding";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Label } from "@repo/ui/components/ui/label";
 import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
 import {
@@ -134,12 +134,12 @@ export function JobApplicationDialog({
             ) : null}
 
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-              <AppButton type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
-              </AppButton>
-              <AppButton type="submit" disabled={isSubmitting} variant="primary">
+              </Button>
+              <Button type="submit" disabled={isSubmitting} variant="primary">
                 {isSubmitting ? "Submitting..." : "Submit Application"}
-              </AppButton>
+              </Button>
             </div>
           </form>
         </ResponsiveDialogBody>

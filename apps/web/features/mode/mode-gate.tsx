@@ -1,7 +1,7 @@
 "use client";
 
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import React from "react";
 
@@ -50,9 +50,9 @@ export function ModeGate({ allow, purpose, children }: IModeGateProps) {
         {needed.label} on your profile page.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        <AppButton asChild className="hr-v2-button-primary rounded-md px-4">
+        <Button asChild className="hr-v2-button-primary rounded-md px-4">
           <Link href={profileHref}>Go to my profile</Link>
-        </AppButton>
+        </Button>
         <Link
           href="/dashboard"
           className="hr-text-secondary text-sm underline-offset-4 hover:underline"

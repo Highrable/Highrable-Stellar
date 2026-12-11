@@ -1,4 +1,4 @@
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import Link from "next/link";
 import React from "react";
@@ -113,14 +113,14 @@ export function LoadMoreButton({
 
   return (
     <div className={cn("flex justify-center", className)}>
-      <AppButton
+      <Button
         variant="ghost"
         onClick={onLoadMore}
         disabled={!canLoadMore || isLoadingMore}
         className="h-8 px-3 text-sm"
       >
         {isLoadingMore ? "Loading…" : "Load more"}
-      </AppButton>
+      </Button>
     </div>
   );
 }

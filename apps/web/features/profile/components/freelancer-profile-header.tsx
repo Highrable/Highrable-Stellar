@@ -6,7 +6,7 @@ import {
   getSafeExternalProfileUrl,
   getXProfileUrl,
 } from "@/features/profile/lib/profile-format";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { ExternalLink, Github, MapPin, Pencil, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -47,7 +47,7 @@ export function FreelancerProfileHeader({
             Payments verified
           </span>
           {canEdit ? (
-            <AppButton
+            <Button
               type="button"
               variant="outline"
               onClick={onEdit}
@@ -55,7 +55,7 @@ export function FreelancerProfileHeader({
             >
               <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
               Edit profile
-            </AppButton>
+            </Button>
           ) : null}
         </div>
       </div>

@@ -492,8 +492,8 @@ body {
   transform: none;
 }
 
-.hr-newsfeed-page [data-slot="button"][data-variant="default"],
-.hr-newsfeed-dialog [data-slot="button"][data-variant="default"] {
+.hr-newsfeed-page [data-slot="button"][data-variant="primary"],
+.hr-newsfeed-dialog [data-slot="button"][data-variant="primary"] {
   color: #2b1a00;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 38%),
@@ -510,8 +510,8 @@ body {
   color: #3b2f00;
 }
 
-.hr-newsfeed-page [data-slot="button"][data-variant="default"]:hover:not(:disabled),
-.hr-newsfeed-dialog [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+.hr-newsfeed-page [data-slot="button"][data-variant="primary"]:hover:not(:disabled),
+.hr-newsfeed-dialog [data-slot="button"][data-variant="primary"]:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 48%),
     0 4px 10px color-mix(in srgb, var(--primary) 28%, transparent);

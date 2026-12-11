@@ -5,7 +5,7 @@ import { showErrorToast, showSuccessToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 
@@ -93,7 +93,7 @@ export function MilestoneContinuationPanel({
 
       {canChooseContinuation ? (
         <div className="flex flex-wrap gap-2">
-          <AppButton
+          <Button
             type="button"
             disabled={pendingAction !== null || !applicationGate.previousFreelancerWallet}
             onClick={() =>
@@ -107,8 +107,8 @@ export function MilestoneContinuationPanel({
             className="disabled:opacity-60"
           >
             {pendingAction === "retain" ? "Sending..." : "Retain previous freelancer"}
-          </AppButton>
-          <AppButton
+          </Button>
+          <Button
             type="button"
             variant="secondary"
             disabled={pendingAction !== null}
@@ -122,7 +122,7 @@ export function MilestoneContinuationPanel({
             }
           >
             {pendingAction === "replace" ? "Opening..." : "Open applications"}
-          </AppButton>
+          </Button>
         </div>
       ) : null}
 
@@ -132,7 +132,7 @@ export function MilestoneContinuationPanel({
             The client wants to retain you for milestone {milestone.order}.
           </p>
           <div className="flex flex-wrap gap-2">
-            <AppButton
+            <Button
               type="button"
               disabled={pendingAction !== null}
               onClick={() =>
@@ -147,8 +147,8 @@ export function MilestoneContinuationPanel({
               className="disabled:opacity-60"
             >
               {pendingAction === "accept" ? "Accepting..." : "Accept offer"}
-            </AppButton>
-            <AppButton
+            </Button>
+            <Button
               type="button"
               variant="secondary"
               disabled={pendingAction !== null}
@@ -163,7 +163,7 @@ export function MilestoneContinuationPanel({
               }
             >
               {pendingAction === "reject" ? "Rejecting..." : "Reject offer"}
-            </AppButton>
+            </Button>
           </div>
         </div>
       ) : null}

@@ -20,7 +20,7 @@ import {
   HighrableV2IconNotice,
 } from "@repo/ui/components/highrable/v2-marketing";
 import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { FileUploadZone } from "@repo/ui/components/ui/file-upload-zone";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
@@ -188,7 +188,7 @@ export function AttachmentTypeBadge({ type }: IAttachmentTypeBadgeProps) {
 
 export function AttachmentRemoveButton({ disabled, onRemove }: IAttachmentRemoveButtonProps) {
   return (
-    <AppButton
+    <Button
       type="button"
       variant="ghost"
       size="icon"
@@ -198,7 +198,7 @@ export function AttachmentRemoveButton({ disabled, onRemove }: IAttachmentRemove
       aria-label="Remove attachment"
     >
       <Trash2 className="h-4 w-4" />
-    </AppButton>
+    </Button>
   );
 }
 
@@ -326,7 +326,7 @@ export function AttachmentPreviewCard({
 
       {/* Action button */}
       {readOnly && !isDraft ? (
-        <AppButton
+        <Button
           type="button"
           variant="outline"
           size="sm"
@@ -337,7 +337,7 @@ export function AttachmentPreviewCard({
         >
           <Download className="mr-1.5 h-3.5 w-3.5" />
           {isDownloadRestricted ? "Locked" : "Download"}
-        </AppButton>
+        </Button>
       ) : !readOnly && onRemove ? (
         <AttachmentRemoveButton disabled={isUploading} onRemove={onRemove} />
       ) : null}
@@ -450,14 +450,14 @@ export function LinkAttachmentInput({ disabled, onAdd }: ILinkAttachmentInputPro
           </SelectContent>
         </Select>
 
-        <AppButton
+        <Button
           type="button"
           disabled={disabled || isAdding}
           onClick={() => void handleAdd()}
           className="hr-v2-button-secondary w-full text-sm font-semibold sm:w-auto"
         >
           {isAdding ? "Adding..." : "Add Link"}
-        </AppButton>
+        </Button>
       </div>
 
       {error ? (

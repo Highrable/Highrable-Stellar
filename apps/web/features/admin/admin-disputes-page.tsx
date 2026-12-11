@@ -33,7 +33,7 @@ import {
   isDisputeStatus,
   isTerminalDisputeStatus,
 } from "@/features/disputes/lib";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/ui/native-select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
@@ -221,14 +221,14 @@ function AdminDisputesContent() {
           description="Filter cases by review state and open one to review evidence and settle it."
         />
         <div className="shrink-0">
-          <AppButton
+          <Button
             variant="outline"
             size="sm"
             onClick={() => void handleQueueReadRetry()}
             disabled={disputeQuery.isFetching}
           >
             {disputeQuery.isFetching ? "Refreshing..." : "Refresh"}
-          </AppButton>
+          </Button>
         </div>
       </div>
 
@@ -310,7 +310,7 @@ function AdminDisputesContent() {
           {adminsQuery.error instanceof AdminApiError
             ? getAdminApiErrorMessage(adminsQuery.error)
             : "Retry the membership read."}
-          <AppButton
+          <Button
             type="button"
             variant="secondary"
             size="sm"
@@ -319,7 +319,7 @@ function AdminDisputesContent() {
             disabled={adminsQuery.isFetching}
           >
             {adminsQuery.isFetching ? "Retrying..." : "Retry membership"}
-          </AppButton>
+          </Button>
         </RouteCallout>
       ) : null}
 
@@ -327,7 +327,7 @@ function AdminDisputesContent() {
         <RouteCallout tone="danger">
           {assignmentError}
           {assignmentRefreshFailed ? (
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               size="sm"
@@ -336,7 +336,7 @@ function AdminDisputesContent() {
               disabled={disputeQuery.isFetching}
             >
               {disputeQuery.isFetching ? "Retrying..." : "Retry read"}
-            </AppButton>
+            </Button>
           ) : null}
         </RouteCallout>
       ) : null}
@@ -353,7 +353,7 @@ function AdminDisputesContent() {
                 : isAdminNetworkError(disputeQuery.error)
                   ? "The dispute queue could not be reached. Check your connection and retry."
                   : getAdminApiErrorMessage(disputeQuery.error)}
-          <AppButton
+          <Button
             type="button"
             variant="secondary"
             size="sm"
@@ -362,7 +362,7 @@ function AdminDisputesContent() {
             disabled={disputeQuery.isFetching}
           >
             Retry
-          </AppButton>
+          </Button>
         </RouteCallout>
       ) : null}
 

@@ -18,7 +18,7 @@ import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { PasskeySendTokenPanel } from "@/features/wallet/components/passkey-send-token-panel";
 import { WalletTransferActivity } from "@/features/wallet/components/wallet-transfer-activity";
 import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -268,7 +268,7 @@ export function PasskeySmartAccountCard() {
                     <p className="hr-text-primary min-w-0 flex-1 font-sans text-sm font-medium break-all">
                       {smartAccountAddress}
                     </p>
-                    <AppButton
+                    <Button
                       type="button"
                       variant="outline"
                       size="icon"
@@ -277,7 +277,7 @@ export function PasskeySmartAccountCard() {
                       className="h-9 w-9 shrink-0"
                     >
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </AppButton>
+                    </Button>
                   </div>
                 </div>
 
@@ -429,7 +429,7 @@ export function PasskeySmartAccountCard() {
 
               <div className="space-y-3 pt-2">
                 {/* Primary Action */}
-                <AppButton
+                <Button
                   type="button"
                   variant="primary"
                   className="h-10 w-full"
@@ -438,11 +438,11 @@ export function PasskeySmartAccountCard() {
                 >
                   <Send className="mr-2 h-4 w-4" aria-hidden="true" />
                   Send Funds
-                </AppButton>
+                </Button>
 
                 {/* Utility Actions */}
                 <div className="flex gap-2">
-                  <AppButton
+                  <Button
                     type="button"
                     variant="outline"
                     className="flex-1 font-medium"
@@ -460,9 +460,9 @@ export function PasskeySmartAccountCard() {
                     <span className="sm:hidden">
                       {isRefreshingWalletDetails ? "..." : "Refresh"}
                     </span>
-                  </AppButton>
+                  </Button>
 
-                  <AppButton
+                  <Button
                     type="button"
                     variant="outline"
                     className="flex-1 font-medium"
@@ -472,13 +472,13 @@ export function PasskeySmartAccountCard() {
                   >
                     <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     <span>Switch</span>
-                  </AppButton>
+                  </Button>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <AppButton type="button" size="icon" variant="outline" title="More Options">
+                      <Button type="button" size="icon" variant="outline" title="More Options">
                         <MoreVertical className="h-4 w-4" aria-hidden="true" />
-                      </AppButton>
+                      </Button>
                     </DropdownMenuTrigger>
 
                     <DropdownMenuContent align="end" className="w-48">
@@ -552,7 +552,7 @@ export function PasskeySmartAccountCard() {
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-3 pt-2">
-                <AppButton
+                <Button
                   type="button"
                   onClick={() => void runPasskeyUiAction(createPasskeyAccount)}
                   disabled={isCreating || isReconnecting || isRestoring}
@@ -560,8 +560,8 @@ export function PasskeySmartAccountCard() {
                 >
                   <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
                   Create Account
-                </AppButton>
-                <AppButton
+                </Button>
+                <Button
                   type="button"
                   variant="outline"
                   onClick={() => void runPasskeyUiAction(reconnectPasskeyAccount)}
@@ -570,10 +570,10 @@ export function PasskeySmartAccountCard() {
                 >
                   <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
                   Reconnect
-                </AppButton>
+                </Button>
               </div>
               {error ? (
-                <AppButton
+                <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -583,7 +583,7 @@ export function PasskeySmartAccountCard() {
                 >
                   <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                   Clear Session & Retry
-                </AppButton>
+                </Button>
               ) : null}
             </div>
           )}
@@ -591,7 +591,7 @@ export function PasskeySmartAccountCard() {
           {error ? (
             <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm">
               <p className="font-semibold text-red-900">{error}</p>
-              <AppButton
+              <Button
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -599,16 +599,18 @@ export function PasskeySmartAccountCard() {
                 className="mt-3 font-medium text-red-600 hover:bg-red-100 hover:text-red-700"
               >
                 Clear
-              </AppButton>
+              </Button>
             </div>
           ) : null}
         </div>
       </div>
 
       <Dialog open={isContractPickerOpen} onOpenChange={(open) => !open && dismissContractPicker()}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Select Passkey Account</DialogTitle>
+            <DialogTitle className="text-xl font-bold tracking-normal">
+              Select Passkey Account
+            </DialogTitle>
             <DialogDescription className="text-sm">
               This passkey can connect to multiple accounts. Choose the one you want to use.
             </DialogDescription>

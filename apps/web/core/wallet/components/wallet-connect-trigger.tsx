@@ -12,7 +12,7 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from "@repo/ui/components/ui-customs/responsive-dialog";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { useMutation } from "convex/react";
 import { Wallet } from "lucide-react";
@@ -112,7 +112,7 @@ export function WalletConnectTrigger({
       }}
     >
       <ResponsiveDialogTrigger asChild>
-        <AppButton
+        <Button
           type="button"
           variant="highrableGradient"
           disabled={walletState.isConnecting}
@@ -122,7 +122,7 @@ export function WalletConnectTrigger({
           <span aria-live="polite">
             {walletState.isConnecting ? "Connecting wallet..." : label}
           </span>
-        </AppButton>
+        </Button>
       </ResponsiveDialogTrigger>
 
       <ResponsiveDialogContent className="max-w-3xl">
@@ -178,7 +178,7 @@ export function WalletConnectTrigger({
                   </p>
                 ) : null}
 
-                <AppButton
+                <Button
                   type="button"
                   className="mt-2 bg-highrable-orange-2 font-medium shadow-sm transition-all hover:bg-highrable-orange-3 hover:shadow-md"
                   onClick={() => void handleExternalWalletConnect()}
@@ -193,7 +193,7 @@ export function WalletConnectTrigger({
                       : connectionFeedback || walletState.error
                         ? "Try wallet picker again"
                         : "Connect External Wallet"}
-                </AppButton>
+                </Button>
               </div>
             </section>
 

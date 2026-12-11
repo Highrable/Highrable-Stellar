@@ -3,7 +3,7 @@
 import { showErrorToast, showSuccessToast, showWarningToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
 import { Textarea } from "@repo/ui/components/ui/textarea";
@@ -145,12 +145,12 @@ export function EditClientProfileForm({
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <AppButton type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
-        </AppButton>
-        <AppButton type="submit" disabled={status === "saving"}>
+        </Button>
+        <Button type="submit" disabled={status === "saving"}>
           {status === "saving" ? "Saving..." : "Save profile"}
-        </AppButton>
+        </Button>
       </div>
     </form>
   );

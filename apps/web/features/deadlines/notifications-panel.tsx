@@ -2,7 +2,7 @@
 
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation, useQuery } from "convex/react";
 import React from "react";
 
@@ -84,7 +84,7 @@ export function DeadlineNotificationsPanel({ state }: IDeadlineNotificationsPane
             </span>
           ) : null}
         </div>
-        <AppButton
+        <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -93,7 +93,7 @@ export function DeadlineNotificationsPanel({ state }: IDeadlineNotificationsPane
           className="hr-mode-text h-8 px-2 text-xs"
         >
           Mark all read
-        </AppButton>
+        </Button>
       </div>
       <ul className="divide-y divide-border/70">
         {rows.slice(0, 5).map((notification) => (

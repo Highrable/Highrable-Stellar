@@ -31,7 +31,7 @@ import { WorkProofSubmissionPanel } from "@/features/work-submissions/components
 import { api } from "@repo/convex-client";
 import { SafetyInfoDisclosure } from "@repo/ui/components/highrable/safety-info-disclosure";
 import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -289,13 +289,13 @@ export function EscrowActionPanel({
 
             <ResponsiveDialog open={isPaymentFlowOpen} onOpenChange={setIsPaymentFlowOpen}>
               <ResponsiveDialogTrigger asChild>
-                <AppButton
+                <Button
                   type="button"
                   variant="outline"
                   className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
                 >
                   {workflowStep === "work" ? "Work actions" : "Payment steps"}
-                </AppButton>
+                </Button>
               </ResponsiveDialogTrigger>
 
               <ResponsiveDialogContent className="max-w-3xl">
@@ -441,7 +441,7 @@ export function EscrowActionPanel({
                           ) : null}
 
                           <div className="flex flex-wrap items-center gap-2">
-                            <AppButton
+                            <Button
                               type="button"
                               disabled={isCreateEscrowDisabled}
                               onClick={() => void createEscrow()}
@@ -453,7 +453,7 @@ export function EscrowActionPanel({
                                 pendingAction === "create_escrow",
                                 "Setting Aside Payment...",
                               )}
-                            </AppButton>
+                            </Button>
                             {createEscrowBalanceWarning ? (
                               <SafetyInfoDisclosure label="View payment hold balance requirement">
                                 <TrustWarning message={createEscrowBalanceWarning} />
@@ -537,7 +537,7 @@ export function EscrowActionPanel({
                           ) : null}
 
                           <div className="flex flex-wrap gap-2">
-                            <AppButton
+                            <Button
                               type="button"
                               disabled={isFundEscrowDisabled}
                               onClick={() => void fundEscrow()}
@@ -549,7 +549,7 @@ export function EscrowActionPanel({
                                 pendingAction === "fund_escrow",
                                 "Funding Payment Hold...",
                               )}
-                            </AppButton>
+                            </Button>
                             <CancelWorkButton
                               job={job}
                               escrow={escrow}
@@ -627,7 +627,7 @@ export function EscrowActionPanel({
                       {role === "client" ? (
                         <>
                           <div className="flex flex-wrap gap-2">
-                            <AppButton
+                            <Button
                               type="button"
                               disabled={isPending || !actionGuards.releasePayment.canAct}
                               onClick={() => setIsReleaseDialogOpen(true)}
@@ -639,7 +639,7 @@ export function EscrowActionPanel({
                                 pendingAction === "release_payment",
                                 "Releasing Payment...",
                               )}
-                            </AppButton>
+                            </Button>
                             <OpenDisputeButton
                               job={job}
                               escrow={escrow}
@@ -710,7 +710,7 @@ export function EscrowActionPanel({
                             Payment released. The verified reputation record is syncing from Stellar
                             blockchain.
                           </p>
-                          <AppButton
+                          <Button
                             type="button"
                             variant="secondary"
                             disabled={isSyncing}
@@ -719,7 +719,7 @@ export function EscrowActionPanel({
                             aria-label="Manually sync reputation record from blockchain"
                           >
                             {isSyncing ? "Syncing..." : "Sync Reputation"}
-                          </AppButton>
+                          </Button>
                           {syncMessage ? (
                             <p
                               className={`text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}

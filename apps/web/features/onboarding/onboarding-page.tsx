@@ -24,6 +24,7 @@ import {
   validateAvatarFile,
 } from "@/features/profile/lib/profile-identity-form";
 import { api, type TConvexStorageId } from "@repo/convex-client";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -31,8 +32,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@repo/ui/components/ui-customs/dialog";
-import { Button } from "@repo/ui/components/ui/button";
+} from "@repo/ui/components/ui/dialog";
 import { Input } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
 import { useMutation, useQuery } from "convex/react";

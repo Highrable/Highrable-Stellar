@@ -9,7 +9,7 @@ import {
   useAdminSessionQuery,
 } from "@/features/admin/lib/admin-session-query";
 import { RouteCallout, RoutePanel, RoutePanelHeader } from "@/features/common";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
@@ -197,13 +197,13 @@ export function AdminSessionGate({
           <RouteCallout tone="danger">
             {authenticationError ?? forcedAccessError.message}
           </RouteCallout>
-          <AppButton
+          <Button
             type="button"
             onClick={() => void handleAuthenticate()}
             disabled={isAuthenticating}
           >
             {isAuthenticating ? "Authenticating..." : "Authenticate Wallet"}
-          </AppButton>
+          </Button>
         </AdminSessionPanel>
       );
     }
@@ -214,13 +214,9 @@ export function AdminSessionGate({
         description="This wallet is not authorized for the protected admin page."
       >
         <RouteCallout tone="danger">{forcedAccessError.message}</RouteCallout>
-        <AppButton
-          type="button"
-          onClick={() => void retryAccess()}
-          disabled={sessionQuery.isFetching}
-        >
+        <Button type="button" onClick={() => void retryAccess()} disabled={sessionQuery.isFetching}>
           {sessionQuery.isFetching ? "Checking..." : "Retry access check"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }
@@ -243,13 +239,9 @@ export function AdminSessionGate({
         {authenticationError ? (
           <RouteCallout tone="danger">{authenticationError}</RouteCallout>
         ) : null}
-        <AppButton
-          type="button"
-          onClick={() => void handleAuthenticate()}
-          disabled={isAuthenticating}
-        >
+        <Button type="button" onClick={() => void handleAuthenticate()} disabled={isAuthenticating}>
           {isAuthenticating ? "Authenticating..." : "Authenticate Wallet"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }
@@ -269,13 +261,9 @@ export function AdminSessionGate({
           The signed session belongs to a different wallet. Authenticate the connected external
           wallet to check its admin access.
         </RouteCallout>
-        <AppButton
-          type="button"
-          onClick={() => void handleAuthenticate()}
-          disabled={isAuthenticating}
-        >
+        <Button type="button" onClick={() => void handleAuthenticate()} disabled={isAuthenticating}>
           {isAuthenticating ? "Authenticating..." : "Authenticate Wallet"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }
@@ -289,13 +277,9 @@ export function AdminSessionGate({
         <RouteCallout tone="danger">
           {sessionQuery.error?.message ?? "Connect an authorized external admin wallet."}
         </RouteCallout>
-        <AppButton
-          type="button"
-          onClick={() => void retryAccess()}
-          disabled={sessionQuery.isFetching}
-        >
+        <Button type="button" onClick={() => void retryAccess()} disabled={sessionQuery.isFetching}>
           {sessionQuery.isFetching ? "Checking..." : "Retry access check"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }
@@ -307,13 +291,9 @@ export function AdminSessionGate({
         description="The server could not verify admin access. Your protected content remains closed."
       >
         <RouteCallout tone="danger">{sessionQuery.error.message}</RouteCallout>
-        <AppButton
-          type="button"
-          onClick={() => void retryAccess()}
-          disabled={sessionQuery.isFetching}
-        >
+        <Button type="button" onClick={() => void retryAccess()} disabled={sessionQuery.isFetching}>
           {sessionQuery.isFetching ? "Retrying..." : "Retry access check"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }
@@ -324,13 +304,9 @@ export function AdminSessionGate({
         title="Admin Access Unavailable"
         description="The server returned an unexpected access result. Retry the check before continuing."
       >
-        <AppButton
-          type="button"
-          onClick={() => void retryAccess()}
-          disabled={sessionQuery.isFetching}
-        >
+        <Button type="button" onClick={() => void retryAccess()} disabled={sessionQuery.isFetching}>
           {sessionQuery.isFetching ? "Checking..." : "Retry access check"}
-        </AppButton>
+        </Button>
       </AdminSessionPanel>
     );
   }

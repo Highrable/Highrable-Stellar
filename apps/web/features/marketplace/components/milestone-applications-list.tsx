@@ -5,7 +5,7 @@ import { showErrorToast, showSuccessToast, showWarningToast } from "@/features/c
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -101,14 +101,14 @@ export function MilestoneApplicationsList({
               </div>
               <div className="flex flex-wrap justify-end gap-2">
                 {application.showcasedWorkEscrowId ? (
-                  <AppButton asChild variant="ghost" className="h-8 px-3 text-sm">
+                  <Button asChild variant="ghost" className="h-8 px-3 text-sm">
                     <Link href={`/proof/${encodeURIComponent(application.showcasedWorkEscrowId)}`}>
                       View showcased work
                     </Link>
-                  </AppButton>
+                  </Button>
                 ) : null}
                 {canAssign ? (
-                  <AppButton
+                  <Button
                     type="button"
                     disabled={selectingWallet === application.freelancerWallet || isAssigned}
                     onClick={() => void handleAssign(application.freelancerWallet)}
@@ -119,7 +119,7 @@ export function MilestoneApplicationsList({
                       : selectingWallet === application.freelancerWallet
                         ? "Assigning..."
                         : "Assign"}
-                  </AppButton>
+                  </Button>
                 ) : null}
               </div>
             </div>

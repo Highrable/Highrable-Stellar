@@ -22,7 +22,7 @@ import {
 } from "@/features/work-submissions/lib/proof-hash";
 import { api } from "@repo/convex-client";
 import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/popover";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import { cn } from "@repo/ui/lib/utils";
@@ -592,7 +592,7 @@ function WorkProofSubmissionDialogContent({
               />
             </div>
             <div className="flex flex-wrap items-center gap-6">
-              <AppButton
+              <Button
                 type="button"
                 disabled={
                   pending || isRevisionPolicyLoading || hasUploadingAttachment || !hasProofBody
@@ -612,7 +612,7 @@ function WorkProofSubmissionDialogContent({
                       ? "Submitting Review..."
                       : "Submitting..."
                   : submitButtonLabel}
-              </AppButton>
+              </Button>
               <div className="flex items-center gap-2 text-xs text-[#7f7f7f]">
                 <span aria-hidden="true" className="hr-text-muted">
                   ·
@@ -637,14 +637,14 @@ function WorkProofSubmissionDialogContent({
                   finalize the version for network recording.
                 </p>
               </div>
-              <AppButton
+              <Button
                 type="button"
                 disabled={acceptingPreview}
                 onClick={() => void handleAcceptPreview()}
                 className="hr-v2-button-primary h-11 min-w-40 rounded-none"
               >
                 {acceptingPreview ? "Accepting..." : "Accept as Final"}
-              </AppButton>
+              </Button>
             </div>
           </div>
         )}
@@ -665,14 +665,14 @@ function WorkProofSubmissionDialogContent({
                   hold to the next milestone.
                 </p>
               </div>
-              <AppButton
+              <Button
                 type="button"
                 disabled={pending}
                 onClick={() => void handleRetry(acceptedSubmission)}
                 className="hr-v2-button-primary h-11 min-w-40 rounded-none"
               >
                 {pending ? "Recording..." : "Finalize on Network"}
-              </AppButton>
+              </Button>
             </div>
           </div>
         )}
@@ -709,7 +709,7 @@ function WorkProofSubmissionDialogContent({
                 ownerRole="client"
               />
             </div>
-            <AppButton
+            <Button
               type="button"
               disabled={requestingRevision || !requestedChanges.trim()}
               onClick={() => void handleRequestRevision()}
@@ -721,7 +721,7 @@ function WorkProofSubmissionDialogContent({
                 <GitPullRequest className="h-4 w-4" />
               )}
               {requestingRevision ? "Sending..." : "Request Revision"}
-            </AppButton>
+            </Button>
           </div>
         )}
       </div>
@@ -756,7 +756,7 @@ function WorkProofSubmissionDialogContent({
                 </div>
                 {latestSubmission.status === "anchor_failed" &&
                   (canSubmit || canAnchorAcceptedPreview) && (
-                    <AppButton
+                    <Button
                       type="button"
                       variant="outline"
                       size="sm"
@@ -766,7 +766,7 @@ function WorkProofSubmissionDialogContent({
                     >
                       <RotateCcw className="h-3 w-3" />
                       Retry network recording
-                    </AppButton>
+                    </Button>
                   )}
               </div>
 
@@ -979,7 +979,7 @@ export function WorkProofSubmissionPanel({
 
         <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
           <ResponsiveDialogTrigger asChild>
-            <AppButton
+            <Button
               type="button"
               variant="outline"
               disabled={!escrow?.escrowId || !walletIdentity.isConnected}
@@ -987,7 +987,7 @@ export function WorkProofSubmissionPanel({
               aria-label={buttonLabel}
             >
               {buttonLabel}
-            </AppButton>
+            </Button>
           </ResponsiveDialogTrigger>
 
           <ResponsiveDialogContent className="max-w-3xl">

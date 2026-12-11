@@ -5,7 +5,7 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { ProductPageHero } from "@/features/common/components/layout/product-page-hero";
 import { ModeGate } from "@/features/mode";
 import { useRequireOnboarding } from "@/features/onboarding";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,9 +49,9 @@ export function PostJobPage() {
           title="Post a job"
           description="Describe the work and set a budget. The payment is held on Stellar until you approve the finished work."
           actions={
-            <AppButton asChild variant="ghost" className="h-9 px-3 text-sm">
+            <Button asChild variant="ghost" className="h-9 px-3 text-sm">
               <Link href="/dashboard">My jobs</Link>
-            </AppButton>
+            </Button>
           }
         />
 

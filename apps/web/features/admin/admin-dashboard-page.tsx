@@ -18,7 +18,7 @@ import {
   isDisputeOnChainStatus,
   isDisputeStatus,
 } from "@/features/disputes/lib";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -158,14 +158,14 @@ export function AdminDashboardContent() {
           description="Platform totals, lifecycle counts, and the newest dispute cases."
         />
         <div className="shrink-0">
-          <AppButton
+          <Button
             variant="outline"
             size="sm"
             onClick={() => void loadMetrics()}
             disabled={isLoading}
           >
             {isLoading ? "Refreshing..." : "Refresh"}
-          </AppButton>
+          </Button>
         </div>
       </div>
 

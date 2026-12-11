@@ -6,7 +6,7 @@ import { getEscrowAssetByContractId } from "@/core/stellar/payment-assets";
 import { stablecoinConfig } from "@/core/stellar/stablecoin-config";
 import { sanitizeMultilineInput } from "@/features/common";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
 import {
@@ -179,17 +179,17 @@ export function ReleasePaymentDialog({
             ) : null}
 
             <div className="flex justify-end gap-2">
-              <AppButton
+              <Button
                 type="button"
                 variant="secondary"
                 disabled={isSubmitting}
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
-              </AppButton>
-              <AppButton type="submit" disabled={isSubmitting}>
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? "Releasing Payment..." : "Confirm & Release"}
-              </AppButton>
+              </Button>
             </div>
           </form>
         </ResponsiveDialogBody>

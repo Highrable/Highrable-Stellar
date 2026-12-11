@@ -3,7 +3,7 @@
 import { ClientReliabilityBadge } from "@/features/client-profile/components/client-reliability-badge";
 import { ProfileAvatar, WalletAddressTile } from "@/features/common";
 import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { ExternalLink, MapPin, Pencil } from "lucide-react";
 import Link from "next/link";
 
@@ -43,7 +43,7 @@ export function ClientTrustProfileHeader({
     <section className="overflow-hidden rounded-xl border bg-card">
       <div className="hr-mode-band relative h-28 sm:h-32">
         {canEdit ? (
-          <AppButton
+          <Button
             type="button"
             variant="outline"
             onClick={onEdit}
@@ -51,7 +51,7 @@ export function ClientTrustProfileHeader({
           >
             <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
             Edit Client Profile
-          </AppButton>
+          </Button>
         ) : null}
       </div>
 

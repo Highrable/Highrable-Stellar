@@ -3,7 +3,7 @@
 import { AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useMutation } from "convex/react";
 import React, { useId } from "react";
@@ -101,14 +101,14 @@ export function DisputeEvidenceComposer({
           {error}
         </p>
       ) : null}
-      <AppButton
+      <Button
         type="submit"
         disabled={
           isSubmitting || attachments.some((attachment) => attachment.status === "uploading")
         }
       >
         {isSubmitting ? "Adding evidence..." : "Add Evidence"}
-      </AppButton>
+      </Button>
     </form>
   );
 }

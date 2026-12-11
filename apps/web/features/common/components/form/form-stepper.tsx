@@ -1,6 +1,6 @@
 "use client";
 
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Progress } from "@repo/ui/components/ui/progress";
 import { cn } from "@repo/ui/lib/utils";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
@@ -267,7 +267,7 @@ export function FormStepNav({
         className,
       )}
     >
-      <AppButton
+      <Button
         type="button"
         variant="outline"
         onClick={onBack}
@@ -276,11 +276,11 @@ export function FormStepNav({
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
-      </AppButton>
+      </Button>
       {isLast ? (
         finalAction
       ) : (
-        <AppButton
+        <Button
           type="button"
           onClick={onNext}
           disabled={nextDisabled}
@@ -288,7 +288,7 @@ export function FormStepNav({
         >
           {nextLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </AppButton>
+        </Button>
       )}
     </div>
   );

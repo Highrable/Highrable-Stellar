@@ -17,7 +17,7 @@ import {
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { useAppMode } from "@/features/mode";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import {
   Select,
@@ -203,13 +203,13 @@ export function MarketplacePage() {
         }
         actions={
           mode === "client" ? (
-            <AppButton
+            <Button
               type="button"
               className="hr-v2-button-primary h-10 rounded-xl px-5 font-semibold"
               onClick={() => setIsCreateJobOpen((open) => !open)}
             >
               {isCreateJobOpen ? "Close job form" : "Post a job"}
-            </AppButton>
+            </Button>
           ) : undefined
         }
       />

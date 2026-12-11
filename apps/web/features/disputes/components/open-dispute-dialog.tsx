@@ -12,18 +12,11 @@ import { AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { showWarningToast } from "@/features/common";
 import { api } from "@repo/convex-client";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { TextArea, TextInput } from "@repo/ui/components/highrable/forms/text-input";
+import { Modal } from "@repo/ui/components/highrable/modals/modal";
 import { Button } from "@repo/ui/components/ui/button";
-import { Textarea } from "@repo/ui/components/ui/textarea";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@repo/ui/responsive-dialog";
 import { useMutation, useQuery } from "convex/react";
-import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -80,7 +73,7 @@ export function DisputeReasonSelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as TDisputeReasonCategory)}
-      className="h-10 rounded-2xl border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
+      className="h-11 w-full rounded-hr-md border border-line-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
     >
       {DISPUTE_REASON_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>
@@ -523,123 +516,127 @@ export function OpenDisputeDialog({
     }
   };
 
+  const isLocked = isSubmitting || Boolean(createdDisputeId);
+
   return (
-    <ResponsiveDialog open={isOpen} onOpenChange={isSubmitting ? undefined : onOpenChange}>
-      <ResponsiveDialogContent className="max-w-3xl">
-        <ResponsiveDialogHeader className="hr-card-head rounded-lg px-5 py-4">
-          <ResponsiveDialogTitle className="text-xl text-[#0a0a0a]">
-            Open Platform-Reviewed Dispute
-          </ResponsiveDialogTitle>
-          <ResponsiveDialogDescription className="text-[#5f5f5f]">
-            Save dispute evidence in Highrable and mark the escrow disputed on Stellar.
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
+    <Modal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!isSubmitting) onOpenChange(open);
+      }}
+      dismissible={!isSubmitting}
+      size="lg"
+      title="Open a Dispute"
+      description="A Highrable reviewer looks at the evidence from both sides and decides."
+    >
+      <form
+        noValidate
+        className="grid gap-5"
+        aria-describedby={error ? errorId : undefined}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSubmit();
+        }}
+      >
+        <Notice tone="warning" title="What Happens Next" role="note">
+          Releasing and cancelling the payment are paused while the dispute is open. The payment
+          hold is marked as disputed on Stellar, and a person reviews the case. Nothing is decided
+          or split automatically.
+        </Notice>
 
-        <ResponsiveDialogBody>
-          <form
-            noValidate
-            aria-describedby={error ? errorId : undefined}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void handleSubmit();
-            }}
-          >
-            <div className="border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-900">
-              <div className="flex gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>
-                  Manual dispute review pauses release and cancellation. This MVP does not automate
-                  escrow judgment or fund splitting.
-                </p>
-              </div>
-            </div>
+        {canOpenDispute?.allowed === false ? (
+          <Notice tone="danger" role="note">
+            {canOpenDispute.reason}
+          </Notice>
+        ) : null}
 
-            {canOpenDispute?.allowed === false ? (
-              <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-                {canOpenDispute.reason}
-              </p>
-            ) : null}
+        {activeWalletAddress && canOpenDispute === undefined ? (
+          <p role="status" className="m-0 text-body-sm text-ink-2">
+            Checking dispute eligibility...
+          </p>
+        ) : null}
 
-            {activeWalletAddress && canOpenDispute === undefined ? (
-              <p role="status" className="text-sm text-[#5f5f5f]">
-                Checking dispute eligibility...
-              </p>
-            ) : null}
+        {canOpenDispute?.allowed && !relatedDataReady ? (
+          <p role="status" className="m-0 text-body-sm text-ink-2">
+            Loading related work records...
+          </p>
+        ) : null}
 
-            {canOpenDispute?.allowed && !relatedDataReady ? (
-              <p role="status" className="text-sm text-[#5f5f5f]">
-                Loading related work records...
-              </p>
-            ) : null}
+        <div className="grid gap-4">
+          <div className="grid gap-1.5">
+            <label className="text-label text-ink" htmlFor={titleId}>
+              Title
+            </label>
+            <TextInput
+              id={titleId}
+              value={title}
+              maxLength={160}
+              required
+              disabled={isLocked}
+              onChange={(event) => setTitle(event.target.value)}
+              aria-label="Title"
+              placeholder="A short summary, e.g. Final files never arrived"
+            />
+          </div>
 
-            <div className="grid gap-4">
-              <label className="grid gap-2" htmlFor={titleId}>
-                <span className="text-xs text-[#5f5f5f]">Title</span>
-                <input
-                  id={titleId}
-                  type="text"
-                  value={title}
-                  maxLength={160}
-                  required
-                  disabled={isSubmitting || Boolean(createdDisputeId)}
-                  onChange={(event) => setTitle(event.target.value)}
-                  aria-label="Title"
-                  className="h-10 rounded-2xl border border-[#d8d8d8] bg-white px-3 text-sm text-[#0a0a0a] disabled:opacity-60"
-                  placeholder="Briefly summarize the dispute"
-                />
-              </label>
+          <div className="grid gap-1.5">
+            <label className="text-label text-ink" htmlFor={reasonSelectId}>
+              Reason
+            </label>
+            <DisputeReasonSelect
+              id={reasonSelectId}
+              value={reasonCategory}
+              disabled={isLocked}
+              onChange={setReasonCategory}
+            />
+          </div>
 
-              <label className="grid gap-2" htmlFor={reasonSelectId}>
-                <span className="text-xs text-[#5f5f5f]">Reason</span>
-                <DisputeReasonSelect
-                  id={reasonSelectId}
-                  value={reasonCategory}
-                  disabled={isSubmitting || Boolean(createdDisputeId)}
-                  onChange={setReasonCategory}
-                />
-              </label>
+          <div className="grid gap-1.5">
+            <label className="text-label text-ink" htmlFor={descriptionId}>
+              Description
+            </label>
+            <TextArea
+              id={descriptionId}
+              value={description}
+              maxLength={10_000}
+              required
+              disabled={isLocked}
+              rows={5}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="What happened, what you've already tried, and which evidence matters."
+            />
+          </div>
 
-              <label className="grid gap-2" htmlFor={descriptionId}>
-                <span className="text-xs text-[#5f5f5f]">Description</span>
-                <Textarea
-                  id={descriptionId}
-                  value={description}
-                  maxLength={10_000}
-                  required
-                  disabled={isSubmitting || Boolean(createdDisputeId)}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Describe what happened, what has already been tried, and what evidence matters."
-                  className="min-h-32 rounded-lg border-[#d8d8d8] bg-white"
-                />
-              </label>
-
+          {latestSubmission || relatedRevisions.length > 0 ? (
+            <fieldset className="m-0 grid gap-2 rounded-hr-md border border-line p-4">
+              <legend className="px-1 text-label text-ink">Attach Work Records</legend>
               {latestSubmission ? (
-                <label className="flex items-start gap-2 text-sm text-[#3f3f3f]">
+                <label className="flex items-start gap-2 text-body-sm text-ink">
                   <input
                     type="checkbox"
                     checked={includeLatestSubmission}
-                    disabled={isSubmitting || Boolean(createdDisputeId)}
+                    disabled={isLocked}
                     onChange={(event) => setIncludeLatestSubmission(event.target.checked)}
                     aria-label={`Include latest work submission from ${formatDisputeDate(latestSubmission.createdAt)}`}
+                    className="mt-1 size-4 accent-accent-text"
                   />
                   Include latest work submission ({formatDisputeDate(latestSubmission.createdAt)})
                 </label>
               ) : null}
-
               {relatedRevisions.length > 0 ? (
-                <fieldset className="space-y-2">
-                  <legend className="text-xs text-[#5f5f5f]">
+                <>
+                  <p className="m-0 text-caption text-ink-2">
                     Related revision requests (up to 20)
-                  </legend>
+                  </p>
                   {relatedRevisions.map((revision) => (
                     <label
                       key={revision._id}
-                      className="flex items-start gap-2 text-sm text-[#3f3f3f]"
+                      className="flex items-start gap-2 text-body-sm text-ink"
                     >
                       <input
                         type="checkbox"
                         checked={selectedRevisionIds.includes(revision._id)}
-                        disabled={isSubmitting || Boolean(createdDisputeId)}
+                        disabled={isLocked}
                         onChange={(event) =>
                           setSelectedRevisionIds((current) =>
                             event.target.checked
@@ -648,94 +645,93 @@ export function OpenDisputeDialog({
                           )
                         }
                         aria-label={`Revision ${revision.revisionNumber}: ${revision.reason}`}
+                        className="mt-1 size-4 accent-accent-text"
                       />
                       Revision {revision.revisionNumber}: {revision.reason}
                     </label>
                   ))}
-                </fieldset>
+                </>
               ) : null}
+            </fieldset>
+          ) : null}
 
-              <AttachmentUploader
-                value={attachments}
-                onChange={setAttachments}
-                disabled={isSubmitting || Boolean(createdDisputeId)}
-                ownerRole={ownerRole}
-                context="dispute"
-              />
-            </div>
+          <AttachmentUploader
+            value={attachments}
+            onChange={setAttachments}
+            disabled={isLocked}
+            ownerRole={ownerRole}
+            context="dispute"
+          />
+        </div>
 
-            {error ? (
-              <p
-                id={errorId}
-                role="alert"
-                className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700"
-              >
-                {error}
-              </p>
-            ) : null}
+        {error ? (
+          <p
+            id={errorId}
+            role="alert"
+            className="m-0 rounded-hr-md border border-danger-line bg-danger-soft px-4 py-3 text-body-sm text-danger-text"
+          >
+            {error}
+          </p>
+        ) : null}
 
-            {isSubmitting ? (
-              <p role="status" className="text-sm text-[#5f5f5f]">
-                {submissionPhase === "creating"
-                  ? "Saving dispute..."
-                  : (markExecutionPhase ?? "Marking escrow disputed...")}
-              </p>
-            ) : null}
+        {isSubmitting ? (
+          <p role="status" className="m-0 text-body-sm text-ink-2">
+            {submissionPhase === "creating"
+              ? "Saving dispute..."
+              : (markExecutionPhase ?? "Marking escrow disputed...")}
+          </p>
+        ) : null}
 
-            {createdDisputeId ? (
-              <div className="border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-900">
-                Your dispute was saved.{" "}
-                <Link
-                  href={`/disputes/${createdDisputeId}`}
-                  className="underline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  View the dispute and its on-chain status
-                </Link>
-                .
-                {markTransactionHash ? (
-                  <p className="mt-2">
-                    <a
-                      href={getTxExplorerUrl(markTransactionHash)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline"
-                    >
-                      View transaction on Stellar Expert
-                    </a>
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={isSubmitting}
+        {createdDisputeId ? (
+          <div className="grid gap-2 rounded-hr-md border border-warning-line bg-warning-soft px-4 py-3 text-body-sm text-warning-text">
+            <p className="m-0">
+              Your dispute was saved.{" "}
+              <Link
+                href={`/disputes/${createdDisputeId}`}
+                className="underline underline-offset-4"
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
-              </Button>
-              {!createdDisputeId ? (
-                <Button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                View the dispute and its on-chain status
+              </Link>
+              .
+            </p>
+            {markTransactionHash ? (
+              <p className="m-0">
+                <a
+                  href={getTxExplorerUrl(markTransactionHash)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4"
                 >
-                  {submissionPhase === "creating"
-                    ? "Saving Dispute..."
-                    : submissionPhase === "marking"
-                      ? "Marking Escrow..."
-                      : submissionFailed
-                        ? "Retry Opening Dispute"
-                        : "Open Dispute"}
-                </Button>
-              ) : null}
-            </div>
-          </form>
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+                  View transaction on Stellar Expert
+                </a>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isSubmitting}
+            onClick={() => onOpenChange(false)}
+          >
+            {createdDisputeId ? "Close" : "Cancel"}
+          </Button>
+          {!createdDisputeId ? (
+            <Button type="submit" variant="destructive" disabled={!canSubmit}>
+              {submissionPhase === "creating"
+                ? "Saving Dispute..."
+                : submissionPhase === "marking"
+                  ? "Marking Escrow..."
+                  : submissionFailed
+                    ? "Retry Opening Dispute"
+                    : "Open Dispute"}
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -12,6 +12,8 @@ import { AttachmentList } from "@/features/attachments/components";
 import { showWarningToast, WalletAddressTile } from "@/features/common";
 import { AgreementReferenceCard } from "@/features/work-agreements/components";
 import { api } from "@repo/convex-client";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
@@ -461,64 +463,49 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
   };
 
   if (!walletIdentity.walletAddress) {
-    return <p className="hr-text-secondary text-sm">Connect your wallet to view this dispute.</p>;
+    return <p className="m-0 text-body-sm text-ink-2">Connect your wallet to view this dispute.</p>;
   }
 
-  if (permission === undefined) {
-    return (
-      <p className="hr-text-secondary text-sm" role="status">
-        Loading dispute...
-      </p>
-    );
-  }
+  const loading = (
+    <SkeletonGroup label="Loading dispute..." className="grid gap-4">
+      <Skeleton variant="title" width="50%" />
+      <Skeleton width="30%" />
+      <Skeleton variant="media" height={200} />
+    </SkeletonGroup>
+  );
+  const blocked = (message: string) => (
+    <p
+      className="m-0 rounded-hr-md border border-danger-line bg-danger-soft px-4 py-3 text-body-sm text-danger-text"
+      role="alert"
+    >
+      {message}
+    </p>
+  );
 
+  if (permission === undefined) return loading;
   if (!permission.allowed) {
-    return (
-      <p
-        className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pl-3 text-sm text-red-800"
-        role="alert"
-      >
-        {permission.reason === "Dispute not found."
-          ? "Dispute not found."
-          : "You do not have access to this dispute."}
-      </p>
+    return blocked(
+      permission.reason === "Dispute not found."
+        ? "Dispute not found."
+        : "You do not have access to this dispute.",
     );
   }
-
-  if (dispute === undefined) {
-    return (
-      <p className="hr-text-secondary text-sm" role="status">
-        Loading dispute...
-      </p>
-    );
-  }
-
-  if (dispute === null) {
-    return (
-      <p
-        className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pl-3 text-sm text-red-800"
-        role="alert"
-      >
-        Dispute not found.
-      </p>
-    );
-  }
+  if (dispute === undefined) return loading;
+  if (dispute === null) return blocked("Dispute not found.");
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3 border-b pb-5">
+    <div className="grid gap-6">
+      <header className="grid gap-3 border-b border-line pb-5">
         <Link
           href="/disputes"
-          className="hr-text-muted inline-flex text-sm hover:text-foreground hover:underline"
+          className="inline-flex w-fit items-center gap-1 text-body-sm text-ink-2 hover:text-ink hover:underline"
         >
-          ← All disputes
+          <span aria-hidden="true">←</span> All Disputes
         </Link>
-        <div className="space-y-2">
-          <p className="hr-text-muted font-mono text-xs">{dispute.disputeNumber}</p>
-          <h1 className="hr-text-primary font-sans text-2xl leading-tight font-semibold tracking-tight">
-            {dispute.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="grid gap-2">
+          <p className="m-0 font-mono text-caption text-ink-3">{dispute.disputeNumber}</p>
+          <h1 className="m-0 text-page-title text-ink">{dispute.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
             <DisputeStatusBadge status={dispute.status} />
             <DisputeOnChainStatusBadge
               status={dispute.onChainStatus}
@@ -530,12 +517,12 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-8">
-          <section aria-labelledby="dispute-statement-title" className="space-y-2">
-            <h2 id="dispute-statement-title" className="hr-text-primary text-base font-semibold">
-              What happened
+        <div className="grid min-w-0 content-start gap-8">
+          <section aria-labelledby="dispute-statement-title" className="grid gap-2">
+            <h2 id="dispute-statement-title" className="m-0 text-section-title text-ink">
+              What Happened
             </h2>
-            <p className="hr-text-primary max-w-3xl text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="m-0 max-w-3xl text-body whitespace-pre-wrap text-ink">
               {dispute.description}
             </p>
           </section>
@@ -556,15 +543,15 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
             viewerWallet={walletIdentity.walletAddress}
           />
 
-          <section aria-labelledby="dispute-evidence-title" className="space-y-2">
-            <h2 id="dispute-evidence-title" className="hr-text-primary text-base font-semibold">
+          <section aria-labelledby="dispute-evidence-title" className="grid gap-2">
+            <h2 id="dispute-evidence-title" className="m-0 text-section-title text-ink">
               Evidence
             </h2>
             <AttachmentList attachments={dispute.attachments ?? []} readOnly />
           </section>
 
-          <section aria-labelledby="dispute-timeline-title" className="space-y-3">
-            <h2 id="dispute-timeline-title" className="hr-text-primary text-base font-semibold">
+          <section aria-labelledby="dispute-timeline-title" className="grid gap-3">
+            <h2 id="dispute-timeline-title" className="m-0 text-section-title text-ink">
               Timeline
             </h2>
             <ParticipantDisputeTimeline
@@ -574,35 +561,33 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
           </section>
         </div>
 
-        <aside className="space-y-6 lg:border-l lg:pl-6">
-          <section aria-labelledby="dispute-facts-title" className="space-y-3">
-            <h2 id="dispute-facts-title" className="hr-text-primary text-sm font-semibold">
-              Case details
+        <aside className="order-first grid content-start gap-6 lg:order-none lg:border-l lg:border-line lg:pl-6">
+          <section aria-labelledby="dispute-facts-title" className="grid gap-3">
+            <h2 id="dispute-facts-title" className="m-0 text-card-title text-ink">
+              Case Details
             </h2>
-            <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="hr-text-secondary">Reason</dt>
-                <dd className="hr-text-primary text-right">
-                  {getDisputeReasonLabel(dispute.reasonCategory as TDisputeReasonCategory)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="hr-text-secondary">Opened</dt>
-                <dd className="hr-text-primary text-right">
-                  {formatDisputeDate(dispute.openedAt)}
-                </dd>
-              </div>
-            </dl>
+            <DetailList
+              items={[
+                {
+                  label: "Reason",
+                  value: getDisputeReasonLabel(dispute.reasonCategory as TDisputeReasonCategory),
+                },
+                { label: "Opened", value: formatDisputeDate(dispute.openedAt) },
+              ]}
+            />
             <WalletAddressTile address={dispute.clientWallet} label="Client" />
             <WalletAddressTile address={dispute.freelancerWallet} label="Freelancer" />
           </section>
 
-          <section aria-labelledby="dispute-agreement-title" className="space-y-3 border-t pt-5">
+          <section
+            aria-labelledby="dispute-agreement-title"
+            className="grid gap-3 border-t border-line pt-5"
+          >
             <div>
-              <h2 id="dispute-agreement-title" className="hr-text-primary text-sm font-semibold">
+              <h2 id="dispute-agreement-title" className="m-0 text-card-title text-ink">
                 Agreement
               </h2>
-              <p className="hr-text-secondary mt-0.5 text-xs">
+              <p className="mt-0.5 mb-0 text-caption text-ink-2">
                 The job terms both sides agreed to.
               </p>
             </div>

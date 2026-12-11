@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Participant dispute screens (open window, list, detail, composers, marking status, timeline) moved to shared library components and tokens. No change to dispute or Stellar logic; two admin integration tests got extra icon and `Modal` stand-ins.
+
 - Cancel work moved to the shared `Modal` with plain status names, a compact request status on the job page and confirm steps for the freelancer's answer. No backend change.
 
 - Work agreement panel and review page moved to the shared `Modal`, `Steps` and `DetailList`, with plain status names (`agreement-status.ts`) and confirm steps before actions that can't be undone. No backend change.

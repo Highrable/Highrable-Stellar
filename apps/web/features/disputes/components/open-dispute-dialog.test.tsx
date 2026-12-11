@@ -87,19 +87,17 @@ vi.mock("@repo/ui/components/ui/button", () => ({
 vi.mock("@repo/ui/components/ui/textarea", () => ({
   Textarea: (props: Record<string, unknown>) => createElement("textarea", props),
 }));
-vi.mock("@repo/ui/responsive-dialog", () => {
-  const container = ({ children }: { children: ReactNode }) => createElement("div", null, children);
-  return {
-    ResponsiveDialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
-      open ? createElement("div", null, children) : null,
-    ResponsiveDialogBody: container,
-    ResponsiveDialogContent: container,
-    ResponsiveDialogDescription: container,
-    ResponsiveDialogHeader: container,
-    ResponsiveDialogTitle: container,
-  };
-});
-vi.mock("lucide-react", () => ({ AlertTriangle: () => null, CloudUpload: () => null }));
+vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
+  Modal: ({ open, children }: { open: boolean; children: ReactNode }) =>
+    open ? createElement("div", null, children) : null,
+}));
+vi.mock("lucide-react", () => ({
+  AlertTriangle: () => null,
+  CheckCircle2: () => null,
+  CloudUpload: () => null,
+  Info: () => null,
+  OctagonAlert: () => null,
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: ReactNode }) =>
     createElement("a", { href, ...props }, children),

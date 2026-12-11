@@ -1,6 +1,6 @@
 "use client";
 
-import { StatusText } from "@/features/common/components/status-text";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import React from "react";
 
 import type { TDisputeOnChainStatus, TDisputeStatus } from "../types";
@@ -15,7 +15,7 @@ export function DisputeStatusBadge({ status }: { readonly status: TDisputeStatus
   const tone =
     status === "cancelled" ? "neutral" : isTerminalDisputeStatus(status) ? "success" : "warning";
 
-  return <StatusText tone={tone}>{getDisputeStatusLabel(status)}</StatusText>;
+  return <StatusBadge tone={tone}>{getDisputeStatusLabel(status)}</StatusBadge>;
 }
 
 export function DisputeOnChainStatusBadge({
@@ -37,7 +37,7 @@ export function DisputeOnChainStatusBadge({
         : "neutral";
 
   return (
-    <StatusText tone={tone}>
+    <StatusBadge tone={tone}>
       Chain:{" "}
       {effectiveOutcome === "pending"
         ? "Outcome Pending"
@@ -46,6 +46,6 @@ export function DisputeOnChainStatusBadge({
           : (status === "mark_failed" || status === "not_marked") && transactionHash
             ? "Reconciliation Required"
             : getDisputeOnChainStatusLabel(status)}
-    </StatusText>
+    </StatusBadge>
   );
 }

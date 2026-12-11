@@ -114,40 +114,67 @@ export function DisputeMarkingStatus({
   );
   const toneClass =
     presentation.tone === "success"
-      ? "border-emerald-500 bg-emerald-50/60 text-emerald-900"
+      ? "border-success-line bg-success-soft text-success-text"
       : presentation.tone === "warning"
-        ? "border-amber-400 bg-amber-50/60 text-amber-900"
-        : "border-border hr-text-secondary";
+        ? "border-warning-line bg-warning-soft text-warning-text"
+        : "border-line bg-surface-sunken text-ink-2";
   const hash = presentation.transactionHash?.trim();
   const pendingOutcomeReconciled = status === "marked" && localOutcome?.kind === "pending";
 
   return (
-    <div className={`space-y-2 border-l-2 py-2.5 pr-3 pl-3 text-sm ${toneClass}`}>
-      <p>{presentation.message}</p>
+    <section
+      aria-label="Stellar status"
+      className={`grid gap-2 rounded-hr-md border px-4 py-3 text-body-sm ${toneClass}`}
+    >
+      <p className="m-0">{presentation.message}</p>
       {status === "marked" && localOutcome?.kind === "confirmed_sync_pending" ? (
-        <p>Highrable is still recording the result. Do not submit another transaction.</p>
+        <p className="m-0">
+          Highrable is still recording the result. Do not submit another transaction.
+        </p>
       ) : null}
-      {retryPhase ? <p role="status">{retryPhase}</p> : null}
-      {retryError && !pendingOutcomeReconciled ? <p role="alert">{retryError}</p> : null}
+      {retryPhase ? (
+        <p role="status" className="m-0">
+          {retryPhase}
+        </p>
+      ) : null}
+      {retryError && !pendingOutcomeReconciled ? (
+        <p role="alert" className="m-0 font-medium text-danger-text">
+          {retryError}
+        </p>
+      ) : null}
       {hash ? (
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="outline" size="sm" className="w-fit">
           <a href={getTxExplorerUrl(hash)} target="_blank" rel="noopener noreferrer">
             View transaction on Stellar Expert
           </a>
         </Button>
       ) : null}
       {presentation.canRetry ? (
-        <Button type="button" size="sm" disabled={Boolean(retryPhase)} onClick={onRetry}>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          className="w-fit"
+          disabled={Boolean(retryPhase)}
+          onClick={onRetry}
+        >
           {retryPhase ? "Marking escrow..." : "Retry escrow marking"}
         </Button>
       ) : null}
       {localOutcome?.kind === "confirmed_sync_pending" &&
       localOutcome.recordingFailed &&
       onRetryRecording ? (
-        <Button type="button" size="sm" disabled={Boolean(retryPhase)} onClick={onRetryRecording}>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          className="w-fit"
+          disabled={Boolean(retryPhase)}
+          onClick={onRetryRecording}
+        >
           {retryPhase ? "Recording..." : "Retry recording confirmation"}
         </Button>
       ) : null}
-    </div>
+    </section>
   );
 }

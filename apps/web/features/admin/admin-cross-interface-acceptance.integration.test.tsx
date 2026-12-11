@@ -302,11 +302,37 @@ vi.mock("@repo/ui/responsive-dialog", () => ({
   ResponsiveDialogTitle: ({ children }: { readonly children?: ReactNode }) =>
     createElement("h2", undefined, children),
 }));
+vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
+  Modal: ({
+    open,
+    title,
+    description,
+    children,
+  }: {
+    readonly open: boolean;
+    readonly title?: ReactNode;
+    readonly description?: ReactNode;
+    readonly children?: ReactNode;
+  }) =>
+    open
+      ? createElement(
+          "div",
+          { role: "dialog" },
+          createElement("h2", undefined, title),
+          createElement("p", undefined, description),
+          children,
+        )
+      : null,
+}));
 vi.mock("lucide-react", () => {
   const Icon = (props: Record<string, unknown>) => createElement("span", props);
   return {
     Activity: Icon,
+    AlertCircle: Icon,
     CloudUpload: Icon,
+    Info: Icon,
+    OctagonAlert: Icon,
+    XIcon: Icon,
     Users: Icon,
     CheckCircle2: Icon,
     Clock: Icon,

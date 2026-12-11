@@ -40,30 +40,30 @@ const ACTOR_LABELS = {
 
 export function DisputeTimelineItem({ event }: { readonly event: TTimelineEvent }) {
   return (
-    <li className="relative border-l pb-5 pl-5 last:pb-0">
+    <li className="relative border-l border-line pb-5 pl-5 last:pb-0">
       <span
-        className="absolute top-1.5 -left-[4.5px] h-2 w-2 rounded-full border-2 border-background bg-zinc-400"
+        className="border-bg absolute top-1.5 -left-[4.5px] h-2 w-2 rounded-full border-2 bg-ink-3"
         aria-hidden="true"
       />
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <p className="hr-text-primary text-sm font-medium">{EVENT_LABELS[event.type]}</p>
-          <p className="hr-text-muted text-xs">{formatDisputeDate(event.createdAt)}</p>
+          <p className="m-0 text-body-sm font-semibold text-ink">{EVENT_LABELS[event.type]}</p>
+          <p className="m-0 text-caption text-ink-3">{formatDisputeDate(event.createdAt)}</p>
         </div>
-        <p className="hr-text-muted mt-0.5 text-xs break-all">
+        <p className="mt-0.5 mb-0 text-caption break-all text-ink-2">
           {ACTOR_LABELS[event.actorRole]}
           {event.actorRole !== "system" ? ` · ${event.actorWallet}` : null}
         </p>
-        <p className="hr-text-primary mt-1.5 text-sm whitespace-pre-wrap">{event.message}</p>
+        <p className="mt-1.5 mb-0 text-body-sm whitespace-pre-wrap text-ink">{event.message}</p>
         {event.newStatus ? (
-          <p className="hr-text-secondary mt-1.5 text-sm">
+          <p className="mt-1.5 mb-0 text-body-sm text-ink-2">
             {event.oldStatus
               ? `Status: ${getDisputeStatusLabel(event.oldStatus)} → ${getDisputeStatusLabel(event.newStatus)}`
               : `Status: ${getDisputeStatusLabel(event.newStatus)}`}
           </p>
         ) : null}
         {event.transactionHash ? (
-          <p className="hr-text-secondary mt-1.5 font-mono text-xs break-all">
+          <p className="mt-1.5 mb-0 font-mono text-caption break-all text-ink-2">
             tx:{" "}
             <a
               href={getTxExplorerUrl(event.transactionHash)}
@@ -94,14 +94,14 @@ export function DisputeTimeline({
 }) {
   if (isLoading || events === undefined) {
     return (
-      <p className="hr-text-secondary text-sm" role="status">
+      <p className="m-0 text-body-sm text-ink-2" role="status">
         Loading timeline...
       </p>
     );
   }
 
   if (events.length === 0) {
-    return <p className="hr-text-secondary text-sm">No dispute timeline events yet.</p>;
+    return <p className="m-0 text-body-sm text-ink-2">No dispute timeline events yet.</p>;
   }
 
   return (
@@ -140,11 +140,11 @@ class TimelineErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <div
-          className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pl-3 text-sm text-red-800"
+          className="rounded-hr-md border border-danger-line bg-danger-soft px-4 py-3 text-body-sm text-danger-text"
           role="alert"
         >
-          <p>Unable to load the dispute timeline.</p>
-          <button type="button" className="mt-2 underline" onClick={this.retry}>
+          <p className="m-0">Unable to load the dispute timeline.</p>
+          <button type="button" className="mt-2 underline underline-offset-4" onClick={this.retry}>
             Retry timeline
           </button>
         </div>

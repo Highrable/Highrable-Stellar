@@ -3,8 +3,8 @@
 import { AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { api } from "@repo/convex-client";
+import { TextArea } from "@repo/ui/components/highrable/forms/text-input";
 import { Button } from "@repo/ui/components/ui/button";
-import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useMutation } from "convex/react";
 import React, { useId } from "react";
 
@@ -64,18 +64,18 @@ export function DisputeResponseComposer({
 
   return (
     <form
-      className="space-y-3 rounded-2xl border p-4"
+      className="grid min-w-0 content-start gap-3 rounded-hr-lg border border-line bg-surface p-4"
       aria-describedby={error ? errorId : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         void handleSubmit();
       }}
     >
-      <h2 className="hr-text-primary text-sm font-semibold">Add Response</h2>
-      <label htmlFor="dispute-response-message" className="block text-sm text-[#3f3f3f]">
+      <h2 className="m-0 text-card-title text-ink">Add Response</h2>
+      <label htmlFor="dispute-response-message" className="text-label text-ink">
         Response
       </label>
-      <Textarea
+      <TextArea
         id="dispute-response-message"
         value={message}
         maxLength={4_000}
@@ -91,7 +91,7 @@ export function DisputeResponseComposer({
         onChange={(event) => {
           session.onMessageChange(event.target.value);
         }}
-        className="min-h-28 rounded-lg border-[#d8d8d8]"
+        rows={4}
         placeholder="Add a concise response for the dispute timeline."
       />
       <AttachmentUploader
@@ -102,16 +102,17 @@ export function DisputeResponseComposer({
         context="dispute"
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-red-700">
+        <p id={errorId} role="alert" className="m-0 text-body-sm text-danger-text">
           {error}
         </p>
       ) : null}
       <Button
         type="submit"
+        variant="primary"
+        className="w-fit"
         disabled={
           isSubmitting || attachments.some((attachment) => attachment.status === "uploading")
         }
-        className="disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? "Adding..." : "Add Response"}
       </Button>

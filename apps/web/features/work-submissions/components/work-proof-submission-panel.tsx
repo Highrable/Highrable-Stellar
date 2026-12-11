@@ -13,6 +13,7 @@ import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { AttachmentList, AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { showErrorToast, showSuccessToast, showWarningToast } from "@/features/common";
+import { toFriendlyError } from "@/features/common/lib/friendly-error";
 import { DeadlineBadge } from "@/features/deadlines";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import {
@@ -20,23 +21,25 @@ import {
   hashProofManifest,
   normalizeSubmissionNotes,
 } from "@/features/work-submissions/lib/proof-hash";
-import { api } from "@repo/convex-client";
-import { Badge } from "@repo/ui/components/ui/badge";
-import { Button } from "@repo/ui/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/popover";
-import { Textarea } from "@repo/ui/components/ui/textarea";
-import { cn } from "@repo/ui/lib/utils";
 import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
-} from "@repo/ui/responsive-dialog";
+  DIRECT_STEPS,
+  PREVIEW_STEPS,
+  getCurrentWorkStep,
+  getSubmissionStatus,
+} from "@/features/work-submissions/lib/submission-status";
+import { api } from "@repo/convex-client";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
+import { Steps } from "@repo/ui/components/highrable/core/steps";
+import { TextArea, TextInput } from "@repo/ui/components/highrable/forms/text-input";
+import { Modal } from "@repo/ui/components/highrable/modals/modal";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation, useQuery } from "convex/react";
-import { ArrowUpRight, Check, Clock3, GitPullRequest, Info, RotateCcw, Send } from "lucide-react";
+import { ArrowUpRight, Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import React from "react";
 
@@ -57,10 +60,6 @@ function getReadyAttachmentIds(attachments: TDraftAttachment[]) {
   return attachments
     .filter((attachment) => attachment.status === "ready")
     .map((attachment) => attachment.id as TConvexId<"attachments">);
-}
-
-function getStatusLabel(status: string): string {
-  return status.replace(/_/g, " ");
 }
 
 function formatRevisionPolicy(input?: {
@@ -297,8 +296,8 @@ function WorkProofSubmissionDialogContent({
       }
       throw new Error(
         isPendingStellarTransactionError(error)
-          ? "Proof anchoring is still pending. Use transaction recovery before retrying."
-          : "Proof metadata was saved, but on the network anchoring failed. You can retry.",
+          ? "Stellar hasn't confirmed the recording yet. Check its status before trying again."
+          : "Your work was saved, but recording it on Stellar didn't finish. Try recording again.",
       );
     }
   };
@@ -306,27 +305,27 @@ function WorkProofSubmissionDialogContent({
   const handleSubmit = async () => {
     setError(null);
     if (!escrow?.escrowId || !escrow.freelancerWallet) {
-      setWarning("This payment hold is not ready for proof submission.");
+      setWarning("This job isn't ready for work to be sent yet.");
       return;
     }
     if (!walletIdentity.walletAddress || !walletIdentity.walletType) {
-      setWarning("Missing wallet identity.");
+      setWarning("Connect your wallet to send work.");
       return;
     }
     if (!canSubmit) {
       setWarning(
         isRevisionPolicyLoading
-          ? "Revision policy is still loading."
-          : "Only the assigned freelancer can submit proof for this payment hold.",
+          ? "Still loading the revision rules. Try again in a moment."
+          : "Only the hired freelancer can send work for this job.",
       );
       return;
     }
     if (!hasProofBody) {
-      setWarning("Add notes or at least one attachment before submitting proof.");
+      setWarning("Add a note or at least one file before sending.");
       return;
     }
     if (hasUploadingAttachment || attachmentDocs === undefined) {
-      setWarning("Wait for proof attachments to finish uploading.");
+      setWarning("Wait for your files to finish uploading.");
       return;
     }
 
@@ -380,18 +379,16 @@ function WorkProofSubmissionDialogContent({
       if (activeRevision || isPreviewEnabled) {
         setNotes("");
         setDraftAttachments([]);
-        showSuccessToast(
-          activeRevision ? "Revision preview submitted." : "Work preview submitted.",
-        );
+        showSuccessToast(activeRevision ? "Revised preview sent." : "Preview sent.");
         return;
       }
 
       await anchorSubmission(submission);
       setNotes("");
       setDraftAttachments([]);
-      showSuccessToast("Proof submitted and anchored on Stellar.");
+      showSuccessToast("Work delivered and recorded on Stellar.");
     } catch (error) {
-      const nextError = getReadableAttachmentError(error, "Proof submission failed.");
+      const nextError = getReadableAttachmentError(error, "Your work wasn't sent. Try again.");
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -402,7 +399,7 @@ function WorkProofSubmissionDialogContent({
   const handleAcceptPreview = async () => {
     setError(null);
     if (!latestReviewSubmission || !walletIdentity.walletAddress) {
-      setWarning("No submitted preview is available to accept.");
+      setWarning("There's no preview to accept yet.");
       return;
     }
 
@@ -412,9 +409,12 @@ function WorkProofSubmissionDialogContent({
         submissionId: latestReviewSubmission._id,
         clientWallet: walletIdentity.walletAddress,
       });
-      showSuccessToast("Preview accepted for final submission.");
+      showSuccessToast("Accepted as final. The freelancer records it next.");
     } catch (error) {
-      const nextError = getReadableAttachmentError(error, "Preview acceptance failed.");
+      const nextError = getReadableAttachmentError(
+        error,
+        "Couldn't accept the preview. Try again.",
+      );
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -425,15 +425,15 @@ function WorkProofSubmissionDialogContent({
   const handleRequestRevision = async () => {
     setError(null);
     if (!latestReviewSubmission || !walletIdentity.walletAddress || !walletIdentity.walletType) {
-      setWarning("Client cannot request revision before proof is submitted.");
+      setWarning("You can ask for changes once the freelancer sends a preview.");
       return;
     }
     if (!requestedChanges.trim()) {
-      setWarning("Add requested changes before sending the revision request.");
+      setWarning("Say what should change before sending.");
       return;
     }
     if (revisionAttachments.some((attachment) => attachment.status === "uploading")) {
-      setWarning("Wait for revision attachments to finish uploading.");
+      setWarning("Wait for your files to finish uploading.");
       return;
     }
 
@@ -445,16 +445,19 @@ function WorkProofSubmissionDialogContent({
         workSubmissionId: latestReviewSubmission._id,
         clientWallet: walletIdentity.walletAddress,
         requestedByWalletType: walletIdentity.walletType,
-        reason: revisionReason || "Revision requested",
+        reason: revisionReason || "Changes requested",
         requestedChanges,
         attachmentIds: revisionAttachmentIds,
       });
       setRevisionReason("");
       setRequestedChanges("");
       setRevisionAttachments([]);
-      showSuccessToast("Revision request sent.");
+      showSuccessToast("Change request sent.");
     } catch (error) {
-      const nextError = getReadableAttachmentError(error, "Revision request failed.");
+      const nextError = getReadableAttachmentError(
+        error,
+        "Your change request wasn't sent. Try again.",
+      );
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -467,9 +470,9 @@ function WorkProofSubmissionDialogContent({
     setError(null);
     try {
       await anchorSubmission(submission);
-      showSuccessToast("Proof anchoring retry submitted.");
+      showSuccessToast("Work recorded on Stellar.");
     } catch (error) {
-      const nextError = getReadableAttachmentError(error, "Proof anchoring retry failed.");
+      const nextError = getReadableAttachmentError(error, "Recording didn't finish. Try again.");
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -478,393 +481,345 @@ function WorkProofSubmissionDialogContent({
   };
 
   const submitButtonLabel = canSubmitRevision
-    ? "Submit Revision Preview"
+    ? "Send Revised Preview"
     : isPreviewEnabled
-      ? "Submit Preview"
-      : "Submit Proof";
+      ? "Send Preview"
+      : "Send Final Work";
+  const isFreelancer =
+    walletIdentity.isConnected &&
+    isSameWallet(walletIdentity.walletAddress, escrow?.freelancerWallet ?? null);
+  const remaining = revisionPolicy?.remainingRevisions;
+  const revisionsLeftText =
+    revisionPolicy?.revisionPolicy === "none"
+      ? "No changes can be requested on this job."
+      : revisionPolicy?.revisionPolicy === "unlimited" || remaining === null
+        ? "The client can ask for changes as often as needed."
+        : `The client can ask for changes ${remaining ?? 0} more time${remaining === 1 ? "" : "s"}.`;
+  const steps = isPreviewEnabled ? PREVIEW_STEPS : DIRECT_STEPS;
+  const currentStep = getCurrentWorkStep({
+    previewEnabled: isPreviewEnabled,
+    latestStatus: latestSubmittedSubmission?.status ?? null,
+    escrowStatus: escrow?.status,
+  });
+  const visibleStep = steps.some((step) => step.id === currentStep) ? currentStep : steps[0].id;
+  const friendlyError = error ? toFriendlyError(new Error(error), "Something didn't work.") : null;
 
   return (
-    <div className="space-y-8">
-      <dl className="hr-text-secondary flex flex-wrap gap-x-6 gap-y-1 border-b pb-4 text-sm">
-        <div className="flex gap-1.5">
-          <dt>Work</dt>
-          <dd className="hr-text-primary font-medium">{milestone ? milestone.title : job.title}</dd>
-        </div>
-        <div className="flex gap-1.5">
-          <dt>Revisions</dt>
-          <dd className="hr-text-primary">{formatRevisionPolicy(revisionPolicy ?? undefined)}</dd>
-        </div>
-        <div className="flex gap-1.5">
-          <dt>Submissions</dt>
-          <dd className="hr-text-primary hr-num">{submissions?.length ?? 0}</dd>
-        </div>
-        {walletIdentity.walletType ? (
-          <div className="flex gap-1.5">
-            <dt>Wallet</dt>
-            <dd className="hr-text-primary">{walletIdentity.walletType.replace(/_/g, " ")}</dd>
-          </div>
-        ) : null}
-      </dl>
+    <div className="grid gap-6">
+      {!isRevisionPolicyLoading ? <Steps steps={steps} current={visibleStep} /> : null}
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3 border-b border-[#e8e8e8] pb-2">
-          <div className="flex items-center gap-2">
-            <h3 className="hr-text-primary text-sm font-semibold">Submit work</h3>
-            {walletIdentity.isConnected &&
-              isSameWallet(
-                walletIdentity.walletAddress,
-                escrow?.clientWallet ?? job.clientWallet,
-              ) &&
-              !canRequestRevision && (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="p-1 text-[#7f7f7f] transition-colors hover:text-[#0a0a0a]"
-                      aria-label="Revision information"
-                    >
-                      <Info className="h-4 w-4" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-80 rounded-none border-none bg-white p-4 text-sm"
-                    align="start"
-                  >
-                    <p className="leading-relaxed text-[#5f5f5f]">
-                      {activeRevision
-                        ? "There is already an active revision request."
-                        : revisionPolicy?.revisionPolicy === "none"
-                          ? "This work does not allow revisions."
-                          : revisionPolicy?.remainingRevisions === 0
-                            ? "The revision limit has already been reached."
-                            : escrow?.status === "funded" || escrow?.status === "submitted"
-                              ? "Revision request is currently unavailable."
-                              : "Revisions can be requested after work is submitted for review."}
-                    </p>
-                  </PopoverContent>
-                </Popover>
-              )}
-          </div>
-          <span className="text-xs text-[#7f7f7f]">
-            {canSubmit ? "Freelancer Mode" : "Client Mode"}
-          </span>
-        </div>
+      <DetailList
+        items={[
+          { label: "Work", value: milestone ? milestone.title : job.title },
+          { label: "Revisions", value: formatRevisionPolicy(revisionPolicy ?? undefined) },
+          { label: "Versions Sent", value: String(submissions?.length ?? 0) },
+        ]}
+      />
 
-        {!agreementAccepted ? (
-          <div className="border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
-            {agreementStatus?.status === "pending_acceptance"
-              ? "The freelancer must accept the agreement before work can be submitted."
-              : agreementStatus?.status === "rejected"
-                ? "This agreement was rejected. Create a new agreement before continuing."
-                : "A work agreement must be accepted before work can be submitted."}
-          </div>
-        ) : null}
+      {!agreementAccepted ? (
+        <Notice tone="warning" title="Agreement Needed First">
+          {agreementStatus?.status === "pending_acceptance"
+            ? "The freelancer needs to accept the agreement before work can be sent."
+            : agreementStatus?.status === "rejected"
+              ? "The agreement was turned down. The client needs to send a new one before work can continue."
+              : "Both sides need to accept the agreement before work can be sent."}
+        </Notice>
+      ) : null}
 
-        {canSubmit && (!isImmutable || canSubmitRevision) ? (
-          <div className="space-y-6 pt-2">
-            <div className="flex items-center gap-3">
-              <DeadlineBadge
-                deadlineAt={milestone?.deadlineAt ?? job.deadlineAt}
-                submittedAt={milestone?.submittedAt ?? job.submittedAt}
-                completedAt={milestone?.completedAt ?? job.completedAt}
-                approvedAt={milestone?.approvedAt ?? job.approvedAt}
-                escrowStatus={escrow?.status}
-                workStatus={milestone?.status ?? job.status}
-              />
-            </div>
-            <Textarea
+      {friendlyError ? (
+        <Notice
+          tone={friendlyError.moneyMoved === "unknown" ? "warning" : "danger"}
+          title={friendlyError.title}
+        >
+          {friendlyError.description}
+          {friendlyError.fix ? ` ${friendlyError.fix}` : ""}
+        </Notice>
+      ) : null}
+
+      {canSubmit && (!isImmutable || canSubmitRevision) ? (
+        <section className="grid gap-4" aria-label="Send your work">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="m-0 text-card-title text-ink">
+              {canSubmitRevision ? "Send the Revised Version" : "Send Your Work"}
+            </h3>
+            <DeadlineBadge
+              deadlineAt={milestone?.deadlineAt ?? job.deadlineAt}
+              submittedAt={milestone?.submittedAt ?? job.submittedAt}
+              completedAt={milestone?.completedAt ?? job.completedAt}
+              approvedAt={milestone?.approvedAt ?? job.approvedAt}
+              escrowStatus={escrow?.status}
+              workStatus={milestone?.status ?? job.status}
+            />
+          </div>
+          <p className="m-0 text-body-sm text-ink-2">
+            {isPreviewEnabled
+              ? `The client sees a preview first and can accept it or ask for changes. ${revisionsLeftText}`
+              : "This sends your final work and records it on Stellar, so you'll approve once in your wallet. The client then releases the payment."}
+          </p>
+          {activeRevision ? (
+            <Notice tone="info" title="What the Client Asked For">
+              <span className="whitespace-pre-line">{activeRevision.requestedChanges}</span>
+            </Notice>
+          ) : null}
+          <Field
+            label={canSubmitRevision ? "What Changed" : "Notes for the Client"}
+            hint="Links, how to use it, anything they should check."
+          >
+            <TextArea
               value={notes}
               disabled={pending}
+              rows={5}
               onChange={(event) => setNotes(event.target.value)}
               placeholder={
                 canSubmitRevision
-                  ? "Summarize the revised work and what changed from the previous submission."
-                  : "Summarize completed work, delivery notes, links, or acceptance details."
+                  ? "What you changed since the last version."
+                  : "What you did, links to the work, and how to check it."
               }
-              className="min-h-32 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-ring/30"
             />
-            <div className="border border-[#e8e8e8] bg-[#fafafa] p-4">
-              <AttachmentUploader
-                value={draftAttachments}
-                onChange={setDraftAttachments}
-                disabled={pending}
-                ownerRole="freelancer"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-6">
-              <Button
-                type="button"
-                disabled={
-                  pending || isRevisionPolicyLoading || hasUploadingAttachment || !hasProofBody
-                }
-                onClick={() => void handleSubmit()}
-                className={cn("hr-v2-button-primary h-12 min-w-44 gap-2 rounded-none")}
-              >
-                {pending ? (
-                  <RotateCcw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-                {pending
-                  ? canSubmitRevision
-                    ? "Submitting Revision..."
-                    : isPreviewEnabled
-                      ? "Submitting Review..."
-                      : "Submitting..."
-                  : submitButtonLabel}
-              </Button>
-              <div className="flex items-center gap-2 text-xs text-[#7f7f7f]">
-                <span aria-hidden="true" className="hr-text-muted">
-                  ·
-                </span>
-                {attachmentIds.length} attachment{attachmentIds.length === 1 ? "" : "s"} ready
-              </div>
-            </div>
+          </Field>
+          <div className="rounded-hr-md border border-line bg-surface-sunken p-4">
+            <AttachmentUploader
+              value={draftAttachments}
+              onChange={setDraftAttachments}
+              disabled={pending}
+              ownerRole="freelancer"
+            />
           </div>
-        ) : null}
-
-        {canAcceptPreview && (
-          <div className="group border border-[#e8e8e8] bg-white p-6 transition-colors hover:bg-accent/40">
-            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                  <Check className="h-4 w-4" />
-                  Work Ready for Review
-                </div>
-                <h4 className="text-xl font-semibold text-[#0a0a0a]">Deliverables Accepted</h4>
-                <p className="max-w-xl text-sm leading-relaxed text-[#5f5f5f]">
-                  The freelancer has submitted the work. Review the files below and accept to
-                  finalize the version for network recording.
-                </p>
-              </div>
-              <Button
-                type="button"
-                disabled={acceptingPreview}
-                onClick={() => void handleAcceptPreview()}
-                className="hr-v2-button-primary h-11 min-w-40 rounded-none"
-              >
-                {acceptingPreview ? "Accepting..." : "Accept as Final"}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {canAnchorAcceptedPreview && acceptedSubmission && (
-          <div className="group border border-[#e8e8e8] bg-white p-6 transition-colors hover:bg-[#f7fff9]/40">
-            <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                  <Check className="h-4 w-4" />
-                  Work Finalized
-                </div>
-                <h4 className="text-xl font-semibold text-[#0a0a0a]">
-                  Ready for Network Recording
-                </h4>
-                <p className="max-w-xl text-sm leading-relaxed text-[#5f5f5f]">
-                  Work has been accepted. Finalize the details on the blockchain to move the payment
-                  hold to the next milestone.
-                </p>
-              </div>
-              <Button
-                type="button"
-                disabled={pending}
-                onClick={() => void handleRetry(acceptedSubmission)}
-                className="hr-v2-button-primary h-11 min-w-40 rounded-none"
-              >
-                {pending ? "Recording..." : "Finalize on Network"}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {canRequestRevision && (
-          <div className="space-y-6 border border-[#e8e8e8] p-6">
-            <div className="space-y-1">
-              <h4 className="text-lg font-semibold text-[#0a0a0a]">Request Revision</h4>
-              <p className="text-sm text-[#5f5f5f]">
-                Specify the required changes to help the freelancer improve the deliverables.
-              </p>
-            </div>
-            <div className="grid gap-4">
-              <Textarea
-                value={revisionReason}
-                disabled={requestingRevision}
-                onChange={(event) => setRevisionReason(event.target.value)}
-                placeholder="Short reason (e.g., Code Style, Missing Currencies)"
-                className="min-h-16 rounded-none border-[#e8e8e8] focus-visible:ring-ring/30"
-              />
-              <Textarea
-                value={requestedChanges}
-                disabled={requestingRevision}
-                onChange={(event) => setRequestedChanges(event.target.value)}
-                placeholder="Detailed change requests..."
-                className="min-h-28 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-ring/30"
-              />
-            </div>
-            <div className="border border-[#e8e8e8] bg-[#fafafa] p-4">
-              <AttachmentUploader
-                value={revisionAttachments}
-                onChange={setRevisionAttachments}
-                disabled={requestingRevision}
-                ownerRole="client"
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              disabled={requestingRevision || !requestedChanges.trim()}
-              onClick={() => void handleRequestRevision()}
-              className="hr-v2-button-primary h-11 min-w-44 gap-2 rounded-none"
+              disabled={
+                pending || isRevisionPolicyLoading || hasUploadingAttachment || !hasProofBody
+              }
+              onClick={() => void handleSubmit()}
             >
-              {requestingRevision ? (
-                <RotateCcw className="h-4 w-4 animate-spin" />
-              ) : (
-                <GitPullRequest className="h-4 w-4" />
-              )}
-              {requestingRevision ? "Sending..." : "Request Revision"}
+              {pending ? (
+                <Loader2
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : null}
+              {pending
+                ? isPreviewEnabled || canSubmitRevision
+                  ? "Sending…"
+                  : "Waiting for Your Wallet…"
+                : submitButtonLabel}
             </Button>
+            <span className="text-caption text-ink-3">
+              {hasUploadingAttachment
+                ? "Uploading files…"
+                : `${attachmentIds.length} file${attachmentIds.length === 1 ? "" : "s"} ready`}
+            </span>
           </div>
-        )}
-      </div>
-
-      {error ? (
-        <div className="border-l-4 border-red-500 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error}
-        </div>
+        </section>
       ) : null}
 
-      <section className="space-y-4 border-t pt-6">
-        <h3 className="hr-text-primary text-sm font-semibold">Submissions</h3>
+      {canAcceptPreview ? (
+        <section className="grid gap-3 rounded-hr-lg border border-line bg-surface p-5">
+          <h3 className="m-0 text-card-title text-ink">The Freelancer Sent Their Work</h3>
+          <p className="m-0 text-body-sm text-ink-2">
+            Check the notes and files below. Accept it as final, or ask for changes.{" "}
+            {revisionsLeftText}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={acceptingPreview}
+              onClick={() => void handleAcceptPreview()}
+            >
+              {acceptingPreview ? "Accepting…" : "Accept as Final"}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {canAnchorAcceptedPreview && acceptedSubmission ? (
+        <section className="grid gap-3 rounded-hr-lg border border-success-line bg-success-soft p-5">
+          <h3 className="m-0 text-card-title text-ink">The Client Accepted Your Work</h3>
+          <p className="m-0 text-body-sm text-ink-2">
+            Record the final version on Stellar so the client can release your payment. You&apos;ll
+            approve once in your wallet.
+          </p>
+          <div>
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => void handleRetry(acceptedSubmission)}
+            >
+              {pending ? "Waiting for Your Wallet…" : "Record Final Work"}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {canRequestRevision ? (
+        <section
+          className="grid gap-4 rounded-hr-lg border border-line p-5"
+          aria-label="Ask for changes"
+        >
+          <div className="grid gap-1">
+            <h3 className="m-0 text-card-title text-ink">Ask for Changes</h3>
+            <p className="m-0 text-body-sm text-ink-2">
+              Say clearly what should change so the freelancer can fix it. {revisionsLeftText}
+            </p>
+          </div>
+          <Field label="Short Reason" optional>
+            <TextInput
+              value={revisionReason}
+              disabled={requestingRevision}
+              onChange={(event) => setRevisionReason(event.target.value)}
+              placeholder="For example: colours don't match the brand"
+            />
+          </Field>
+          <Field label="What Should Change">
+            <TextArea
+              value={requestedChanges}
+              disabled={requestingRevision}
+              rows={4}
+              onChange={(event) => setRequestedChanges(event.target.value)}
+              placeholder="List each change you need."
+            />
+          </Field>
+          <div className="rounded-hr-md border border-line bg-surface-sunken p-4">
+            <AttachmentUploader
+              value={revisionAttachments}
+              onChange={setRevisionAttachments}
+              disabled={requestingRevision}
+              ownerRole="client"
+            />
+          </div>
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={requestingRevision || !requestedChanges.trim()}
+              onClick={() => void handleRequestRevision()}
+            >
+              {requestingRevision ? "Sending…" : "Send Change Request"}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="grid gap-4 border-t border-line pt-6" aria-label="Work sent">
+        <h3 className="m-0 text-card-title text-ink">Work Sent</h3>
 
         {canViewProof && submissions === undefined ? (
-          <div className="grid gap-4">
-            {[0, 1].map((item) => (
-              <div key={item} className="h-32 animate-pulse border border-[#e8e8e8] bg-muted/40" />
-            ))}
-          </div>
+          <SkeletonGroup label="Loading work">
+            <Skeleton variant="media" height={120} />
+          </SkeletonGroup>
         ) : latestSubmission ? (
-          <div className="space-y-8">
-            <article className="rounded-2xl border bg-white p-4 sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#e8e8e8] pb-4">
-                <div className="flex items-center gap-3">
-                  <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-xs font-medium">
-                    {getStatusLabel(latestSubmission.status)}
-                  </Badge>
-                  <span className="hr-text-muted inline-flex items-center gap-1.5 text-xs font-medium">
-                    <Clock3 className="h-3.5 w-3.5" />
-                    Submitted {formatDate(latestSubmission.submittedAt)}
+          <div className="grid gap-6">
+            <article className="grid gap-4 rounded-hr-lg border border-line bg-surface p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <StatusBadge tone={getSubmissionStatus(latestSubmission.status).tone}>
+                    {getSubmissionStatus(latestSubmission.status).label}
+                  </StatusBadge>
+                  <span className="text-caption text-ink-3">
+                    Sent {formatDate(latestSubmission.submittedAt)}
                   </span>
                 </div>
                 {latestSubmission.status === "anchor_failed" &&
-                  (canSubmit || canAnchorAcceptedPreview) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={pending}
-                      onClick={() => void handleRetry(latestSubmission)}
-                      className="gap-2 rounded-none border-[#e8e8e8] hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Retry network recording
-                    </Button>
-                  )}
+                (canSubmit || canAnchorAcceptedPreview) ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => void handleRetry(latestSubmission)}
+                  >
+                    Try Recording Again
+                  </Button>
+                ) : null}
               </div>
 
-              <div className="space-y-4">
-                {latestSubmission.notes && (
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#5f5f5f]">
-                    {latestSubmission.notes}
-                  </p>
-                )}
+              {latestSubmission.notes ? (
+                <p className="m-0 text-body-sm whitespace-pre-wrap text-ink">
+                  {latestSubmission.notes}
+                </p>
+              ) : null}
 
-                <div className="border border-[#e8e8e8] bg-[#fafafa] p-4">
-                  <AttachmentList attachments={latestSubmission.attachments ?? []} readOnly />
-                </div>
+              <div className="rounded-hr-md border border-line bg-surface-sunken p-4">
+                <AttachmentList attachments={latestSubmission.attachments ?? []} readOnly />
+              </div>
 
-                <div className="flex flex-wrap gap-x-8 gap-y-3 pt-2 text-xs font-medium text-[#7f7f7f]">
-                  <span className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="hr-text-muted">
-                      ·
-                    </span>
-                    Status: {latestSubmission.deadlineStatus?.replace(/_/g, " ") ?? "Unknown"}
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="hr-text-muted">
-                      ·
-                    </span>
-                    Verify:{" "}
-                    {latestSubmission.stellarExpertUrl ? (
+              <DetailList
+                items={[
+                  {
+                    label: "Deadline",
+                    value: latestSubmission.deadlineStatus
+                      ? latestSubmission.deadlineStatus.replace(/_/g, " ")
+                      : "Not set",
+                  },
+                  {
+                    label: "On Stellar",
+                    value: latestSubmission.stellarExpertUrl ? (
                       <a
                         href={latestSubmission.stellarExpertUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="hr-mode-text hover:underline"
+                        className="hr-mode-text inline-flex items-center gap-0.5 hover:underline"
                       >
-                        Stellar Explorer
-                        <ArrowUpRight className="ml-0.5 inline h-3 w-3" />
+                        View Record
+                        <ArrowUpRight className="size-3" aria-hidden="true" />
                       </a>
+                    ) : isPreviewEnabled && latestSubmission.status !== "anchor_failed" ? (
+                      "Recorded after the client accepts it"
                     ) : (
-                      "Pending network confirm"
-                    )}
-                  </span>
-                </div>
-              </div>
+                      "Not recorded yet"
+                    ),
+                  },
+                ]}
+              />
 
               {latestSubmission.anchorErrorMessage ? (
-                <div className="mt-4 border-l-4 border-red-500 bg-red-50 p-4 text-xs text-red-800">
-                  Network error: {latestSubmission.anchorErrorMessage}
-                </div>
+                <Notice tone="danger" title="Recording Didn't Finish">
+                  {latestSubmission.anchorErrorMessage}
+                </Notice>
               ) : null}
             </article>
 
-            {revisionTimeline && revisionTimeline.length > 0 && (
-              <div className="space-y-4">
-                <p className="hr-text-muted text-xs">History & Revisions</p>
-                <div className="border-y border-[#e8e8e8]">
+            {revisionTimeline && revisionTimeline.length > 0 ? (
+              <div className="grid gap-3">
+                <h4 className="m-0 text-label text-ink">History</h4>
+                <ol className="m-0 grid list-none divide-y divide-line border-y border-line p-0">
                   {revisionTimeline.map((event) => (
-                    <div
+                    <li
                       key={`${event.kind}-${event.at}-${event.submission?._id ?? event.revision?._id ?? "event"}`}
-                      className="border-b border-[#e8e8e8] px-1 py-5 last:border-b-0"
+                      className="grid gap-2 py-4"
                     >
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-2">
-                            <Badge
-                              variant="secondary"
-                              className="rounded-none border-[#e8e8e8] text-[10px] font-semibold tracking-widest uppercase"
-                            >
-                              {event.kind === "submission"
-                                ? event.submission?.revisionRequestId
-                                  ? "revised version"
-                                  : "original version"
-                                : "change request"}
-                            </Badge>
-                            <span className="hr-text-muted font-mono text-[11px] font-medium">
-                              {formatDate(event.at)}
-                            </span>
-                          </div>
-                        </div>
-                        {event.kind !== "submission" && (
-                          <div className="space-y-2">
-                            <h5 className="text-sm font-semibold text-[#0a0a0a]">
-                              Revision #{event.revision?.revisionNumber}
-                            </h5>
-                            <p className="text-sm leading-relaxed text-[#5f5f5f]">
-                              {event.revision?.requestedChanges}
-                            </p>
-                          </div>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge tone={event.kind === "submission" ? "info" : "warning"}>
+                          {event.kind === "submission"
+                            ? event.submission?.revisionRequestId
+                              ? "Revised Version"
+                              : "First Version"
+                            : `Change Request ${event.revision?.revisionNumber ?? ""}`.trim()}
+                        </StatusBadge>
+                        <span className="text-caption text-ink-3">{formatDate(event.at)}</span>
                       </div>
-                    </div>
+                      {event.kind !== "submission" && event.revision?.requestedChanges ? (
+                        <p className="m-0 text-body-sm whitespace-pre-line text-ink-2">
+                          {event.revision.requestedChanges}
+                        </p>
+                      ) : null}
+                    </li>
                   ))}
-                </div>
+                </ol>
               </div>
-            )}
+            ) : null}
           </div>
         ) : (
-          <div className="border border-dashed border-[#e8e8e8] bg-white p-12 text-center">
-            <p className="text-sm text-[#7f7f7f]">No deliverables have been submitted yet.</p>
-          </div>
+          <EmptyState
+            icon={Send}
+            title="No Work Sent Yet"
+            description={
+              isFreelancer
+                ? "When you're ready, send your notes and files above."
+                : "You'll see the freelancer's work here when they send it."
+            }
+          />
         )}
       </section>
     </div>
@@ -878,18 +833,18 @@ function getWorkSubmissionButtonLabel(input: {
   readonly isClient: boolean;
 }): string {
   if (input.escrowStatus === "released" || input.jobStatus === "completed") {
-    return "Final Work";
+    return "View Final Work";
   }
 
   if (input.escrowStatus === "submitted") {
-    return input.isClient ? "Review Work" : "View Submission";
+    return input.isClient ? "Review Work" : "View Your Work";
   }
 
   if (input.escrowStatus === "funded" && input.isSelectedFreelancer) {
-    return "Submit Work";
+    return "Send Work";
   }
 
-  return "Work Submission";
+  return input.isClient ? "View Work" : "Open Work";
 }
 
 function getWorkSubmissionSummary(input: {
@@ -897,24 +852,30 @@ function getWorkSubmissionSummary(input: {
   readonly escrowStatus?: string;
   readonly jobStatus?: string;
   readonly canSubmit: boolean;
+  readonly isClient: boolean;
 }): string {
   if (input.latestSubmission === undefined) {
-    return "Loading submission status...";
+    return "Checking for sent work…";
   }
 
   if (input.latestSubmission) {
     if (input.escrowStatus === "released" || input.jobStatus === "completed") {
-      return "Payment released. Final deliverables are available here.";
+      return "Payment released. The final work is here.";
     }
-
-    return `Latest status: ${getStatusLabel(input.latestSubmission.status)}.`;
+    if (input.latestSubmission.status === "submitted_for_review" && input.isClient) {
+      return "The freelancer sent their work. Review it and accept it or ask for changes.";
+    }
+    if (input.latestSubmission.status === "accepted_for_final" && !input.isClient) {
+      return "The client accepted your work. Record it on Stellar to get paid.";
+    }
+    return getSubmissionStatus(input.latestSubmission.status).label + ".";
   }
 
   if (input.canSubmit) {
-    return "No work submitted yet. Submit notes, links, or files here.";
+    return "Send your notes, links or files when the work is ready.";
   }
 
-  return "No work submitted yet.";
+  return input.isClient ? "The freelancer hasn't sent any work yet." : "No work sent yet.";
 }
 
 export function WorkProofSubmissionPanel({
@@ -957,53 +918,55 @@ export function WorkProofSubmissionPanel({
     escrowStatus: escrow?.status,
     jobStatus: job.status,
     canSubmit,
+    isClient,
   });
   const isReleased = escrow?.status === "released" || job.status === "completed";
+  // The action someone is waiting on gets the main button; otherwise it's secondary.
+  const needsAction =
+    canSubmit ||
+    (isClient && latestSubmission?.status === "submitted_for_review") ||
+    (isSelectedFreelancer &&
+      (latestSubmission?.status === "accepted_for_final" ||
+        latestSubmission?.status === "anchor_failed"));
+  const status = latestSubmission ? getSubmissionStatus(latestSubmission.status) : null;
 
   return (
-    <section className="rounded-2xl border p-4" aria-label="Work submission">
+    <section
+      className="rounded-hr-lg border border-line bg-surface p-4"
+      aria-label={isReleased ? "Final work" : "Work"}
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-0.5">
+        <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="hr-text-primary font-sans text-sm font-medium">
-              {isReleased ? "Final Work" : "Work Submission"}
-            </h2>
-            {latestSubmission ? (
-              <span className="hr-text-secondary text-xs">
-                · {getStatusLabel(latestSubmission.status)}
-              </span>
-            ) : null}
+            <h2 className="m-0 text-card-title text-ink">{isReleased ? "Final Work" : "Work"}</h2>
+            {status ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
           </div>
-          <p className="hr-text-secondary font-sans text-sm">{summary}</p>
+          <p className="m-0 text-body-sm text-ink-2">{summary}</p>
         </div>
 
-        <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
-          <ResponsiveDialogTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!escrow?.escrowId || !walletIdentity.isConnected}
-              className="h-9 shrink-0 self-start rounded-md px-4 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:self-center"
-              aria-label={buttonLabel}
-            >
-              {buttonLabel}
-            </Button>
-          </ResponsiveDialogTrigger>
+        <Button
+          type="button"
+          variant={needsAction ? "primary" : "outline"}
+          disabled={!escrow?.escrowId || !walletIdentity.isConnected}
+          className="shrink-0 self-start sm:self-center"
+          onClick={() => setIsOpen(true)}
+        >
+          {buttonLabel}
+        </Button>
 
-          <ResponsiveDialogContent className="max-w-3xl">
-            <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle>
-                {isReleased ? "Final Work" : "Work Submission"}
-              </ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>
-                Submit, review, and manage project deliverables.
-              </ResponsiveDialogDescription>
-            </ResponsiveDialogHeader>
-            <ResponsiveDialogBody>
-              <WorkProofSubmissionDialogContent job={job} escrow={escrow} milestone={milestone} />
-            </ResponsiveDialogBody>
-          </ResponsiveDialogContent>
-        </ResponsiveDialog>
+        <Modal
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          size="lg"
+          title={isReleased ? "Final Work" : milestone ? `Work for ${milestone.title}` : "Work"}
+          description={
+            isReleased
+              ? "The work that was delivered and paid for."
+              : "Send work, review it, and see everything that was sent."
+          }
+        >
+          <WorkProofSubmissionDialogContent job={job} escrow={escrow} milestone={milestone} />
+        </Modal>
       </div>
     </section>
   );

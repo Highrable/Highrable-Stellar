@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Submit Work panel moved to the shared `Modal` with steps, plain status names (`submission-status.ts`) and clearer send, review and record sections. No behaviour change.
+
 - UI consistency pass, Step 5 (apply, all entry points): the Find Work list and single milestones now use the same two-step `ProposalFlow` window as the job page. Same mutations and proposal rules; the milestone form became a button that opens the window (see [[frontend/Feature Slices]]).
 - UI consistency pass, Step 5 (apply): Apply to a Job is now two steps, Write Your Proposal then Review & Send, with a preview of what the client sees and a Proposal Sent screen. Text is kept when the window is closed (see [[frontend/Feature Slices]]).
 - UI consistency pass, Step 5 (hire): applicants show by name with a proposal preview, and Hire now asks "Hire {name}?" with a summary before the existing selection call runs. Empty applicant lists offer Copy Job Link (see [[frontend/Feature Slices]]).

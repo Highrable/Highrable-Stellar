@@ -362,7 +362,7 @@ export function CancelWorkButton({
               {buttonLabel}
             </Button>
             {showEligibilityDisclosure && eligibility ? (
-              <SafetyInfoDisclosure label="Why you can or can't cancel">
+              <SafetyInfoDisclosure label="Why You Can or Can't Cancel">
                 <CancellationEligibilityNotice eligibility={eligibility} />
               </SafetyInfoDisclosure>
             ) : null}
@@ -415,7 +415,7 @@ export function CancelWorkButton({
                   onValueChange={(value) => setReasonCategory(value as TCancellationReasonCategory)}
                 >
                   <SelectTrigger id="cancellation-reason-category" className="w-full">
-                    <SelectValue placeholder="Choose a reason" />
+                    <SelectValue placeholder="Choose a Reason" />
                   </SelectTrigger>
                   <SelectContent>
                     {REASON_OPTIONS.map((option) => (
@@ -448,8 +448,9 @@ export function CancelWorkButton({
                   className="mt-0.5"
                 />
                 <span>
-                  I understand cancellation may require freelancer agreement, dispute review, or
-                  wallet approval, and should not be used to avoid reviewing submitted work.
+                  I understand the freelancer may need to agree, a reviewer may need to decide, or
+                  my wallet may need to approve. I won't cancel to avoid reviewing work that was
+                  sent.
                 </span>
               </label>
 
@@ -465,8 +466,8 @@ export function CancelWorkButton({
                     className="mt-0.5"
                   />
                   <span>
-                    I understand proof exists and direct cancellation is blocked unless review or
-                    dispute outcome permits it.
+                    I understand the freelancer already sent work, so I can only cancel if a review
+                    or dispute outcome allows it.
                   </span>
                 </label>
               ) : null}

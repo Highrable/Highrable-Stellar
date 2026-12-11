@@ -74,10 +74,10 @@ function formatRevisionPolicy(input?: {
     return `${count} of ${limit} revisions used`;
   }
   if (input.revisionPolicy === "unlimited") {
-    return "Unlimited revisions";
+    return "Unlimited Revisions";
   }
 
-  return "No revisions allowed";
+  return "No Revisions";
 }
 
 function WorkProofSubmissionDialogContent({
@@ -221,7 +221,7 @@ function WorkProofSubmissionDialogContent({
       throw new Error("Connect your wallet to continue.");
     }
     if (!submission.proofHash) {
-      throw new Error("Proof receipt ID is missing.");
+      throw new Error("This work record is missing its receipt ID. Refresh the page.");
     }
 
     const config = getRequiredEscrowActionConfig();
@@ -655,7 +655,7 @@ function WorkProofSubmissionDialogContent({
       {canRequestRevision ? (
         <section
           className="grid gap-4 rounded-hr-lg border border-line p-5"
-          aria-label="Ask for changes"
+          aria-label="Ask for Changes"
         >
           <div className="grid gap-1">
             <h3 className="m-0 text-card-title text-ink">Ask for Changes</h3>

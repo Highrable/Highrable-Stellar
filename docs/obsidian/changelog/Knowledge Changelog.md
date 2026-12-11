@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: Cancellations and Work Submissions wording.
 - Feature Slices: Disputes wording.
 - Feature Slices: Onboarding wording.
 - Feature Slices: Wallet wording.

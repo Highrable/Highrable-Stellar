@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- UI consistency pass, Step 5 (hire): applicants show by name with a proposal preview, and Hire now asks "Hire {name}?" with a summary before the existing selection call runs. Empty applicant lists offer Copy Job Link (see [[frontend/Feature Slices]]).
 - UI consistency pass, Step 5 (release payment): new Release Payment window for quick jobs and milestones with a who-gets-what summary, can't-be-undone warning, star rating, friendly errors and a Payment Released screen. The `approveAndRelease` call and the rating/feedback rules are unchanged (see [[frontend/Feature Slices]]).
 - UI consistency pass, Step 5 (client funding): the client funds a job from one `FundPaymentFlow` window with two clicks, Create Payment Hold then Lock the Money, with a balance check, plain-language hints, friendly errors and a Payment Secured screen. Contract calls and guards are unchanged. `TransactionProgress` gained a `next` step state; `FundPaymentModal` gained optional `fundLabel`, `description`, `blockedReason`, `notice` and `onRefreshBalance` (see [[frontend/Feature Slices]]).
 - UI consistency pass, Step 4 (workflows): added `docs/ui/WORKFLOWS.md`, Post a Job drafts saved on the device, the `toFriendlyError` helper, `MONEY_WORDS`, and five new `PLAIN_TERMS`. `FundPaymentModal` no longer says the freelancer is paid only on approval; it mentions the cancellation and dispute rules (see [[frontend/Feature Slices]], [[frontend/Frontend Overview]]).

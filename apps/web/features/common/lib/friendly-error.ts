@@ -216,7 +216,9 @@ export function toFriendlyError(error: unknown, fallback: string): IFriendlyErro
 
   // Checked first: these messages end with another error's text.
   if (has(text, "remains pending", "has not confirmed transaction")) return UNCERTAIN;
-  if (has(text, "but local escrow bookkeeping")) {
+  if (
+    has(text, "but local escrow bookkeeping", "but the local escrow record could not be updated")
+  ) {
     return {
       kind: "uncertain",
       title: "Done on Stellar, Not Yet Recorded",

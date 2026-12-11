@@ -65,7 +65,7 @@ export function JobApplicationDialog({
     <ProposalFlow
       open={isOpen}
       onOpenChange={onOpenChange}
-      title={`Apply to ${jobTitle}`}
+      title={`Apply to "${jobTitle}"`}
       recap={<JobRecap budget={budget} asset={asset} deadlineAt={deadlineAt} />}
       note={note}
       proposal={proposal}

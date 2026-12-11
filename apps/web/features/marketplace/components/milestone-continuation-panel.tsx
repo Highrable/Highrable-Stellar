@@ -54,7 +54,7 @@ export function MilestoneContinuationPanel({
     } catch (caughtError) {
       const nextError = getReadableErrorMessage(
         caughtError,
-        "Failed to update milestone continuation.",
+        "Couldn't update this milestone. Try again.",
       );
       setError(nextError);
       showErrorToast(nextError);
@@ -106,7 +106,7 @@ export function MilestoneContinuationPanel({
             }
             className="disabled:opacity-60"
           >
-            {pendingAction === "retain" ? "Sending..." : "Retain previous freelancer"}
+            {pendingAction === "retain" ? "Sending..." : "Keep the Previous Freelancer"}
           </Button>
           <Button
             type="button"

@@ -180,7 +180,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
     ? ({
         parentType: "escrow" as const,
         parentId: mergedEscrow._id,
-        title: `${job.title} escrow chat`,
+        title: `${job.title} payment chat`,
       } as const)
     : ({
         parentType: "job" as const,

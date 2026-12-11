@@ -68,7 +68,7 @@ export function ApplicationsList({
 
   const assignPreFundedEscrow = async (freelancerWallet: string) => {
     if (!address || !escrow?.escrowId) {
-      throw new Error("Payment Hold record is missing the on the network payment hold ID.");
+      throw new Error("This payment hold is missing its Stellar ID. Refresh the page.");
     }
 
     if (
@@ -76,7 +76,7 @@ export function ApplicationsList({
       walletIdentity.walletType === "passkey_smart_account"
     ) {
       throw new Error(
-        "Assigning a pre-funded open payment hold from passkey mode is not supported in this phase. Use the standard create payment hold flow.",
+        "Passkey accounts can't use a payment hold that was funded before hiring yet. Hire first, then use Create Payment Hold.",
       );
     }
 
@@ -153,7 +153,7 @@ export function ApplicationsList({
 
       throw new Error(
         confirmedTxHash
-          ? `Freelancer was assigned on Stellar, but the local escrow record could not be updated. Transaction: ${confirmedTxHash}. ${errorMessage}`
+          ? `The freelancer was assigned on Stellar, but Highrable couldn't update its record. Transaction: ${confirmedTxHash}. ${errorMessage}`
           : errorMessage,
       );
     }

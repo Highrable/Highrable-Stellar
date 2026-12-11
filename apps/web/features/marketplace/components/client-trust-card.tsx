@@ -2,7 +2,6 @@
 
 import { formatAssetLabel } from "@/core/stellar/assets";
 import { formatAmount } from "@/features/dashboard/lib/format";
-import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import Link from "next/link";
@@ -58,7 +57,7 @@ export function ClientTrustCard({ clientWallet, compact = false }: IClientTrustC
         href={`/clients/${encodeURIComponent(clientWallet)}`}
         className="inline-flex text-sm font-medium text-accent-text hover:underline"
       >
-        View {shortenWalletAddress(clientWallet)}'s profile
+        View Client Profile
       </Link>
     </div>
   );

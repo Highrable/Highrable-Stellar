@@ -162,9 +162,7 @@ export function MilestoneActionPanel({
 
       {!isStablecoinConfigured && milestoneEscrowAsset?.kind === "stablecoin" ? (
         <TrustWarning
-          message={
-            stablecoinConfigValidation.message ?? "Digital dollar token contract is not configured."
-          }
+          message={stablecoinConfigValidation.message ?? "USDC payments aren't set up yet."}
         />
       ) : null}
       {!isMilestoneAssetSupported ? (
@@ -201,11 +199,11 @@ export function MilestoneActionPanel({
               onClick={() => void createEscrow()}
               className="disabled:opacity-60"
             >
-              {pendingAction === "create_escrow" ? "Creating Escrow..." : "Create Milestone Escrow"}
+              {pendingAction === "create_escrow" ? "Creating Payment Hold…" : "Create Payment Hold"}
             </Button>
           ) : (
             <p className="text-sm text-warning-text">
-              You are assigned. Wait for this milestone payment hold to be funded before starting.
+              You were chosen. Wait until this milestone's payment hold is funded before you start.
             </p>
           )}
         </div>
@@ -243,7 +241,7 @@ export function MilestoneActionPanel({
             </>
           ) : (
             <p className="text-sm text-warning-text">
-              Payment Hold exists but is not funded. Do not start this milestone yet.
+              The payment hold is set up but not funded. Don't start this milestone yet.
             </p>
           )}
         </div>
@@ -336,7 +334,7 @@ export function MilestoneActionPanel({
               onClick={() => void syncReputationRecord()}
               className="h-8 px-3 py-1.5 text-xs"
             >
-              {isSyncing ? "Syncing..." : "Sync verified milestone review"}
+              {isSyncing ? "Refreshing…" : "Refresh Review Record"}
             </Button>
           ) : null}
         </div>
@@ -346,7 +344,9 @@ export function MilestoneActionPanel({
         <p className="text-sm text-ink-2">Milestone cancelled.</p>
       ) : null}
       {milestone.status === "disputed" ? (
-        <p className="text-sm text-danger-text">Milestone disputed and requires manual review.</p>
+        <p className="text-sm text-danger-text">
+          This milestone is in a dispute. A Highrable reviewer will look at the case.
+        </p>
       ) : null}
 
       {escrow ? (
@@ -362,7 +362,7 @@ export function MilestoneActionPanel({
               onClick={() => void syncEscrowStatus()}
               className="h-8 px-3 py-1.5 text-xs"
             >
-              {isSyncing ? "Syncing..." : "Sync with Stellar"}
+              {isSyncing ? "Refreshing…" : "Refresh Review Record"}
             </Button>
           </div>
           {syncMessage ? (

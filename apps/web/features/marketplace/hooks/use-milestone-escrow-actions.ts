@@ -90,7 +90,7 @@ function createClientRequestId(action: TMilestoneEscrowAction, milestoneId: stri
 
 function getEscrowIdOrThrow(escrow: TConvexDoc<"escrows"> | null | undefined): string {
   if (!escrow?.escrowId) {
-    throw new Error("Milestone escrow record is missing the on-chain escrow ID.");
+    throw new Error("This milestone's payment hold is missing its Stellar ID. Refresh the page.");
   }
 
   return escrow.escrowId;
@@ -181,9 +181,7 @@ export function useMilestoneEscrowActions({
       let passkeyReadiness: IPasskeyEscrowExecutionReadiness | null = null;
 
       if (!activeWalletAddress || !walletIdentity.isConnected) {
-        throw new Error(
-          "Connect a Stellar wallet or passkey smart account before using escrow actions.",
-        );
+        throw new Error("Connect a Stellar wallet or passkey account first.");
       }
 
       if (walletIdentity.walletType === "passkey_smart_account") {
@@ -196,11 +194,11 @@ export function useMilestoneEscrowActions({
         }
       } else {
         if (!address || !walletState.isConnected) {
-          throw new Error("Connect a Stellar wallet before using escrow actions.");
+          throw new Error("Connect a Stellar wallet first.");
         }
 
         if (!isWalletOnConfiguredNetwork(walletState)) {
-          throw new Error(getWalletNetworkMismatchMessage("using escrow actions"));
+          throw new Error(getWalletNetworkMismatchMessage("using payment hold actions"));
         }
 
         if (walletState.isFunded === false) {
@@ -215,7 +213,7 @@ export function useMilestoneEscrowActions({
       }
 
       if (role !== "client" && action !== "submit_work" && action !== "mark_disputed") {
-        throw new Error("Only the client wallet can use this milestone escrow action.");
+        throw new Error("Only the client can do this for a milestone's payment hold.");
       }
 
       if (action === "submit_work" && role !== "selectedFreelancer") {
@@ -227,7 +225,7 @@ export function useMilestoneEscrowActions({
       }
 
       if (!milestone.assignedFreelancerWallet) {
-        throw new Error("Assign a freelancer before using milestone escrow actions.");
+        throw new Error("Assign a freelancer to this milestone first.");
       }
 
       const escrowAsset = requireSupportedEscrowAsset(milestone.asset);
@@ -358,9 +356,9 @@ export function useMilestoneEscrowActions({
         }
         const normalizedError = normalizeStellarError(error);
         const errorMessage = confirmedTxHash
-          ? `Stellar confirmed transaction ${confirmedTxHash}, but local escrow bookkeeping could not be completed. ${normalizedError}`
+          ? `Stellar confirmed transaction ${confirmedTxHash}, but Highrable couldn't finish saving it. ${normalizedError}`
           : uncertainRecovery
-            ? `Stellar has not confirmed transaction ${error.txHash}; escrow ID recovery could not establish its outcome. The transaction remains pending. Check its status before retrying. ${normalizedError}`
+            ? `Stellar has not confirmed transaction ${error.txHash}, and Highrable couldn't find the payment hold yet. The transaction is still pending. Check its status before you try again. ${normalizedError}`
             : normalizedError;
         const failedTxHash =
           typeof error === "object" &&
@@ -427,7 +425,7 @@ export function useMilestoneEscrowActions({
       "create_escrow",
       async ({ clientRequestId, config, escrowAsset, onPhase, onRecovery, onProgress }) => {
         if (milestone.status !== "assigned" || escrow) {
-          throw new Error("Milestone escrow can only be created after assignment.");
+          throw new Error("Assign a freelancer before you create this milestone's payment hold.");
         }
 
         const milestoneHash = await toBytesN32Hash(
@@ -491,7 +489,7 @@ export function useMilestoneEscrowActions({
       async ({ clientRequestId, config, escrowAsset, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "created") {
-          throw new Error("Milestone escrow must be created before it can be funded.");
+          throw new Error("Create this milestone's payment hold before you fund it.");
         }
 
         const requiredBalance = parseEscrowAssetAmount(escrowAsset, milestone.amount);
@@ -536,7 +534,7 @@ export function useMilestoneEscrowActions({
           txType: "fund_escrow",
         });
 
-        return { txHash: result.txHash, success: "Milestone escrow funded on Stellar." };
+        return { txHash: result.txHash, success: "Milestone payment secured on Stellar." };
       },
     );
   }, [
@@ -557,7 +555,7 @@ export function useMilestoneEscrowActions({
       async ({ clientRequestId, config, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "funded") {
-          throw new Error("Milestone escrow must be funded before work can be submitted.");
+          throw new Error("This milestone's payment hold must be funded before work can be sent.");
         }
 
         const result = await submitWorkOnChain({
@@ -678,7 +676,9 @@ export function useMilestoneEscrowActions({
       async ({ clientRequestId, config, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "created" && escrow?.status !== "funded") {
-          throw new Error("Milestone escrow can only be cancelled before work is submitted.");
+          throw new Error(
+            "This milestone's payment hold can be cancelled only before work is sent.",
+          );
         }
 
         const result = await cancelEscrowOnChain({
@@ -703,7 +703,7 @@ export function useMilestoneEscrowActions({
           txType: "cancel_escrow",
         });
 
-        return { txHash: result.txHash, success: "Milestone escrow cancelled on Stellar." };
+        return { txHash: result.txHash, success: "Milestone payment hold cancelled on Stellar." };
       },
     );
   }, [
@@ -724,7 +724,7 @@ export function useMilestoneEscrowActions({
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "funded" && escrow?.status !== "submitted") {
           throw new Error(
-            "Milestone escrow can only be disputed after funding and before release.",
+            "A dispute can be opened only after funding and before the payment is released.",
           );
         }
 
@@ -750,7 +750,10 @@ export function useMilestoneEscrowActions({
           txType: "mark_disputed",
         });
 
-        return { txHash: result.txHash, success: "Milestone escrow marked disputed on Stellar." };
+        return {
+          txHash: result.txHash,
+          success: "Milestone payment hold marked as disputed on Stellar.",
+        };
       },
     );
   }, [

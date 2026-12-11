@@ -18,24 +18,24 @@ interface ITrustSafetyNoticeProps {
 const NOTICE_COPY: Record<TTrustSafetyNoticeType, { message: string; tone: "amber" | "green" }> = {
   unfunded: {
     message:
-      "This job is not funded yet. Apply if interested, but do not begin work until payment hold is funded.",
+      "This job isn't funded yet. You can apply, but don't start work until the payment hold is funded.",
     tone: "amber",
   },
   off_platform: {
     message:
-      "Stay protected: keep payment and work approval inside Highrable payment hold. Off-platform requests may bypass payment protection.",
+      "Keep payment and work approval on Highrable. Deals made outside Highrable aren't protected by the payment hold.",
     tone: "amber",
   },
   selected_unfunded: {
-    message: "You were selected, but do not start yet. Wait until the client funds payment hold.",
+    message: "You were chosen, but don't start yet. Wait until the client funds the payment hold.",
     tone: "amber",
   },
   client_funding: {
-    message: "Funding payment hold builds freelancer trust and helps prevent scam concerns.",
+    message: "Funding the payment hold shows freelancers the money is real.",
     tone: "amber",
   },
   verified_funded: {
-    message: "Payment Secured: the money is set aside and held safely.",
+    message: "Payment Secured. The money is in the payment hold.",
     tone: "green",
   },
 };

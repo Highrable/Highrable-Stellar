@@ -34,7 +34,7 @@ export function FreelancerSafetyChecklist({
 
   const checklist = [
     {
-      label: "Client selected you",
+      label: "The client chose you",
       isComplete: isSelectedFreelancer,
     },
     {
@@ -42,7 +42,7 @@ export function FreelancerSafetyChecklist({
       isComplete: escrow !== null && escrow !== undefined,
     },
     {
-      label: "Funds verified on hold",
+      label: "Money confirmed in the payment hold",
       isComplete: escrow?.status === "funded" || escrow?.status === "submitted",
     },
     {
@@ -50,7 +50,7 @@ export function FreelancerSafetyChecklist({
       isComplete: escrow?.amount === job.budget && escrow?.asset === job.asset,
     },
     {
-      label: "Work stays inside Highrable's approval flow",
+      label: "Work and approval stay on Highrable",
       isComplete: escrow?.status === "funded" || escrow?.status === "submitted",
     },
   ];

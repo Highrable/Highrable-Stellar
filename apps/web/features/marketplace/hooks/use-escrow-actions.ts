@@ -93,7 +93,7 @@ function createClientRequestId(action: TEscrowAction, jobId: string): string {
 
 function getEscrowIdOrThrow(escrow: TConvexDoc<"escrows"> | null | undefined): string {
   if (!escrow?.escrowId) {
-    throw new Error("Escrow record is missing the on-chain escrow ID.");
+    throw new Error("This payment hold is missing its Stellar ID. Refresh the page.");
   }
 
   return escrow.escrowId;
@@ -219,9 +219,7 @@ export function useEscrowActions({
       let passkeyReadiness: IPasskeyEscrowExecutionReadiness | null = null;
 
       if (!activeWalletAddress || !walletIdentity.isConnected) {
-        throw new Error(
-          "Connect a Stellar wallet or passkey smart account before using escrow actions.",
-        );
+        throw new Error("Connect a Stellar wallet or passkey account first.");
       }
 
       if (walletIdentity.walletType === "passkey_smart_account") {
@@ -234,11 +232,11 @@ export function useEscrowActions({
         }
       } else {
         if (!address || !walletState.isConnected) {
-          throw new Error("Connect a Stellar wallet before using escrow actions.");
+          throw new Error("Connect a Stellar wallet first.");
         }
 
         if (!isWalletOnConfiguredNetwork(walletState)) {
-          throw new Error(getWalletNetworkMismatchMessage("using escrow actions"));
+          throw new Error(getWalletNetworkMismatchMessage("using payment hold actions"));
         }
 
         if (walletState.isFunded === false) {
@@ -259,13 +257,13 @@ export function useEscrowActions({
         action === "mark_disputed";
 
       if (actionRequiresSelectedFreelancer && !job.selectedFreelancerWallet) {
-        throw new Error("Select a freelancer before using this escrow action.");
+        throw new Error("Choose a freelancer first.");
       }
 
       const escrowAsset = requireSupportedEscrowAsset(job.asset);
 
       if (!job.jobHash) {
-        throw new Error("Job is missing a hash for the escrow contract.");
+        throw new Error("This job is missing its payment hold reference. Refresh the page.");
       }
 
       const guardResult = getEscrowActionGuard({
@@ -291,7 +289,9 @@ export function useEscrowActions({
       });
 
       if (!guardResult.canAct) {
-        throw new Error(guardResult.reason ?? "This escrow action is not currently available.");
+        throw new Error(
+          guardResult.reason ?? "This payment hold action isn't available right now.",
+        );
       }
 
       return { config, escrowAsset, passkeyReadiness };
@@ -421,9 +421,9 @@ export function useEscrowActions({
         }
         const normalizedError = normalizeStellarError(error);
         const errorMessage = confirmedTxHash
-          ? `Stellar confirmed transaction ${confirmedTxHash}, but local escrow bookkeeping could not be completed. ${normalizedError}`
+          ? `Stellar confirmed transaction ${confirmedTxHash}, but Highrable couldn't finish saving it. ${normalizedError}`
           : uncertainRecovery
-            ? `Stellar has not confirmed transaction ${error.txHash}; escrow ID recovery could not establish its outcome. The transaction remains pending. Check its status before retrying. ${normalizedError}`
+            ? `Stellar has not confirmed transaction ${error.txHash}, and Highrable couldn't find the payment hold yet. The transaction is still pending. Check its status before you try again. ${normalizedError}`
             : normalizedError;
         const failedTxHash =
           typeof error === "object" &&
@@ -490,7 +490,7 @@ export function useEscrowActions({
       "create_escrow",
       async ({ clientRequestId, config, escrowAsset, onPhase, onRecovery, onProgress }) => {
         if (job.status !== "selected" || escrow) {
-          throw new Error("Escrow can only be created after a freelancer is selected.");
+          throw new Error("Choose a freelancer before you create the payment hold.");
         }
         await assertSufficientEscrowAssetBalance({
           activeWalletAddress: activeWalletAddress!,
@@ -552,7 +552,7 @@ export function useEscrowActions({
       async ({ clientRequestId, config, escrowAsset, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "created") {
-          throw new Error("Escrow must be created before it can be funded.");
+          throw new Error("Create the payment hold before you fund it.");
         }
 
         await assertSufficientEscrowAssetBalance({
@@ -599,28 +599,28 @@ export function useEscrowActions({
 
           if (syncResult?.newStatus && syncResult.newStatus !== "created") {
             throw new Error(
-              `Funding was not submitted because the escrow is ${syncResult.newStatus} on Stellar. ${
+              `Nothing was sent, because the payment hold is ${syncResult.newStatus} on Stellar. ${
                 syncResult.ok
-                  ? "Highrable refreshed the local escrow status."
-                  : "Highrable kept the current local status because it could not apply this chain update."
+                  ? "Highrable updated its status."
+                  : "Highrable couldn't update its status, so it kept the current one."
               }`,
             );
           }
 
           if (syncResult?.reason === "contract_config_mismatch") {
             throw new Error(
-              "Stellar rejected funding with InvalidStatus. Highrable could not refresh the local record because its web and Convex contract/network configuration differ.",
+              "Stellar refused the funding, and Highrable's settings don't match the payment contract. Nothing was sent. Contact support.",
             );
           }
 
           if (syncResult?.ok && syncResult.newStatus === "created") {
             throw new Error(
-              "Stellar rejected funding even though the latest escrow state is Created. No transaction was submitted; verify the configured escrow deployment before retrying.",
+              "Stellar refused the funding even though the payment hold is ready. Nothing was sent. Contact support before you try again.",
             );
           }
 
           throw new Error(
-            "Stellar rejected funding with InvalidStatus, but Highrable could not verify the latest on-chain status. No transaction was submitted; check the escrow on Stellar before retrying.",
+            "Stellar refused the funding, and Highrable couldn't check the payment hold's status. Nothing was sent. Check the payment hold on Stellar before you try again.",
           );
         }
 
@@ -634,7 +634,7 @@ export function useEscrowActions({
 
         return {
           txHash: result.txHash,
-          success: "Escrow funded on Stellar.",
+          success: "Payment secured on Stellar.",
         };
       },
     );
@@ -656,7 +656,7 @@ export function useEscrowActions({
       async ({ clientRequestId, config, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "funded") {
-          throw new Error("Escrow must be funded before work can be submitted.");
+          throw new Error("The payment hold must be funded before work can be sent.");
         }
 
         const result = await submitWorkOnChain({
@@ -704,7 +704,7 @@ export function useEscrowActions({
         async ({ clientRequestId, config, onPhase, onProgress }) => {
           const escrowId = getEscrowIdOrThrow(escrow);
           if (escrow?.status !== "submitted") {
-            throw new Error("Escrow must be submitted before payment can be released.");
+            throw new Error("Work must be sent before the payment can be released.");
           }
 
           requireRating(rating);
@@ -775,7 +775,7 @@ export function useEscrowActions({
       async ({ clientRequestId, config, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "created" && escrow?.status !== "funded") {
-          throw new Error("Escrow can only be cancelled before work is submitted.");
+          throw new Error("The payment hold can be cancelled only before work is sent.");
         }
 
         const result = await cancelEscrowOnChain({
@@ -801,7 +801,7 @@ export function useEscrowActions({
 
         return {
           txHash: result.txHash,
-          success: "Escrow cancelled on Stellar.",
+          success: "Payment hold cancelled on Stellar.",
         };
       },
     );
@@ -821,7 +821,9 @@ export function useEscrowActions({
       async ({ clientRequestId, config, onPhase, onProgress }) => {
         const escrowId = getEscrowIdOrThrow(escrow);
         if (escrow?.status !== "funded" && escrow?.status !== "submitted") {
-          throw new Error("Escrow can only be disputed after funding and before release.");
+          throw new Error(
+            "A dispute can be opened only after funding and before the payment is released.",
+          );
         }
 
         const result = await markDisputedOnChain({
@@ -847,7 +849,7 @@ export function useEscrowActions({
 
         return {
           txHash: result.txHash,
-          success: "Escrow marked disputed on Stellar.",
+          success: "Payment hold marked as disputed on Stellar.",
         };
       },
     );

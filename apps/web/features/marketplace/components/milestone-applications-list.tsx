@@ -55,7 +55,10 @@ export function MilestoneApplicationsList({
       });
       showSuccessToast(`Freelancer ${shortenWalletAddress(freelancerWallet)} assigned.`);
     } catch (error) {
-      const nextError = getReadableErrorMessage(error, "Failed to assign freelancer.");
+      const nextError = getReadableErrorMessage(
+        error,
+        "Couldn't assign the freelancer. Try again.",
+      );
       setSelectionError(nextError);
       showErrorToast(nextError);
     } finally {

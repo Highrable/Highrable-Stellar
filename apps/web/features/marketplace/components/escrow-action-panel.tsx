@@ -266,7 +266,7 @@ export function EscrowActionPanel({
     fundStage === null
       ? undefined
       : !isStablecoinConfigured && jobEscrowAsset?.kind === "stablecoin"
-        ? (stablecoinConfigValidation.message ?? "Digital dollar token contract is not configured.")
+        ? (stablecoinConfigValidation.message ?? "USDC payments aren't set up yet.")
         : !isJobAssetSupported
           ? (jobEscrowAsset?.readinessMessage ?? getUnsupportedEscrowAssetMessage())
           : fundStage === "create" && !actionGuards.createEscrow.canAct
@@ -452,7 +452,7 @@ export function EscrowActionPanel({
                           <TrustWarning
                             message={
                               stablecoinConfigValidation.message ??
-                              "Digital dollar token contract is not configured."
+                              "USDC payments aren't set up yet."
                             }
                           />
                         ) : null}
@@ -470,8 +470,7 @@ export function EscrowActionPanel({
                             <TrustWarning message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today." />
                             {isPasskeyMode ? (
                               <p className="text-sm text-ink-2">
-                                XLM escrow will be funded through your passkey smart account using
-                                the native XLM token contract.
+                                Your passkey account funds this XLM payment hold.
                               </p>
                             ) : null}
                           </div>
@@ -481,8 +480,8 @@ export function EscrowActionPanel({
 
                     {showHiringActions && currentStatus === "open" ? (
                       <p className="text-sm text-ink-2">
-                        Waiting for client to select a freelancer. Once selected, payment hold setup
-                        will begin.
+                        Waiting for the client to choose a freelancer. The payment hold is set up
+                        after that.
                       </p>
                     ) : null}
 
@@ -492,13 +491,11 @@ export function EscrowActionPanel({
                         role={role}
                         allowedRoles={["client", "selectedFreelancer", "other"]}
                         helperText={
-                          role === "client"
-                            ? "Create a payment hold record to secure payments during the project."
-                            : undefined
+                          role === "client" ? "Set up the payment hold for this job." : undefined
                         }
                         warningText={
                           role === "selectedFreelancer"
-                            ? "Waiting for client to create and fund payment hold. Do not start work until payment is confirmed."
+                            ? "Waiting for the client to fund the payment hold. Don't start work until it shows Payment Secured."
                             : role === "client" && !isJobAssetSupported
                               ? (jobEscrowAsset?.readinessMessage ??
                                 getUnsupportedEscrowAssetMessage())
@@ -510,7 +507,7 @@ export function EscrowActionPanel({
                         }
                         infoText={
                           role !== "client" && role !== "selectedFreelancer"
-                            ? "Client has selected a freelancer. Payment Hold setup begins next."
+                            ? "The client chose a freelancer. Next, the client sets up the payment hold."
                             : undefined
                         }
                       >
@@ -549,9 +546,9 @@ export function EscrowActionPanel({
                                 aria-label="Create payment hold for selected freelancer"
                               >
                                 {getActionButtonLabel(
-                                  "Set Aside Payment",
+                                  "Create Payment Hold",
                                   pendingAction === "create_escrow",
-                                  "Setting Aside Payment...",
+                                  "Creating Payment Hold…",
                                 )}
                               </Button>
                               {createEscrowBalanceWarning ? (
@@ -583,12 +580,12 @@ export function EscrowActionPanel({
                         allowedRoles={["client", "selectedFreelancer"]}
                         helperText={
                           role === "client"
-                            ? "Set the money aside safely. Once funded, the freelancer can begin work."
+                            ? "Move the money into the payment hold. After that, the freelancer can start work."
                             : undefined
                         }
                         warningText={
                           role === "selectedFreelancer"
-                            ? "Payment Hold created. Waiting for client to fund and confirm work can begin."
+                            ? "Payment hold created. Waiting for the client to fund it."
                             : role === "client" &&
                                 !isStablecoinConfigured &&
                                 jobEscrowAsset?.kind === "stablecoin"
@@ -645,9 +642,9 @@ export function EscrowActionPanel({
                                 aria-label="Fund payment hold and lock payment"
                               >
                                 {getActionButtonLabel(
-                                  "Secure Payment",
+                                  "Fund Payment",
                                   pendingAction === "fund_escrow",
-                                  "Funding Payment Hold...",
+                                  "Funding Payment…",
                                 )}
                               </Button>
                               <CancelWorkButton
@@ -668,11 +665,11 @@ export function EscrowActionPanel({
                         allowedRoles={["selectedFreelancer", "client"]}
                         helperText={
                           role === "selectedFreelancer"
-                            ? "Submit completed work. Client will review and approve payment release."
+                            ? "Send your finished work. The client reviews it and releases the payment."
                             : role === "client"
                               ? job.selectedFreelancerWallet
-                                ? "Payment Hold funded and locked. Waiting for freelancer to submit work."
-                                : "Payment Hold funded and locked. Select a freelancer from the applications list."
+                                ? "Payment secured. Waiting for the freelancer to send work."
+                                : "Payment secured. Choose a freelancer from the applications."
                               : undefined
                         }
                       >
@@ -718,7 +715,7 @@ export function EscrowActionPanel({
                         allowedRoles={["client", "selectedFreelancer"]}
                         warningText={
                           role === "selectedFreelancer"
-                            ? "Work submitted. Waiting for client to review and approve payment."
+                            ? "Work sent. Waiting for the client to review it and release the payment."
                             : role === "client" && !actionGuards.releasePayment.canAct
                               ? actionGuards.releasePayment.reason
                               : undefined
@@ -769,9 +766,7 @@ export function EscrowActionPanel({
                         role="region"
                         aria-label="Payment completion and reputation record"
                       >
-                        <p className="text-sm font-medium text-success-text">
-                          ✓ Payment released successfully.
-                        </p>
+                        <p className="text-sm font-medium text-success-text">Payment released.</p>
 
                         {escrow && reputationRecord ? (
                           <VerifiedReviewCard
@@ -804,7 +799,7 @@ export function EscrowActionPanel({
                               className="h-8 rounded-full border-warning-line px-3 py-1.5 text-xs hover:bg-warning-soft disabled:cursor-not-allowed disabled:opacity-70"
                               aria-label="Manually sync reputation record from blockchain"
                             >
-                              {isSyncing ? "Syncing..." : "Sync Reputation"}
+                              {isSyncing ? "Refreshing…" : "Refresh Review Record"}
                             </Button>
                             {syncMessage ? (
                               <p
@@ -818,22 +813,21 @@ export function EscrowActionPanel({
                         ) : null}
 
                         {escrow && reputationRecord === undefined ? (
-                          <p className="text-sm text-ink-2">
-                            Loading verified reputation record...
-                          </p>
+                          <p className="text-sm text-ink-2">Loading the review record…</p>
                         ) : null}
                       </div>
                     ) : null}
 
                     {showWorkActions && currentStatus === "cancelled" ? (
                       <p className="text-sm text-ink-2">
-                        Payment Hold cancelled. No funds were exchanged.
+                        Payment hold cancelled. No money changed hands.
                       </p>
                     ) : null}
 
                     {showWorkActions && currentStatus === "disputed" ? (
                       <p className="text-sm text-danger-text" role="alert">
-                        This payment hold is disputed. A moderator will review the case.
+                        This payment hold is in a dispute. A Highrable reviewer will look at the
+                        case.
                       </p>
                     ) : null}
                   </ResponsiveDialogBody>

@@ -31,47 +31,47 @@ function formatSyncMessage(result: TSyncResult): string {
   if (!result.ok) {
     switch (result.reason) {
       case "convex_escrow_not_found":
-        return "Sync failed: escrow record not found.";
+        return "Couldn't find this payment hold in Highrable.";
       case "sync_failed":
         return result.errorMessage
-          ? `Sync failed: ${result.errorMessage}`
-          : "Sync failed while updating local sync metadata.";
+          ? `Couldn't refresh from Stellar: ${result.errorMessage}`
+          : "Couldn't save the refresh. Try again.";
       case "onchain_escrow_not_found":
-        return "Sync failed: escrow not found on-chain.";
+        return "Couldn't find this payment hold on Stellar.";
       case "onchain_read_failed":
         return result.errorMessage
-          ? `Sync failed: could not read on-chain escrow. ${result.errorMessage}`
-          : "Sync failed: could not read on-chain escrow.";
+          ? `Couldn't read this payment hold on Stellar. ${result.errorMessage}`
+          : "Couldn't read this payment hold on Stellar.";
       case "onchain_completion_not_found":
-        return "Sync failed: reputation completion not found on-chain.";
+        return "The review record isn't on Stellar yet.";
       case "unsafe_status_downgrade":
-        return `Sync skipped: on-chain status (${result.newStatus ?? "unknown"}) would downgrade current status (${result.previousStatus ?? "unknown"}).`;
+        return `Not updated: the Stellar status (${result.newStatus ?? "unknown"}) is older than the current status (${result.previousStatus ?? "unknown"}).`;
       case "missing_env_config":
-        return `Sync failed: backend is not configured. ${result.errorMessage ?? ""}`.trim();
+        return `Refreshing isn't set up on this server. ${result.errorMessage ?? ""}`.trim();
       case "unknown_onchain_status":
-        return "Sync failed: unrecognized on-chain escrow status.";
+        return "Stellar returned a payment hold status Highrable doesn't know.";
       case "already_exists":
-        return "Reputation record already synced.";
+        return "The review record is already up to date.";
       default:
         return result.errorMessage
-          ? `Sync failed: ${result.errorMessage}`
+          ? `Couldn't refresh from Stellar: ${result.errorMessage}`
           : "Couldn't refresh from Stellar. Try again.";
     }
   }
 
   if (result.reason === "already_up_to_date") {
-    return "Already synced — Convex matches the current Stellar escrow state.";
+    return "Already up to date with Stellar.";
   }
 
   if (!result.changed) {
-    return "Already synced — Convex matches the on-chain state.";
+    return "Already up to date with Stellar.";
   }
 
   if (result.previousStatus && result.newStatus) {
-    return `Synced: updated from "${result.previousStatus}" to "${result.newStatus}".`;
+    return `Updated from "${result.previousStatus}" to "${result.newStatus}".`;
   }
 
-  return "Sync complete.";
+  return "Up to date with Stellar.";
 }
 
 export function useSyncActions({ escrow }: { escrow: TConvexDoc<"escrows"> | null | undefined }) {

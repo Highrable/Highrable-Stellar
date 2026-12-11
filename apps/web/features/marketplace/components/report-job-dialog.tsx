@@ -77,7 +77,7 @@ export function ReportJobDialog({
 
     const parsedDetails = REPORT_DETAILS_SCHEMA.safeParse(details);
     if (!parsedDetails.success) {
-      setError(parsedDetails.error.issues[0]?.message ?? "Report details are invalid.");
+      setError(parsedDetails.error.issues[0]?.message ?? "Check the report details.");
       return;
     }
 
@@ -94,7 +94,10 @@ export function ReportJobDialog({
       onReported();
       onOpenChange(false);
     } catch (caughtError) {
-      const nextError = getReadableErrorMessage(caughtError, "Failed to report this job.");
+      const nextError = getReadableErrorMessage(
+        caughtError,
+        "Couldn't report this job. Try again.",
+      );
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -110,7 +113,7 @@ export function ReportJobDialog({
             Report Suspicious Job
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            Reports help flag jobs for manual review. Jobs are not removed automatically.
+            A person reviews each report. Jobs aren't removed automatically.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 

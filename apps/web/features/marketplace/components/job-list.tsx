@@ -36,7 +36,7 @@ export function JobList({
       <EmptyState
         icon={SearchX}
         title="No Jobs Match These Filters"
-        description="Try a different search, or show all jobs instead of verified only."
+        description="Try a different search, or show all jobs instead of Payment on Hold only."
         action={
           <Button type="button" variant="outline" className="rounded-full" onClick={onClearFilters}>
             Clear Filters

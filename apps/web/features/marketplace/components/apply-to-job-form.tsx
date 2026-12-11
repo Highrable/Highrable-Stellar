@@ -139,7 +139,7 @@ export function ApplyToJobForm({
       <ProposalFlow
         open={isOpen}
         onOpenChange={setIsOpen}
-        title={`Apply to ${job.title}`}
+        title={`Apply to "${job.title}"`}
         recap={<JobRecap budget={job.budget} asset={job.asset} deadlineAt={job.deadlineAt} />}
         note={
           <>

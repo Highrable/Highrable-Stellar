@@ -31,7 +31,7 @@ export function ReportJobButton({ jobId }: IReportJobButtonProps) {
 
       {(reportCount ?? 0) >= 3 ? (
         <p role="note" className="text-sm text-warning-text">
-          This job has multiple reports. Proceed carefully.
+          Several people reported this job. Be careful.
         </p>
       ) : null}
 

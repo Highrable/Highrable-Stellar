@@ -94,11 +94,11 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
       }
 
       if (input.escrow) {
-        return blocked("Escrow already exists for this job.");
+        return blocked("This job already has a payment hold.");
       }
 
       if (input.job.status !== "selected") {
-        return blocked("Escrow can be created only after a freelancer is selected.");
+        return blocked("Choose a freelancer before you create the payment hold.");
       }
 
       return allowed();
@@ -110,10 +110,12 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
       }
 
       if (!input.escrow || input.escrow.status !== "created") {
-        return blocked("Escrow must be in Created state before funding.");
+        return blocked("Create the payment hold before you fund it.");
       }
 
-      return allowed("Funding locks payment on Stellar so the freelancer can safely begin work.");
+      return allowed(
+        "Funding moves the money into the payment hold on Stellar, so the freelancer can start work.",
+      );
     }
 
     case "submit_work": {
@@ -128,7 +130,7 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
       }
 
       if (!input.escrow || input.escrow.status !== "funded") {
-        return blocked("Escrow must be Verified Funded before work can be submitted.");
+        return blocked("The payment hold must show Payment Secured before work can be sent.");
       }
 
       return allowed();
@@ -159,7 +161,7 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
         !input.escrow ||
         (input.escrow.status !== "created" && input.escrow.status !== "funded")
       ) {
-        return blocked("Escrow can be cancelled only before work is submitted.");
+        return blocked("The payment hold can be cancelled only before work is sent.");
       }
 
       return allowed();
@@ -167,14 +169,14 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
 
     case "mark_disputed": {
       if (!input.job.selectedFreelancerWallet) {
-        return blocked("A freelancer must be selected before escrow can be disputed.");
+        return blocked("Choose a freelancer before you open a dispute.");
       }
 
       if (input.role !== "client" && input.role !== "selectedFreelancer") {
         return blocked(
           wrongIdentityMessage(
             input,
-            "Only the client or selected freelancer can mark escrow disputed.",
+            "Only the client or the chosen freelancer can open a dispute.",
           ),
         );
       }
@@ -183,14 +185,16 @@ export function getEscrowActionGuard(input: TEscrowActionGuardInput): TEscrowAct
         !input.escrow ||
         (input.escrow.status !== "funded" && input.escrow.status !== "submitted")
       ) {
-        return blocked("Escrow can be disputed only after funding and before payment release.");
+        return blocked(
+          "A dispute can be opened only after funding and before the payment is released.",
+        );
       }
 
       return allowed();
     }
 
     default: {
-      return blocked("Escrow action is not available.");
+      return blocked("This payment hold action isn't available.");
     }
   }
 }

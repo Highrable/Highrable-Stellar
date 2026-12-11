@@ -1,8 +1,8 @@
 "use client";
 
+import { withModeHref } from "@/features/mode/mode-config";
 import GradientWaves from "@repo/ui/components/highrable/gradient-waves";
 import { useThemeMode } from "@repo/ui/hooks/use-theme-mode";
-import { withModeHref } from "@/features/mode/mode-config";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import React from "react";

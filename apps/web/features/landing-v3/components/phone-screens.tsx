@@ -348,8 +348,8 @@ function FeedScreen() {
             </div>
           </div>
           <p className="px-3 pt-2 text-[11px] leading-relaxed">
-            Just wrapped the bakery logo project. The new menu header turned out so cute! Thanks
-            for the kind words, Kofi.
+            Just wrapped the bakery logo project. The new menu header turned out so cute! Thanks for
+            the kind words, Kofi.
           </p>
           <div className="mx-3 mt-2.5 grid h-24 place-items-center rounded-xl bg-[linear-gradient(135deg,#fff1e5,#ffe2c7)]">
             <img src="/logo/highrable-icon.jpg" alt="" className="size-10 rounded-xl opacity-90" />

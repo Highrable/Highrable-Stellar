@@ -1,8 +1,8 @@
 "use client";
 
 import { LandingConnectButton } from "@/features/landing-v2/components/landing-connect-button";
-import { V2_BUTTON_PRIMARY_CLASS } from "@repo/ui/components/highrable/v2-theme";
 import { ThemeToggle } from "@repo/ui/components/highrable/theme-toggle";
+import { V2_BUTTON_PRIMARY_CLASS } from "@repo/ui/components/highrable/v2-theme";
 import Link from "next/link";
 import React from "react";
 
@@ -31,7 +31,9 @@ export function V3Navbar() {
             How it works
           </a>
           <ThemeToggle />
-          <LandingConnectButton className={`${V2_BUTTON_PRIMARY_CLASS} hr-button-hover-shadow inline-flex h-10 items-center rounded-xl px-4 font-sans text-xs font-semibold tracking-widest uppercase transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#b94a00] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none`} />
+          <LandingConnectButton
+            className={`${V2_BUTTON_PRIMARY_CLASS} hr-button-hover-shadow inline-flex h-10 items-center rounded-xl px-4 font-sans text-xs font-semibold tracking-widest uppercase transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#b94a00] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none`}
+          />
         </div>
       </div>
     </header>

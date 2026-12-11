@@ -3,16 +3,17 @@
 import { ESCROW_CONTRACT_ID, STELLAR_NETWORK_PASSPHRASE } from "@/core/config/stellar-contracts";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
-import { RouteEmptyState } from "@/features/common/components/layout/route-surface";
 import { AgreementReferenceCard } from "@/features/work-agreements/components";
 import { api } from "@repo/convex-client";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@repo/ui/components/ui/collapsible";
 import { useAction, useQuery } from "convex/react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, SearchX } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { TEscrowProof } from "./types";
@@ -187,20 +188,20 @@ export function EscrowProofPage({ escrowId }: { readonly escrowId: string }) {
 
 function ProofAdvancedDetails({ children }: { readonly children: ReactNode }) {
   return (
-    <Collapsible className="rounded-lg border">
-      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 px-4 py-3 text-left">
+    <Collapsible className="rounded-hr-lg border border-line bg-surface">
+      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 rounded-hr-lg px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-6">
         <div>
-          <h2 className="hr-text-primary text-sm font-semibold">Share and explain this receipt</h2>
-          <p className="hr-text-secondary mt-0.5 text-sm">
+          <h2 className="text-card-title font-semibold text-ink">Share and Explain This Receipt</h2>
+          <p className="mt-0.5 text-body-sm text-ink-2">
             Share links and a plain-English explanation of what this proof shows.
           </p>
         </div>
         <ChevronDown
-          className="h-5 w-5 shrink-0 text-[#7f7f7f] transition-transform group-data-[state=open]:rotate-180"
+          className="h-5 w-5 shrink-0 text-ink-3 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </CollapsibleTrigger>
-      <CollapsibleContent className="border-t p-4">
+      <CollapsibleContent className="border-t border-line p-5 sm:p-6">
         <div className="grid gap-4 lg:grid-cols-2">{children}</div>
       </CollapsibleContent>
     </Collapsible>
@@ -209,9 +210,19 @@ function ProofAdvancedDetails({ children }: { readonly children: ReactNode }) {
 
 function ProofNotFound() {
   return (
-    <RouteEmptyState
-      title="Proof receipt not found"
+    <EmptyState
+      icon={SearchX}
+      size="page"
+      title="Proof Receipt Not Found"
       description="Check the escrow link and try again."
+      action={
+        <Link
+          href="/dashboard"
+          className="inline-flex h-10 items-center rounded-full border border-line px-5 text-label font-semibold text-ink hover:bg-surface-sunken"
+        >
+          Go to Dashboard
+        </Link>
+      }
     />
   );
 }

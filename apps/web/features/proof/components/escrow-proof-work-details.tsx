@@ -25,7 +25,7 @@ function ParticipantRow({
 }) {
   if (!walletAddress) {
     return (
-      <div className="hr-text-secondary flex justify-between gap-4 py-2 text-sm">
+      <div className="flex justify-between gap-4 py-2.5 text-body-sm text-ink-2">
         <span>{label}</span>
         <span>Not assigned yet</span>
       </div>
@@ -35,19 +35,22 @@ function ParticipantRow({
   const shortenedWallet = shortenWalletAddress(walletAddress);
 
   return (
-    <div className="flex items-start justify-between gap-4 py-2 text-sm">
-      <span className="hr-text-secondary">{label}</span>
+    <div className="flex items-start justify-between gap-4 py-2.5 text-body-sm">
+      <span className="text-ink-2">{label}</span>
       <div className="min-w-0 text-right">
-        <p className="hr-text-primary font-medium">{getDisplayName(profile, shortenedWallet)}</p>
+        <p className="font-medium text-ink">{getDisplayName(profile, shortenedWallet)}</p>
         {href ? (
-          <Link href={href} className="hr-mode-text font-mono text-xs break-all hover:underline">
+          <Link
+            href={href}
+            className="font-mono text-caption break-all text-accent-text hover:underline"
+          >
             {shortenedWallet}
           </Link>
         ) : (
-          <p className="hr-text-secondary font-mono text-xs break-all">{shortenedWallet}</p>
+          <p className="font-mono text-caption break-all text-ink-2">{shortenedWallet}</p>
         )}
         {profile?.walletType ? (
-          <p className="hr-text-muted text-xs">
+          <p className="text-caption text-ink-3">
             {profile.walletType === "passkey_smart_account"
               ? "Secured with Highrable passkey"
               : "Connected wallet"}
@@ -60,36 +63,37 @@ function ParticipantRow({
 
 export function EscrowProofWorkDetails({ proof }: { readonly proof: TEscrowProof }) {
   return (
-    <section aria-labelledby="proof-work-title" className="space-y-4">
-      <h2 id="proof-work-title" className="hr-text-primary text-base font-semibold">
-        The work
+    <section
+      aria-labelledby="proof-work-title"
+      className="space-y-4 rounded-hr-lg border border-line bg-surface p-5 sm:p-6"
+    >
+      <h2 id="proof-work-title" className="text-section-title font-semibold text-ink">
+        The Work
       </h2>
 
       {proof.milestone ? (
         <div className="space-y-1">
-          <p className="hr-text-secondary text-xs">Milestone {proof.milestone.order}</p>
-          <p className="hr-text-primary text-sm font-medium">{proof.milestone.title}</p>
+          <p className="text-caption text-ink-3">Milestone {proof.milestone.order}</p>
+          <p className="text-body-sm font-medium text-ink">{proof.milestone.title}</p>
           {proof.milestone.description ? (
-            <p className="hr-text-secondary text-sm leading-relaxed">
-              {proof.milestone.description}
-            </p>
+            <p className="text-body-sm leading-relaxed text-ink-2">{proof.milestone.description}</p>
           ) : null}
         </div>
       ) : null}
 
       {proof.job.description ? (
-        <p className="hr-text-secondary text-sm leading-relaxed whitespace-pre-line">
+        <p className="text-body-sm leading-relaxed whitespace-pre-line text-ink-2">
           {proof.job.description}
         </p>
       ) : null}
 
-      <dl className="divide-y border-y text-sm">
-        <div className="flex justify-between gap-4 py-2">
-          <dt className="hr-text-secondary">Job type</dt>
-          <dd className="hr-text-primary">{getJobTypeLabel(proof.job.jobType)}</dd>
+      <dl className="divide-y divide-line border-y border-line text-body-sm">
+        <div className="flex justify-between gap-4 py-2.5">
+          <dt className="text-ink-2">Job Type</dt>
+          <dd className="font-medium text-ink">{getJobTypeLabel(proof.job.jobType)}</dd>
         </div>
-        <div className="flex items-start justify-between gap-4 py-2">
-          <dt className="hr-text-secondary">Deadline</dt>
+        <div className="flex items-start justify-between gap-4 py-2.5">
+          <dt className="text-ink-2">Deadline</dt>
           <dd className="text-right">
             <DeadlineBadge
               deadlineAt={proof.milestone?.deadlineAt ?? proof.job.deadlineAt}

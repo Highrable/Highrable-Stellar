@@ -19,7 +19,7 @@ function RatingStars({ rating }: IRatingStarsProps) {
   const normalizedRating = Math.max(0, Math.min(5, Math.round(rating)));
 
   return (
-    <span className="flex items-center gap-0.5 text-amber-500">
+    <span className="flex items-center gap-0.5 text-warning-text">
       {Array.from({ length: 5 }).map((_, index) => (
         <Star
           key={index}
@@ -28,7 +28,7 @@ function RatingStars({ rating }: IRatingStarsProps) {
           strokeWidth={1.5}
         />
       ))}
-      <span className="hr-text-secondary ml-2 font-mono text-xs font-medium">
+      <span className="ml-2 font-mono text-caption font-medium text-ink-2">
         {normalizedRating}/5
       </span>
     </span>
@@ -60,7 +60,7 @@ export function EscrowProofReputationSection({
   if (!reputationRecord) {
     return (
       <TrustInfoRow
-        title={isSyncing ? "Preparing trust badge" : "Trust badge pending"}
+        title={isSyncing ? "Preparing Trust Badge" : "Trust Badge Pending"}
         tone="warning"
         content={
           <div className="space-y-2">
@@ -68,7 +68,7 @@ export function EscrowProofReputationSection({
               Payment is complete. Highrable is checking the record and will show the trust badge
               here when it is ready.
             </p>
-            {syncMessage ? <p className="text-xs text-amber-800">{syncMessage}</p> : null}
+            {syncMessage ? <p className="text-caption text-warning-text">{syncMessage}</p> : null}
           </div>
         }
       />
@@ -87,42 +87,42 @@ export function EscrowProofReputationSection({
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="hr-text-secondary text-xs">Rating</p>
-              <div className="mt-2 text-sm font-medium">
+              <p className="text-caption text-ink-3">Rating</p>
+              <div className="mt-2 text-body-sm font-medium">
                 <RatingStars rating={reputationRecord.rating} />
               </div>
             </div>
 
             <div>
-              <p className="hr-text-secondary text-xs">Review</p>
-              <p className="hr-text-primary mt-2 text-sm font-semibold">
+              <p className="text-caption text-ink-3">Review</p>
+              <p className="mt-2 text-body-sm font-semibold text-ink">
                 {reputationRecord.reviewText ? "Written feedback included" : "Paid work confirmed"}
               </p>
             </div>
           </div>
 
           {reputationRecord.reviewText ? (
-            <div className="border-t pt-4">
-              <p className="hr-text-secondary text-xs">Client feedback</p>
-              <p className="hr-text-primary mt-1 text-sm leading-relaxed">
+            <div className="border-t border-line pt-4">
+              <p className="text-caption text-ink-3">Client Feedback</p>
+              <p className="mt-1 text-body-sm leading-relaxed text-ink">
                 "{reputationRecord.reviewText}"
               </p>
             </div>
           ) : null}
 
-          <div className="border-t pt-4">
+          <div className="border-t border-line pt-4">
             {reputationRecord.txHash ? (
               <a
                 href={getTxExplorerUrl(reputationRecord.txHash)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hr-mode-text inline-flex items-center gap-1 text-sm hover:underline"
+                className="inline-flex items-center gap-1 text-body-sm font-medium text-accent-text hover:underline"
               >
-                Payment transaction on Stellar
+                Payment Transaction on Stellar
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             ) : (
-              <p className="hr-text-muted text-xs">Transaction link not available</p>
+              <p className="text-caption text-ink-3">Transaction link not available</p>
             )}
           </div>
         </div>
@@ -141,12 +141,15 @@ function TrustInfoRow({
   readonly tone: "muted" | "warning" | "success";
 }) {
   return (
-    <section aria-labelledby="proof-reputation-title" className="space-y-2">
-      <h2 id="proof-reputation-title" className="hr-text-primary text-base font-semibold">
-        Reputation record
+    <section
+      aria-labelledby="proof-reputation-title"
+      className="space-y-3 rounded-hr-lg border border-line bg-surface p-5 sm:p-6"
+    >
+      <h2 id="proof-reputation-title" className="text-section-title font-semibold text-ink">
+        Reputation Record
       </h2>
       <StatusText tone={tone === "muted" ? "neutral" : tone}>{title}</StatusText>
-      <div className="hr-text-secondary max-w-3xl text-sm leading-relaxed">{content}</div>
+      <div className="max-w-3xl text-body-sm leading-relaxed text-ink-2">{content}</div>
     </section>
   );
 }

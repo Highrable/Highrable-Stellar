@@ -56,9 +56,9 @@ export function EscrowProofShareActions({ proof }: { readonly proof: TEscrowProo
   ];
 
   return (
-    <section className="h-full border border-[#e8e8e8] bg-white p-4">
-      <p className="hr-text-muted text-xs">Share</p>
-      <h2 className="mt-2 text-base font-semibold text-[#0a0a0a]">Copy Receipt Details</h2>
+    <section className="h-full rounded-hr-md border border-line bg-surface p-4">
+      <p className="text-caption text-ink-3">Share</p>
+      <h2 className="mt-2 text-card-title font-semibold text-ink">Copy Receipt Details</h2>
       <div className="mt-4 flex flex-wrap gap-2">
         {actions.map((action) => (
           <Button
@@ -67,7 +67,7 @@ export function EscrowProofShareActions({ proof }: { readonly proof: TEscrowProo
             variant="outline"
             disabled={!action.value}
             onClick={() => void handleCopy(action.target, action.value)}
-            className="h-9 rounded-none"
+            className="h-9 rounded-full border-line"
           >
             {copiedTarget === action.target ? (
               <Check className="h-4 w-4" />
@@ -79,9 +79,15 @@ export function EscrowProofShareActions({ proof }: { readonly proof: TEscrowProo
         ))}
       </div>
       {copiedTarget ? (
-        <p className="mt-3 text-sm text-emerald-700">{COPY_SUCCESS_MESSAGE[copiedTarget]}</p>
+        <p role="status" className="mt-3 text-body-sm text-success-text">
+          {COPY_SUCCESS_MESSAGE[copiedTarget]}
+        </p>
       ) : null}
-      {copyError ? <p className="mt-3 text-sm text-red-700">{copyError}</p> : null}
+      {copyError ? (
+        <p role="alert" className="mt-3 text-body-sm text-danger-text">
+          {copyError}
+        </p>
+      ) : null}
     </section>
   );
 }

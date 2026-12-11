@@ -19,6 +19,11 @@
  *    (`onCheckStatus`) when the outcome is `uncertain`. Nothing is ever sent
  *    again automatically; both only run when the person clicks.
  * `top-up`: renders `topUpContent` (the existing swap UI) inside this modal.
+ *
+ * Two-click funding: when the parent runs the two wallet approvals as separate
+ * clicks, pass `steps` (shown on the review screen too), `fundLabel` for the
+ * current click ("Create Payment Hold", then "Lock the Money") and
+ * `description`. `blockedReason` explains why the main button is disabled.
  */
 
 import { AlertTriangle, Check } from "lucide-react";
@@ -69,6 +74,17 @@ interface IFundPaymentModalProps {
   readonly onBackFromTopUp?: () => void;
   readonly onViewReceipt?: () => void;
   readonly onBackToJob?: () => void;
+  /** Main button on the review screen. Defaults to "Fund Payment". */
+  readonly fundLabel?: string;
+  /** Replaces the review screen's default description. */
+  readonly description?: ReactNode;
+  /** Why funding can't start yet; shown as a warning and disables the main button. */
+  readonly blockedReason?: ReactNode;
+  /** Replaces the default info notice on the review screen. */
+  readonly notice?: ReactNode;
+  /** Shows a Refresh Balance button beside the balance. */
+  readonly onRefreshBalance?: () => void;
+  readonly isRefreshingBalance?: boolean;
 }
 
 export function FundPaymentModal({
@@ -91,6 +107,12 @@ export function FundPaymentModal({
   onBackFromTopUp,
   onViewReceipt,
   onBackToJob,
+  fundLabel = "Fund Payment",
+  description,
+  blockedReason,
+  notice,
+  onRefreshBalance,
+  isRefreshingBalance = false,
 }: IFundPaymentModalProps) {
   const close = () => onOpenChange(false);
   const short = balance ? !balance.enough : false;
@@ -167,7 +189,7 @@ export function FundPaymentModal({
       >
         {steps.length > 0 ? <TransactionProgress steps={steps} label="Funding progress" /> : null}
         {error ? (
-          <Notice tone="danger" title={error.title}>
+          <Notice tone={error.uncertain ? "warning" : "danger"} title={error.title}>
             {error.description}
           </Notice>
         ) : null}
@@ -201,21 +223,23 @@ export function FundPaymentModal({
       size="lg"
       title="Fund Payment"
       description={
-        short
+        description ??
+        (short
           ? `Set the money aside so ${freelancerName} can start.`
-          : `Set the money aside so ${freelancerName} can start. You approve this twice in your wallet.`
+          : `Set the money aside so ${freelancerName} can start. You approve this twice in your wallet.`)
       }
       footer={
         <>
           <Button variant="outline" onClick={close}>
             Cancel
           </Button>
-          <Button onClick={onFund} disabled={!balance || short}>
-            Fund Payment
+          <Button onClick={onFund} disabled={!balance || short || Boolean(blockedReason)}>
+            {fundLabel}
           </Button>
         </>
       }
     >
+      {steps.length > 0 ? <TransactionProgress steps={steps} label="Funding progress" /> : null}
       {short ? null : (
         <MoneySummary
           rows={[
@@ -251,12 +275,25 @@ export function FundPaymentModal({
               ? `You need ${balance.shortBy ?? "more"} more ${asset}`
               : "Your balance is enough"}
           </span>
-          <strong className="ml-auto whitespace-nowrap tabular-nums">
-            <span className="sr-only">Your balance: </span>
-            {balance.amount} {asset}
-          </strong>
+          <span className="ml-auto flex items-center gap-2">
+            <strong className="whitespace-nowrap tabular-nums">
+              <span className="sr-only">Your balance: </span>
+              {balance.amount} {asset}
+            </strong>
+            {onRefreshBalance ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={onRefreshBalance}
+                disabled={isRefreshingBalance}
+              >
+                {isRefreshingBalance ? "Refreshing…" : "Refresh"}
+              </Button>
+            ) : null}
+          </span>
         </div>
       ) : null}
+      {blockedReason ? <Notice tone="warning">{blockedReason}</Notice> : null}
       {short ? (
         <>
           <p className="m-0 text-body-sm text-ink-2">
@@ -268,6 +305,8 @@ export function FundPaymentModal({
             </Button>
           ) : null}
         </>
+      ) : notice !== undefined ? (
+        notice
       ) : (
         <Notice tone="info">
           The money waits in a Stellar smart contract, not with Highrable. It goes to{" "}

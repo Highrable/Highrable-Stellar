@@ -3,8 +3,8 @@
  * wonders whether to click again. One component for funding, releasing
  * payment, marking a dispute, settling, and admin access changes.
  *
- * Each step is `done` (green tick), `current` (spinner), `todo` (empty) or
- * `failed` (red). The current step's `detail` says what the person should do
+ * Each step is `done` (green tick), `current` (spinner), `next` (accent ring,
+ * waiting for the person to start it), `todo` (empty) or `failed` (red). The current step's `detail` says what the person should do
  * ("Waiting for you to approve in your wallet") or what we're waiting for
  * ("Usually takes a few seconds"). Done steps show their `time`; admins can
  * get a `link` ("View on Stellar Expert").
@@ -20,7 +20,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../../lib/utils";
 
-export type TTransactionStepState = "done" | "current" | "todo" | "failed";
+export type TTransactionStepState = "done" | "current" | "next" | "todo" | "failed";
 
 export interface ITransactionStep {
   readonly id: string;
@@ -35,6 +35,7 @@ export interface ITransactionStep {
 const DOT: Record<TTransactionStepState, string> = {
   done: "border-success-line bg-success-soft text-success-text",
   current: "border-accent-text text-accent-text",
+  next: "border-accent-text text-accent-text",
   todo: "border-line-strong text-ink-3",
   failed: "border-danger-line bg-danger-soft text-danger-text",
 };
@@ -42,6 +43,7 @@ const DOT: Record<TTransactionStepState, string> = {
 const STATE_LABEL: Record<TTransactionStepState, string> = {
   done: "Done",
   current: "In progress",
+  next: "Ready to start",
   todo: "Not started",
   failed: "Failed",
 };

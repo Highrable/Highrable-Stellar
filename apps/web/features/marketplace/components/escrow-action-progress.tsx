@@ -5,7 +5,7 @@ import React from "react";
 
 import type { TMarketplaceEscrowProgress } from "../types";
 
-const PROGRESS_LABELS: Record<TMarketplaceEscrowProgress, string> = {
+export const PROGRESS_LABELS: Record<TMarketplaceEscrowProgress, string> = {
   preparing: "Preparing transaction…",
   simulating: "Checking the transaction…",
   awaiting_signature: "Waiting for your wallet signature…",

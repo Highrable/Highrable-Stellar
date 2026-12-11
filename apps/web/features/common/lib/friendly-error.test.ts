@@ -69,3 +69,16 @@ describe("toFriendlyError", () => {
     );
   });
 });
+
+describe("toFriendlyError with escrow bookkeeping messages", () => {
+  it("never suggests a resend after Stellar confirmed or may still confirm", () => {
+    for (const message of [
+      "Stellar confirmed transaction abc, but local escrow bookkeeping could not be completed. Wallet signing was rejected.",
+      "Stellar has not confirmed transaction abc; escrow ID recovery could not establish its outcome. The transaction remains pending. Check its status before retrying. On-chain transaction failed: x",
+    ]) {
+      const result = toFriendlyError(new Error(message), "x");
+      expect(result.moneyMoved).toBe("unknown");
+      expect(result.action).toBe("check-status");
+    }
+  });
+});

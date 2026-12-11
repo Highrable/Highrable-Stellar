@@ -18,6 +18,7 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { CancellationEligibilityNotice, CancelWorkButton } from "@/features/cancellations";
 import { VerifiedReviewCard } from "@/features/common/components/reputation/verified-review-card";
+import { MONEY_WORDS } from "@/features/common/lib/money-words";
 import { DisputeActionGuardNotice, OpenDisputeButton } from "@/features/disputes";
 import { useEscrowActions } from "@/features/marketplace/hooks/use-escrow-actions";
 import { useSyncActions } from "@/features/marketplace/hooks/use-sync-actions";
@@ -27,6 +28,7 @@ import {
   getMarketplaceStatusMeta,
 } from "@/features/marketplace/lib/escrow-status";
 import { getJobSafetyLabel, getJobSafetyStatus } from "@/features/marketplace/lib/job-safety";
+import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { WorkProofSubmissionPanel } from "@/features/work-submissions/components/work-proof-submission-panel";
 import { api } from "@repo/convex-client";
 import { SafetyInfoDisclosure } from "@repo/ui/components/highrable/safety-info-disclosure";
@@ -48,6 +50,7 @@ import type { TConvexDoc } from "@repo/convex-client";
 
 import { EscrowActionProgress } from "./escrow-action-progress";
 import { EscrowSection } from "./escrow-section";
+import { FundPaymentFlow } from "./fund-payment-flow";
 import { JobSafetyBadge } from "./job-safety-badge";
 import { ReleasePaymentDialog } from "./release-payment-dialog";
 import { StatusBadge } from "./status-badge";
@@ -85,6 +88,7 @@ export function EscrowActionPanel({
   const showWorkActions = workflowStep !== "hiring";
   const [isReleaseDialogOpen, setIsReleaseDialogOpen] = useState(false);
   const [isPaymentFlowOpen, setIsPaymentFlowOpen] = useState(false);
+  const [isFundFlowOpen, setIsFundFlowOpen] = useState(false);
 
   const { walletState } = useWallet();
   const walletIdentity = useHighrableWalletIdentity();
@@ -243,6 +247,32 @@ export function EscrowActionPanel({
           actionLabel: "fund this payment hold",
         })
       : stablecoinReadiness.error;
+  const selectedFreelancerUser = useQuery(
+    api.users.queries.getUserByWallet,
+    job.selectedFreelancerWallet ? { walletAddress: job.selectedFreelancerWallet } : "skip",
+  );
+  const freelancerName =
+    selectedFreelancerUser?.name?.trim() || shortenWalletAddress(job.selectedFreelancerWallet);
+  // The client funds from one window: step 1 creates the payment hold, step 2 locks the money.
+  const fundStage =
+    currentStatus === "selected" && !escrow
+      ? "create"
+      : currentStatus === "created"
+        ? "lock"
+        : null;
+  const showClientFunding = showHiringActions && role === "client" && fundStage !== null;
+  const fundBlockedReason =
+    fundStage === null
+      ? undefined
+      : !isStablecoinConfigured && jobEscrowAsset?.kind === "stablecoin"
+        ? (stablecoinConfigValidation.message ?? "Digital dollar token contract is not configured.")
+        : !isJobAssetSupported
+          ? (jobEscrowAsset?.readinessMessage ?? getUnsupportedEscrowAssetMessage())
+          : fundStage === "create" && !actionGuards.createEscrow.canAct
+            ? (actionGuards.createEscrow.reason ?? undefined)
+            : fundStage === "lock" && !actionGuards.fundEscrow.canAct
+              ? (actionGuards.fundEscrow.reason ?? undefined)
+              : undefined;
   const hasReleasedCompletion = currentStatus === "released" || currentStatus === "completed";
   const showPendingVerifiedSync =
     hasReleasedCompletion && escrow?.status === "released" && reputationRecord === null;
@@ -287,359 +317,331 @@ export function EscrowActionPanel({
               </p>
             </div>
 
-            <ResponsiveDialog open={isPaymentFlowOpen} onOpenChange={setIsPaymentFlowOpen}>
-              <ResponsiveDialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
-                >
-                  {workflowStep === "work" ? "Work actions" : "Payment steps"}
+            {showClientFunding ? (
+              <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
+                {fundStage === "lock" ? (
+                  <CancelWorkButton job={job} escrow={escrow} showEligibilityDisclosure={false} />
+                ) : null}
+                <Button type="button" onClick={() => setIsFundFlowOpen(true)}>
+                  {fundStage === "lock" ? MONEY_WORDS.lockMoneyStep : MONEY_WORDS.fund}
                 </Button>
-              </ResponsiveDialogTrigger>
+              </div>
+            ) : null}
 
-              <ResponsiveDialogContent className="max-w-3xl">
-                <ResponsiveDialogHeader>
-                  <ResponsiveDialogTitle>
+            <FundPaymentFlow
+              open={isFundFlowOpen}
+              onOpenChange={setIsFundFlowOpen}
+              stage={fundStage ?? "lock"}
+              jobTitle={job.title}
+              freelancerName={freelancerName}
+              amount={job.budget}
+              assetSymbol={escrowAssetSymbol}
+              assetKind={jobEscrowAsset?.kind}
+              jobAssetContractId={job.asset}
+              walletAddress={walletIdentity.walletAddress}
+              walletType={walletIdentity.walletType}
+              readiness={stablecoinReadiness}
+              blockedReason={fundBlockedReason}
+              pendingAction={pendingAction}
+              progress={progress}
+              error={error}
+              txExplorerUrl={txExplorerUrl}
+              createEscrow={createEscrow}
+              fundEscrow={fundEscrow}
+            />
+
+            {showClientFunding ? null : (
+              <ResponsiveDialog open={isPaymentFlowOpen} onOpenChange={setIsPaymentFlowOpen}>
+                <ResponsiveDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
+                  >
                     {workflowStep === "work" ? "Work actions" : "Payment steps"}
-                  </ResponsiveDialogTitle>
-                  <ResponsiveDialogDescription>
-                    {currentStatusMeta.description}
-                  </ResponsiveDialogDescription>
-                </ResponsiveDialogHeader>
+                  </Button>
+                </ResponsiveDialogTrigger>
 
-                <ResponsiveDialogBody>
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-4">
-                    <div className="flex flex-wrap gap-2">
-                      <JobSafetyBadge status={safetyStatus.status} />
-                      {shouldShowMarketplaceStatusBadge ? (
-                        <StatusBadge label={currentStatus} />
-                      ) : null}
-                    </div>
+                <ResponsiveDialogContent className="max-w-3xl">
+                  <ResponsiveDialogHeader>
+                    <ResponsiveDialogTitle>
+                      {workflowStep === "work" ? "Work actions" : "Payment steps"}
+                    </ResponsiveDialogTitle>
+                    <ResponsiveDialogDescription>
+                      {currentStatusMeta.description}
+                    </ResponsiveDialogDescription>
+                  </ResponsiveDialogHeader>
 
-                    <SafetyInfoDisclosure>
-                      {cancellationEligibility ? (
-                        <CancellationEligibilityNotice eligibility={cancellationEligibility} />
-                      ) : null}
-                      {safetyStatus.status === "unfunded" ? (
-                        <TrustSafetyNotice
-                          type={role === "selectedFreelancer" ? "selected_unfunded" : "unfunded"}
-                          compact
-                        />
-                      ) : null}
-                      {safetyStatus.status === "escrow_created" ? (
-                        <TrustSafetyNotice
-                          type={role === "client" ? "client_funding" : "selected_unfunded"}
-                          compact
-                        />
-                      ) : null}
-                      {safetyStatus.status === "verified_funded" ? (
-                        <TrustSafetyNotice type="verified_funded" compact />
-                      ) : null}
-                      {currentStatusMeta.trustWarning ? (
-                        <TrustWarning message={currentStatusMeta.trustWarning} />
-                      ) : null}
-                      {walletIdentity.walletType ? (
-                        <p className="font-sans text-xs text-muted-foreground">
-                          {isPasskeyMode
-                            ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
-                            : "Signing with Freighter or WalletConnect."}
-                        </p>
-                      ) : null}
-                      {activeDispute ? <DisputeActionGuardNotice /> : null}
+                  <ResponsiveDialogBody>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+                      <div className="flex flex-wrap gap-2">
+                        <JobSafetyBadge status={safetyStatus.status} />
+                        {shouldShowMarketplaceStatusBadge ? (
+                          <StatusBadge label={currentStatus} />
+                        ) : null}
+                      </div>
 
-                      {!isStablecoinConfigured ? (
-                        <TrustWarning
-                          message={
-                            stablecoinConfigValidation.message ??
-                            "Digital dollar token contract is not configured."
-                          }
-                        />
-                      ) : null}
-
-                      {!isJobAssetSupported ? (
-                        <TrustWarning
-                          message={
-                            jobEscrowAsset?.readinessMessage ?? getUnsupportedEscrowAssetMessage()
-                          }
-                        />
-                      ) : null}
-
-                      {jobEscrowAsset?.kind === "native_xlm" ? (
-                        <div className="space-y-2">
-                          <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
-                          {isPasskeyMode ? (
-                            <p className="text-sm text-muted-foreground">
-                              XLM escrow will be funded through your passkey smart account using the
-                              native XLM token contract.
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </SafetyInfoDisclosure>
-                  </div>
-
-                  {showHiringActions && currentStatus === "open" ? (
-                    <p className="hr-text-secondary font-sans text-sm">
-                      Waiting for client to select a freelancer. Once selected, payment hold setup
-                      will begin.
-                    </p>
-                  ) : null}
-
-                  {showHiringActions && currentStatus === "selected" && !escrow ? (
-                    <EscrowSection
-                      ariaLabel="Create payment hold action"
-                      role={role}
-                      allowedRoles={["client", "selectedFreelancer", "other"]}
-                      helperText={
-                        role === "client"
-                          ? "Create a payment hold record to secure payments during the project."
-                          : undefined
-                      }
-                      warningText={
-                        role === "selectedFreelancer"
-                          ? "Waiting for client to create and fund payment hold. Do not start work until payment is confirmed."
-                          : role === "client" && !isJobAssetSupported
-                            ? (jobEscrowAsset?.readinessMessage ??
-                              getUnsupportedEscrowAssetMessage())
-                            : role === "client" && createEscrowBalanceWarning
-                              ? createEscrowBalanceWarning
-                              : role === "client" && !actionGuards.createEscrow.canAct
-                                ? actionGuards.createEscrow.reason
-                                : undefined
-                      }
-                      infoText={
-                        role !== "client" && role !== "selectedFreelancer"
-                          ? "Client has selected a freelancer. Payment Hold setup begins next."
-                          : undefined
-                      }
-                    >
-                      {role === "client" ? (
-                        <div className="space-y-3">
-                          <StablecoinBalancePanel
-                            walletAddress={walletIdentity.walletAddress}
-                            requiredAmount={job.budget}
-                            tokenContractId={job.asset || stablecoinConfig.tokenContractId}
-                            asset={jobEscrowAsset ?? undefined}
-                            enabled={currentStatus === "selected" && role === "client"}
-                            readinessState={stablecoinReadiness}
-                            isRefreshDisabled={isPending}
+                      <SafetyInfoDisclosure>
+                        {cancellationEligibility ? (
+                          <CancellationEligibilityNotice eligibility={cancellationEligibility} />
+                        ) : null}
+                        {safetyStatus.status === "unfunded" ? (
+                          <TrustSafetyNotice
+                            type={role === "selectedFreelancer" ? "selected_unfunded" : "unfunded"}
+                            compact
                           />
+                        ) : null}
+                        {safetyStatus.status === "escrow_created" ? (
+                          <TrustSafetyNotice
+                            type={role === "client" ? "client_funding" : "selected_unfunded"}
+                            compact
+                          />
+                        ) : null}
+                        {safetyStatus.status === "verified_funded" ? (
+                          <TrustSafetyNotice type="verified_funded" compact />
+                        ) : null}
+                        {currentStatusMeta.trustWarning ? (
+                          <TrustWarning message={currentStatusMeta.trustWarning} />
+                        ) : null}
+                        {walletIdentity.walletType ? (
+                          <p className="font-sans text-xs text-muted-foreground">
+                            {isPasskeyMode
+                              ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
+                              : "Signing with Freighter or WalletConnect."}
+                          </p>
+                        ) : null}
+                        {activeDispute ? <DisputeActionGuardNotice /> : null}
 
-                          {jobEscrowAsset?.kind === "stablecoin" &&
-                          stablecoinReadiness.hasSufficientBalance === false ? (
-                            <XlmToUsdcTopUpPanel
-                              walletAddress={walletIdentity.walletAddress}
-                              walletType={walletIdentity.walletType}
-                              missingUsdcAmount={stablecoinReadiness.deficitDisplay}
-                              usdcBalance={stablecoinReadiness.balanceDisplay}
-                              jobAssetContractId={job.asset || stablecoinConfig.tokenContractId}
-                              onRefreshBalance={stablecoinReadiness.refresh}
-                              canFundEscrow={false}
-                              isFundEscrowPending={pendingAction === "fund_escrow"}
-                            />
-                          ) : null}
+                        {!isStablecoinConfigured ? (
+                          <TrustWarning
+                            message={
+                              stablecoinConfigValidation.message ??
+                              "Digital dollar token contract is not configured."
+                            }
+                          />
+                        ) : null}
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              disabled={isCreateEscrowDisabled}
-                              onClick={() => void createEscrow()}
-                              className="disabled:cursor-not-allowed disabled:opacity-60"
-                              aria-label="Create payment hold for selected freelancer"
-                            >
-                              {getActionButtonLabel(
-                                "Set Aside Payment",
-                                pendingAction === "create_escrow",
-                                "Setting Aside Payment...",
-                              )}
-                            </Button>
-                            {createEscrowBalanceWarning ? (
-                              <SafetyInfoDisclosure label="View payment hold balance requirement">
-                                <TrustWarning message={createEscrowBalanceWarning} />
-                                {jobEscrowAsset?.kind === "stablecoin" ? (
-                                  <p className="text-sm text-muted-foreground">
-                                    Use the Stellar path payment panel in this section to convert
-                                    XLM into {escrowAssetSymbol}, then refresh the balance.
-                                  </p>
-                                ) : (
-                                  <p className="text-sm text-muted-foreground">
-                                    Buy or receive more {escrowAssetSymbol}, then refresh your
-                                    escrow balance.
-                                  </p>
-                                )}
-                              </SafetyInfoDisclosure>
+                        {!isJobAssetSupported ? (
+                          <TrustWarning
+                            message={
+                              jobEscrowAsset?.readinessMessage ?? getUnsupportedEscrowAssetMessage()
+                            }
+                          />
+                        ) : null}
+
+                        {jobEscrowAsset?.kind === "native_xlm" ? (
+                          <div className="space-y-2">
+                            <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
+                            {isPasskeyMode ? (
+                              <p className="text-sm text-muted-foreground">
+                                XLM escrow will be funded through your passkey smart account using
+                                the native XLM token contract.
+                              </p>
                             ) : null}
                           </div>
-                        </div>
-                      ) : null}
-                    </EscrowSection>
-                  ) : null}
+                        ) : null}
+                      </SafetyInfoDisclosure>
+                    </div>
 
-                  {showHiringActions && currentStatus === "created" ? (
-                    <EscrowSection
-                      ariaLabel="Fund payment hold action"
-                      role={role}
-                      allowedRoles={["client", "selectedFreelancer"]}
-                      helperText={
-                        role === "client"
-                          ? "Set the money aside safely. Once funded, the freelancer can begin work."
-                          : undefined
-                      }
-                      warningText={
-                        role === "selectedFreelancer"
-                          ? "Payment Hold created. Waiting for client to fund and confirm work can begin."
-                          : role === "client" &&
-                              !isStablecoinConfigured &&
-                              jobEscrowAsset?.kind === "stablecoin"
-                            ? stablecoinConfigValidation.message
+                    {showHiringActions && currentStatus === "open" ? (
+                      <p className="hr-text-secondary font-sans text-sm">
+                        Waiting for client to select a freelancer. Once selected, payment hold setup
+                        will begin.
+                      </p>
+                    ) : null}
+
+                    {showHiringActions && currentStatus === "selected" && !escrow ? (
+                      <EscrowSection
+                        ariaLabel="Create payment hold action"
+                        role={role}
+                        allowedRoles={["client", "selectedFreelancer", "other"]}
+                        helperText={
+                          role === "client"
+                            ? "Create a payment hold record to secure payments during the project."
+                            : undefined
+                        }
+                        warningText={
+                          role === "selectedFreelancer"
+                            ? "Waiting for client to create and fund payment hold. Do not start work until payment is confirmed."
                             : role === "client" && !isJobAssetSupported
                               ? (jobEscrowAsset?.readinessMessage ??
                                 getUnsupportedEscrowAssetMessage())
-                              : role === "client" &&
-                                  stablecoinReadiness.hasSufficientBalance === false
-                                ? fundEscrowBalanceWarning
-                                : role === "client" && fundEscrowBalanceWarning
-                                  ? fundEscrowBalanceWarning
-                                  : role === "client" && !actionGuards.fundEscrow.canAct
-                                    ? actionGuards.fundEscrow.reason
-                                    : undefined
-                      }
-                    >
-                      {role === "client" ? (
-                        <div className="space-y-3">
-                          <TrustSafetyNotice type="client_funding" compact />
-                          <StablecoinBalancePanel
-                            walletAddress={walletIdentity.walletAddress}
-                            requiredAmount={job.budget}
-                            tokenContractId={job.asset || stablecoinConfig.tokenContractId}
-                            asset={jobEscrowAsset ?? undefined}
-                            enabled={currentStatus === "created" && role === "client"}
-                            readinessState={stablecoinReadiness}
-                            isRefreshDisabled={isPending}
-                          />
-
-                          {jobEscrowAsset?.kind === "stablecoin" &&
-                          stablecoinReadiness.hasSufficientBalance === false ? (
-                            <XlmToUsdcTopUpPanel
-                              walletAddress={walletIdentity.walletAddress}
-                              walletType={walletIdentity.walletType}
-                              missingUsdcAmount={stablecoinReadiness.deficitDisplay}
-                              usdcBalance={stablecoinReadiness.balanceDisplay}
-                              jobAssetContractId={job.asset || stablecoinConfig.tokenContractId}
-                              onRefreshBalance={stablecoinReadiness.refresh}
-                              onFundEscrow={async () => {
-                                await fundEscrow();
-                              }}
-                              canFundEscrow={false}
-                              isFundEscrowPending={pendingAction === "fund_escrow"}
-                            />
-                          ) : null}
-
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              disabled={isFundEscrowDisabled}
-                              onClick={() => void fundEscrow()}
-                              className="disabled:cursor-not-allowed disabled:opacity-60"
-                              aria-label="Fund payment hold and lock payment"
-                            >
-                              {getActionButtonLabel(
-                                "Secure Payment",
-                                pendingAction === "fund_escrow",
-                                "Funding Payment Hold...",
-                              )}
-                            </Button>
-                            <CancelWorkButton
-                              job={job}
-                              escrow={escrow}
-                              showEligibilityDisclosure={false}
-                            />
-                          </div>
-                        </div>
-                      ) : null}
-                    </EscrowSection>
-                  ) : null}
-
-                  {showWorkActions && currentStatus === "funded" ? (
-                    <EscrowSection
-                      ariaLabel="Submit work action"
-                      role={role}
-                      allowedRoles={["selectedFreelancer", "client"]}
-                      helperText={
-                        role === "selectedFreelancer"
-                          ? "Submit completed work. Client will review and approve payment release."
-                          : role === "client"
-                            ? job.selectedFreelancerWallet
-                              ? "Payment Hold funded and locked. Waiting for freelancer to submit work."
-                              : "Payment Hold funded and locked. Select a freelancer from the applications list."
+                              : role === "client" && createEscrowBalanceWarning
+                                ? createEscrowBalanceWarning
+                                : role === "client" && !actionGuards.createEscrow.canAct
+                                  ? actionGuards.createEscrow.reason
+                                  : undefined
+                        }
+                        infoText={
+                          role !== "client" && role !== "selectedFreelancer"
+                            ? "Client has selected a freelancer. Payment Hold setup begins next."
                             : undefined
-                      }
-                    >
-                      {role === "selectedFreelancer" ? (
-                        <div className="space-y-3">
-                          <OpenDisputeButton
-                            job={job}
-                            escrow={escrow}
-                            parentType="escrow"
-                            parentId={escrow?._id ?? job._id}
-                            disabled={isPending || !actionGuards.markDisputed.canAct}
-                          />
-                        </div>
-                      ) : null}
-
-                      {role === "client" ? (
-                        <div className="space-y-3">
-                          <div className="flex flex-wrap gap-2">
-                            <CancelWorkButton
-                              job={job}
-                              escrow={escrow}
-                              showEligibilityDisclosure={false}
+                        }
+                      >
+                        {role === "client" ? (
+                          <div className="space-y-3">
+                            <StablecoinBalancePanel
+                              walletAddress={walletIdentity.walletAddress}
+                              requiredAmount={job.budget}
+                              tokenContractId={job.asset || stablecoinConfig.tokenContractId}
+                              asset={jobEscrowAsset ?? undefined}
+                              enabled={currentStatus === "selected" && role === "client"}
+                              readinessState={stablecoinReadiness}
+                              isRefreshDisabled={isPending}
                             />
-                            {job.selectedFreelancerWallet ? (
-                              <OpenDisputeButton
-                                job={job}
-                                escrow={escrow}
-                                parentType="escrow"
-                                parentId={escrow?._id ?? job._id}
-                                disabled={isPending || !actionGuards.markDisputed.canAct}
+
+                            {jobEscrowAsset?.kind === "stablecoin" &&
+                            stablecoinReadiness.hasSufficientBalance === false ? (
+                              <XlmToUsdcTopUpPanel
+                                walletAddress={walletIdentity.walletAddress}
+                                walletType={walletIdentity.walletType}
+                                missingUsdcAmount={stablecoinReadiness.deficitDisplay}
+                                usdcBalance={stablecoinReadiness.balanceDisplay}
+                                jobAssetContractId={job.asset || stablecoinConfig.tokenContractId}
+                                onRefreshBalance={stablecoinReadiness.refresh}
+                                canFundEscrow={false}
+                                isFundEscrowPending={pendingAction === "fund_escrow"}
                               />
                             ) : null}
-                          </div>
-                        </div>
-                      ) : null}
-                    </EscrowSection>
-                  ) : null}
 
-                  {showWorkActions && currentStatus === "submitted" ? (
-                    <EscrowSection
-                      ariaLabel="Approve and release payment action"
-                      role={role}
-                      allowedRoles={["client", "selectedFreelancer"]}
-                      warningText={
-                        role === "selectedFreelancer"
-                          ? "Work submitted. Waiting for client to review and approve payment."
-                          : role === "client" && !actionGuards.releasePayment.canAct
-                            ? actionGuards.releasePayment.reason
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                disabled={isCreateEscrowDisabled}
+                                onClick={() => void createEscrow()}
+                                className="disabled:cursor-not-allowed disabled:opacity-60"
+                                aria-label="Create payment hold for selected freelancer"
+                              >
+                                {getActionButtonLabel(
+                                  "Set Aside Payment",
+                                  pendingAction === "create_escrow",
+                                  "Setting Aside Payment...",
+                                )}
+                              </Button>
+                              {createEscrowBalanceWarning ? (
+                                <SafetyInfoDisclosure label="View payment hold balance requirement">
+                                  <TrustWarning message={createEscrowBalanceWarning} />
+                                  {jobEscrowAsset?.kind === "stablecoin" ? (
+                                    <p className="text-sm text-muted-foreground">
+                                      Use the Stellar path payment panel in this section to convert
+                                      XLM into {escrowAssetSymbol}, then refresh the balance.
+                                    </p>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                      Buy or receive more {escrowAssetSymbol}, then refresh your
+                                      escrow balance.
+                                    </p>
+                                  )}
+                                </SafetyInfoDisclosure>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : null}
+                      </EscrowSection>
+                    ) : null}
+
+                    {showHiringActions && currentStatus === "created" ? (
+                      <EscrowSection
+                        ariaLabel="Fund payment hold action"
+                        role={role}
+                        allowedRoles={["client", "selectedFreelancer"]}
+                        helperText={
+                          role === "client"
+                            ? "Set the money aside safely. Once funded, the freelancer can begin work."
                             : undefined
-                      }
-                    >
-                      {role === "client" ? (
-                        <>
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              disabled={isPending || !actionGuards.releasePayment.canAct}
-                              onClick={() => setIsReleaseDialogOpen(true)}
-                              className="disabled:cursor-not-allowed disabled:opacity-60"
-                              aria-label="Approve work and release payment to freelancer"
-                            >
-                              {getActionButtonLabel(
-                                "Review & Release",
-                                pendingAction === "release_payment",
-                                "Releasing Payment...",
-                              )}
-                            </Button>
+                        }
+                        warningText={
+                          role === "selectedFreelancer"
+                            ? "Payment Hold created. Waiting for client to fund and confirm work can begin."
+                            : role === "client" &&
+                                !isStablecoinConfigured &&
+                                jobEscrowAsset?.kind === "stablecoin"
+                              ? stablecoinConfigValidation.message
+                              : role === "client" && !isJobAssetSupported
+                                ? (jobEscrowAsset?.readinessMessage ??
+                                  getUnsupportedEscrowAssetMessage())
+                                : role === "client" &&
+                                    stablecoinReadiness.hasSufficientBalance === false
+                                  ? fundEscrowBalanceWarning
+                                  : role === "client" && fundEscrowBalanceWarning
+                                    ? fundEscrowBalanceWarning
+                                    : role === "client" && !actionGuards.fundEscrow.canAct
+                                      ? actionGuards.fundEscrow.reason
+                                      : undefined
+                        }
+                      >
+                        {role === "client" ? (
+                          <div className="space-y-3">
+                            <TrustSafetyNotice type="client_funding" compact />
+                            <StablecoinBalancePanel
+                              walletAddress={walletIdentity.walletAddress}
+                              requiredAmount={job.budget}
+                              tokenContractId={job.asset || stablecoinConfig.tokenContractId}
+                              asset={jobEscrowAsset ?? undefined}
+                              enabled={currentStatus === "created" && role === "client"}
+                              readinessState={stablecoinReadiness}
+                              isRefreshDisabled={isPending}
+                            />
+
+                            {jobEscrowAsset?.kind === "stablecoin" &&
+                            stablecoinReadiness.hasSufficientBalance === false ? (
+                              <XlmToUsdcTopUpPanel
+                                walletAddress={walletIdentity.walletAddress}
+                                walletType={walletIdentity.walletType}
+                                missingUsdcAmount={stablecoinReadiness.deficitDisplay}
+                                usdcBalance={stablecoinReadiness.balanceDisplay}
+                                jobAssetContractId={job.asset || stablecoinConfig.tokenContractId}
+                                onRefreshBalance={stablecoinReadiness.refresh}
+                                onFundEscrow={async () => {
+                                  await fundEscrow();
+                                }}
+                                canFundEscrow={false}
+                                isFundEscrowPending={pendingAction === "fund_escrow"}
+                              />
+                            ) : null}
+
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                disabled={isFundEscrowDisabled}
+                                onClick={() => void fundEscrow()}
+                                className="disabled:cursor-not-allowed disabled:opacity-60"
+                                aria-label="Fund payment hold and lock payment"
+                              >
+                                {getActionButtonLabel(
+                                  "Secure Payment",
+                                  pendingAction === "fund_escrow",
+                                  "Funding Payment Hold...",
+                                )}
+                              </Button>
+                              <CancelWorkButton
+                                job={job}
+                                escrow={escrow}
+                                showEligibilityDisclosure={false}
+                              />
+                            </div>
+                          </div>
+                        ) : null}
+                      </EscrowSection>
+                    ) : null}
+
+                    {showWorkActions && currentStatus === "funded" ? (
+                      <EscrowSection
+                        ariaLabel="Submit work action"
+                        role={role}
+                        allowedRoles={["selectedFreelancer", "client"]}
+                        helperText={
+                          role === "selectedFreelancer"
+                            ? "Submit completed work. Client will review and approve payment release."
+                            : role === "client"
+                              ? job.selectedFreelancerWallet
+                                ? "Payment Hold funded and locked. Waiting for freelancer to submit work."
+                                : "Payment Hold funded and locked. Select a freelancer from the applications list."
+                              : undefined
+                        }
+                      >
+                        {role === "selectedFreelancer" ? (
+                          <div className="space-y-3">
                             <OpenDisputeButton
                               job={job}
                               escrow={escrow}
@@ -648,111 +650,174 @@ export function EscrowActionPanel({
                               disabled={isPending || !actionGuards.markDisputed.canAct}
                             />
                           </div>
-                        </>
-                      ) : null}
+                        ) : null}
 
-                      {role === "selectedFreelancer" ? (
-                        <OpenDisputeButton
-                          job={job}
-                          escrow={escrow}
-                          parentType="escrow"
-                          parentId={escrow?._id ?? job._id}
-                          disabled={isPending || !actionGuards.markDisputed.canAct}
-                        />
-                      ) : null}
-                    </EscrowSection>
-                  ) : null}
+                        {role === "client" ? (
+                          <div className="space-y-3">
+                            <div className="flex flex-wrap gap-2">
+                              <CancelWorkButton
+                                job={job}
+                                escrow={escrow}
+                                showEligibilityDisclosure={false}
+                              />
+                              {job.selectedFreelancerWallet ? (
+                                <OpenDisputeButton
+                                  job={job}
+                                  escrow={escrow}
+                                  parentType="escrow"
+                                  parentId={escrow?._id ?? job._id}
+                                  disabled={isPending || !actionGuards.markDisputed.canAct}
+                                />
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : null}
+                      </EscrowSection>
+                    ) : null}
 
-                  {showWorkActions && role === "client" && escrow?.status === "submitted" ? (
-                    <ReleasePaymentDialog
-                      isOpen={isReleaseDialogOpen}
-                      isSubmitting={isPending && pendingAction === "release_payment"}
-                      jobTitle={job.title}
-                      freelancerWallet={job.selectedFreelancerWallet ?? "-"}
-                      amount={job.budget}
-                      asset={job.asset}
-                      errorMessage={pendingAction === "release_payment" ? error : null}
-                      onOpenChange={setIsReleaseDialogOpen}
-                      onConfirm={handleConfirmRelease}
-                    />
-                  ) : null}
+                    {showWorkActions && currentStatus === "submitted" ? (
+                      <EscrowSection
+                        ariaLabel="Approve and release payment action"
+                        role={role}
+                        allowedRoles={["client", "selectedFreelancer"]}
+                        warningText={
+                          role === "selectedFreelancer"
+                            ? "Work submitted. Waiting for client to review and approve payment."
+                            : role === "client" && !actionGuards.releasePayment.canAct
+                              ? actionGuards.releasePayment.reason
+                              : undefined
+                        }
+                      >
+                        {role === "client" ? (
+                          <>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                disabled={isPending || !actionGuards.releasePayment.canAct}
+                                onClick={() => setIsReleaseDialogOpen(true)}
+                                className="disabled:cursor-not-allowed disabled:opacity-60"
+                                aria-label="Approve work and release payment to freelancer"
+                              >
+                                {getActionButtonLabel(
+                                  "Review & Release",
+                                  pendingAction === "release_payment",
+                                  "Releasing Payment...",
+                                )}
+                              </Button>
+                              <OpenDisputeButton
+                                job={job}
+                                escrow={escrow}
+                                parentType="escrow"
+                                parentId={escrow?._id ?? job._id}
+                                disabled={isPending || !actionGuards.markDisputed.canAct}
+                              />
+                            </div>
+                          </>
+                        ) : null}
 
-                  {showWorkActions && hasReleasedCompletion ? (
-                    <div
-                      className="space-y-3"
-                      role="region"
-                      aria-label="Payment completion and reputation record"
-                    >
-                      <p className="text-sm font-medium text-emerald-800">
-                        ✓ Payment released successfully.
-                      </p>
+                        {role === "selectedFreelancer" ? (
+                          <OpenDisputeButton
+                            job={job}
+                            escrow={escrow}
+                            parentType="escrow"
+                            parentId={escrow?._id ?? job._id}
+                            disabled={isPending || !actionGuards.markDisputed.canAct}
+                          />
+                        ) : null}
+                      </EscrowSection>
+                    ) : null}
 
-                      {escrow && reputationRecord ? (
-                        <VerifiedReviewCard
-                          compact
-                          jobTitle={job.title}
-                          escrowId={escrow.escrowId}
-                          clientWallet={escrow.clientWallet}
-                          freelancerWallet={escrow.freelancerWallet ?? ""}
-                          amount={escrow.amount}
-                          asset={escrow.asset}
-                          rating={reputationRecord.rating}
-                          reviewText={reputationRecord.reviewText}
-                          reviewHash={reputationRecord.reviewHash}
-                          txHash={reputationRecord.txHash ?? escrow.releaseTxHash}
-                          createdAt={reputationRecord.createdAt}
-                        />
-                      ) : null}
+                    {showWorkActions && role === "client" && escrow?.status === "submitted" ? (
+                      <ReleasePaymentDialog
+                        isOpen={isReleaseDialogOpen}
+                        isSubmitting={isPending && pendingAction === "release_payment"}
+                        jobTitle={job.title}
+                        freelancerWallet={job.selectedFreelancerWallet ?? "-"}
+                        amount={job.budget}
+                        asset={job.asset}
+                        errorMessage={pendingAction === "release_payment" ? error : null}
+                        onOpenChange={setIsReleaseDialogOpen}
+                        onConfirm={handleConfirmRelease}
+                      />
+                    ) : null}
 
-                      {showPendingVerifiedSync ? (
-                        <div className="space-y-3 border-l-2 border-amber-400 py-1 pl-3 text-sm text-amber-900">
-                          <p>
-                            Payment released. The verified reputation record is syncing from Stellar
-                            blockchain.
-                          </p>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            disabled={isSyncing}
-                            onClick={() => void syncReputationRecord()}
-                            className="h-8 rounded-lg border-amber-300 px-3 py-1.5 text-xs hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-70"
-                            aria-label="Manually sync reputation record from blockchain"
-                          >
-                            {isSyncing ? "Syncing..." : "Sync Reputation"}
-                          </Button>
-                          {syncMessage ? (
-                            <p
-                              className={`text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}
-                              role={syncResult?.ok ? "status" : "alert"}
-                            >
-                              {syncMessage}
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      {escrow && reputationRecord === undefined ? (
-                        <p className="text-sm text-muted-foreground">
-                          Loading verified reputation record...
+                    {showWorkActions && hasReleasedCompletion ? (
+                      <div
+                        className="space-y-3"
+                        role="region"
+                        aria-label="Payment completion and reputation record"
+                      >
+                        <p className="text-sm font-medium text-emerald-800">
+                          ✓ Payment released successfully.
                         </p>
-                      ) : null}
-                    </div>
-                  ) : null}
 
-                  {showWorkActions && currentStatus === "cancelled" ? (
-                    <p className="hr-text-secondary text-sm">
-                      Payment Hold cancelled. No funds were exchanged.
-                    </p>
-                  ) : null}
+                        {escrow && reputationRecord ? (
+                          <VerifiedReviewCard
+                            compact
+                            jobTitle={job.title}
+                            escrowId={escrow.escrowId}
+                            clientWallet={escrow.clientWallet}
+                            freelancerWallet={escrow.freelancerWallet ?? ""}
+                            amount={escrow.amount}
+                            asset={escrow.asset}
+                            rating={reputationRecord.rating}
+                            reviewText={reputationRecord.reviewText}
+                            reviewHash={reputationRecord.reviewHash}
+                            txHash={reputationRecord.txHash ?? escrow.releaseTxHash}
+                            createdAt={reputationRecord.createdAt}
+                          />
+                        ) : null}
 
-                  {showWorkActions && currentStatus === "disputed" ? (
-                    <p className="text-sm text-red-700" role="alert">
-                      This payment hold is disputed. A moderator will review the case.
-                    </p>
-                  ) : null}
-                </ResponsiveDialogBody>
-              </ResponsiveDialogContent>
-            </ResponsiveDialog>
+                        {showPendingVerifiedSync ? (
+                          <div className="space-y-3 border-l-2 border-amber-400 py-1 pl-3 text-sm text-amber-900">
+                            <p>
+                              Payment released. The verified reputation record is syncing from
+                              Stellar blockchain.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={isSyncing}
+                              onClick={() => void syncReputationRecord()}
+                              className="h-8 rounded-lg border-amber-300 px-3 py-1.5 text-xs hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-70"
+                              aria-label="Manually sync reputation record from blockchain"
+                            >
+                              {isSyncing ? "Syncing..." : "Sync Reputation"}
+                            </Button>
+                            {syncMessage ? (
+                              <p
+                                className={`text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}
+                                role={syncResult?.ok ? "status" : "alert"}
+                              >
+                                {syncMessage}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {escrow && reputationRecord === undefined ? (
+                          <p className="text-sm text-muted-foreground">
+                            Loading verified reputation record...
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {showWorkActions && currentStatus === "cancelled" ? (
+                      <p className="hr-text-secondary text-sm">
+                        Payment Hold cancelled. No funds were exchanged.
+                      </p>
+                    ) : null}
+
+                    {showWorkActions && currentStatus === "disputed" ? (
+                      <p className="text-sm text-red-700" role="alert">
+                        This payment hold is disputed. A moderator will review the case.
+                      </p>
+                    ) : null}
+                  </ResponsiveDialogBody>
+                </ResponsiveDialogContent>
+              </ResponsiveDialog>
+            )}
           </div>
         </div>
       </div>

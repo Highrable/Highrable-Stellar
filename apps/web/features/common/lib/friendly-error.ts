@@ -214,6 +214,20 @@ export function toFriendlyError(error: unknown, fallback: string): IFriendlyErro
   const original = getReadableErrorMessage(error, fallback);
   const text = original.toLowerCase();
 
+  // Checked first: these messages end with another error's text.
+  if (has(text, "remains pending", "has not confirmed transaction")) return UNCERTAIN;
+  if (has(text, "but local escrow bookkeeping")) {
+    return {
+      kind: "uncertain",
+      title: "Done on Stellar, Not Yet Recorded",
+      description:
+        "Stellar confirmed this, but Highrable didn't finish recording it. Don't send it again.",
+      fix: "Check the status, then refresh the page. If it still looks wrong, contact support.",
+      moneyMoved: "unknown",
+      action: "check-status",
+    };
+  }
+
   if (
     has(
       text,
@@ -229,7 +243,17 @@ export function toFriendlyError(error: unknown, fallback: string): IFriendlyErro
     return DECLINED;
   }
 
-  if (has(text, "timed out", "timeout", "check the explorer", "not confirmed yet")) {
+  if (
+    has(
+      text,
+      "timed out",
+      "timeout",
+      "check the explorer",
+      "not confirmed yet",
+      "remains pending",
+      "check its status",
+    )
+  ) {
     return UNCERTAIN;
   }
 

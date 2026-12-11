@@ -89,7 +89,7 @@ export function DisputeResponseComposer({
           session.onMessageChange(event.target.value);
         }}
         rows={4}
-        placeholder="Add a concise response for the dispute timeline."
+        placeholder="Write a short response. It appears in the dispute timeline."
       />
       <AttachmentUploader
         value={attachments}
@@ -111,7 +111,7 @@ export function DisputeResponseComposer({
           isSubmitting || attachments.some((attachment) => attachment.status === "uploading")
         }
       >
-        {isSubmitting ? "Adding..." : "Add Response"}
+        {isSubmitting ? "Adding…" : "Add Response"}
       </Button>
     </form>
   );

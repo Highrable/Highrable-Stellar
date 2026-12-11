@@ -217,7 +217,9 @@ export function OpenDisputeDialog({
     isCurrent() && generationRef.current === token.generation && executionRef.current === token;
   const assertExecutionCurrent = (token: TExecutionToken): void => {
     if (!isExecutionCurrent(token)) {
-      throw new Error("Dispute opening context changed; stopping the obsolete attempt.");
+      throw new Error(
+        "The dispute changed while this was running, so Highrable stopped. Try again.",
+      );
     }
   };
 
@@ -231,9 +233,7 @@ export function OpenDisputeDialog({
     const actorWalletType = walletIdentity.walletType;
     assertExecutionCurrent(token);
     if (!actorWallet || !walletIdentity.isConnected || !actorWalletType) {
-      throw new Error(
-        "Connect a Stellar wallet or passkey smart account before opening a dispute.",
-      );
+      throw new Error("Connect a wallet or passkey account to open a dispute.");
     }
     if (actorWalletType === "passkey_smart_account") {
       const readiness = await getPasskeyEscrowExecutionReadiness();
@@ -250,7 +250,7 @@ export function OpenDisputeDialog({
         !walletState.isConnected ||
         address.toUpperCase() !== actorWallet.toUpperCase()
       ) {
-        throw new Error("Connect the wallet for this dispute before marking its escrow.");
+        throw new Error("Connect the wallet used for this job, then try again.");
       }
       if (!isWalletOnConfiguredNetwork(walletState)) {
         throw new Error(getWalletNetworkMismatchMessage("opening a dispute"));
@@ -329,9 +329,9 @@ export function OpenDisputeDialog({
           setMarkExecutionPhase(
             {
               simulation: "Checking the transaction…",
-              signing: "Waiting for wallet signature...",
-              submission: "Submitting transaction...",
-              confirmation: "Waiting for Stellar confirmation...",
+              signing: "Waiting for your wallet to approve…",
+              submission: "Sending to Stellar…",
+              confirmation: "Waiting for Stellar to confirm…",
             }[phase],
           );
           if (phase === "submission" || phase === "confirmation") mayHaveSubmitted = true;
@@ -371,20 +371,20 @@ export function OpenDisputeDialog({
         } catch (recordingError) {
           if (!isExecutionCurrent(token)) throw recordingError;
           throw new Error(
-            "Escrow marking failed, but its failure could not be recorded. Check the saved dispute before retrying.",
+            "Marking on Stellar failed, and Highrable couldn't save that. Check the saved dispute before you try again.",
           );
         }
       }
       throw new Error(
         uncertain
-          ? "Transaction outcome is uncertain. Check Stellar Expert or wait for reconciliation before retrying."
-          : `Dispute evidence was saved, but on-chain marking failed: ${errorMessage}`,
+          ? "Result not known yet. Check View on Stellar, or wait for Highrable to check it, before you try again."
+          : `Your dispute was saved, but marking on Stellar failed: ${errorMessage}`,
       );
     }
 
     assertExecutionCurrent(token);
     setMarkTransactionHash(result.txHash);
-    setMarkExecutionPhase("Recording confirmed transaction...");
+    setMarkExecutionPhase("Saving the confirmed result…");
     try {
       await markSucceeded({
         disputeId,
@@ -415,7 +415,7 @@ export function OpenDisputeDialog({
       assertExecutionCurrent(token);
     } catch (error) {
       throw new Error(
-        `Stellar confirmed the transaction, but Highrable could not finish recording it: ${normalizeStellarError(error)}`,
+        `Stellar confirmed it, but Highrable couldn't save the result: ${normalizeStellarError(error)}`,
       );
     }
     return result.txHash;
@@ -505,7 +505,10 @@ export function OpenDisputeDialog({
       setSubmissionFailed(!savedDisputeId);
       setError(
         savedDisputeId
-          ? getReadableAttachmentError(error, "Dispute was saved, but escrow marking failed.")
+          ? getReadableAttachmentError(
+              error,
+              "The dispute was saved, but marking on Stellar failed.",
+            )
           : getReadableAttachmentError(error, "The dispute wasn't opened. Try again."),
       );
     } finally {
@@ -553,13 +556,13 @@ export function OpenDisputeDialog({
 
         {activeWalletAddress && canOpenDispute === undefined ? (
           <p role="status" className="m-0 text-body-sm text-ink-2">
-            Checking dispute eligibility...
+            Checking whether this job can go to a dispute…
           </p>
         ) : null}
 
         {canOpenDispute?.allowed && !relatedDataReady ? (
           <p role="status" className="m-0 text-body-sm text-ink-2">
-            Loading related work records...
+            Loading work records…
           </p>
         ) : null}
 
@@ -626,9 +629,7 @@ export function OpenDisputeDialog({
               ) : null}
               {relatedRevisions.length > 0 ? (
                 <>
-                  <p className="m-0 text-caption text-ink-2">
-                    Related revision requests (up to 20)
-                  </p>
+                  <p className="m-0 text-caption text-ink-2">Related Change Requests (Up to 20)</p>
                   {relatedRevisions.map((revision) => (
                     <label
                       key={revision._id}
@@ -678,8 +679,8 @@ export function OpenDisputeDialog({
         {isSubmitting ? (
           <p role="status" className="m-0 text-body-sm text-ink-2">
             {submissionPhase === "creating"
-              ? "Saving dispute..."
-              : (markExecutionPhase ?? "Marking escrow disputed...")}
+              ? "Saving dispute…"
+              : (markExecutionPhase ?? "Marking the payment hold as disputed…")}
           </p>
         ) : null}
 
@@ -692,7 +693,7 @@ export function OpenDisputeDialog({
                 className="underline underline-offset-4"
                 onClick={() => onOpenChange(false)}
               >
-                View the dispute and its on-chain status
+                View the dispute and its Stellar status
               </Link>
               .
             </p>
@@ -723,9 +724,9 @@ export function OpenDisputeDialog({
           {!createdDisputeId ? (
             <Button type="submit" variant="destructive" disabled={!canSubmit}>
               {submissionPhase === "creating"
-                ? "Saving Dispute..."
+                ? "Saving Dispute…"
                 : submissionPhase === "marking"
-                  ? "Marking Escrow..."
+                  ? "Marking on Stellar…"
                   : submissionFailed
                     ? "Retry Opening Dispute"
                     : "Open Dispute"}

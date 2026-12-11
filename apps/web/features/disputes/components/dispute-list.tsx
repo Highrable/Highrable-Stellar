@@ -49,11 +49,7 @@ export function DisputeList() {
 
   if (visibleDisputes.length === 0) {
     return (
-      <EmptyState
-        icon={Scale}
-        title="No Disputes"
-        description="No disputes found for this wallet."
-      />
+      <EmptyState icon={Scale} title="No Disputes" description="This wallet has no disputes." />
     );
   }
 

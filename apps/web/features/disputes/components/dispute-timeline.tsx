@@ -15,26 +15,26 @@ import { formatDisputeDate, getDisputeStatusLabel } from "../lib";
 type TTimelineEvent = TParticipantDisputeTimelineQueryResult[number];
 
 const EVENT_LABELS = {
-  dispute_opened: "Dispute opened",
-  evidence_added: "Evidence added",
-  on_chain_mark_started: "On-chain marking started",
-  on_chain_mark_succeeded: "Escrow marked disputed",
-  on_chain_mark_failed: "On-chain marking failed",
-  status_changed: "Status changed",
-  client_response_added: "Client response added",
-  freelancer_response_added: "Freelancer response added",
-  moderator_note_added: "Dispute admin note added",
-  resolution_proposed: "Resolution proposed",
-  resolved_client: "Resolved for client",
-  resolved_freelancer: "Resolved for freelancer",
-  split_resolution: "Split resolution",
-  cancelled: "Dispute cancelled",
+  dispute_opened: "Dispute Opened",
+  evidence_added: "Evidence Added",
+  on_chain_mark_started: "Marking on Stellar Started",
+  on_chain_mark_succeeded: "Payment Hold Marked Disputed",
+  on_chain_mark_failed: "Marking on Stellar Failed",
+  status_changed: "Status Changed",
+  client_response_added: "Client Response Added",
+  freelancer_response_added: "Freelancer Response Added",
+  moderator_note_added: "Reviewer Note Added",
+  resolution_proposed: "Resolution Proposed",
+  resolved_client: "Resolved for Client",
+  resolved_freelancer: "Resolved for Freelancer",
+  split_resolution: "Resolved with a Split",
+  cancelled: "Dispute Cancelled",
 } as const satisfies Record<TTimelineEvent["type"], string>;
 
 const ACTOR_LABELS = {
   client: "Client",
   freelancer: "Freelancer",
-  moderator: "Dispute admin",
+  moderator: "Highrable Reviewer",
   system: "System",
 } as const satisfies Record<TTimelineEvent["actorRole"], string>;
 
@@ -95,7 +95,7 @@ export function DisputeTimeline({
   if (isLoading || events === undefined) {
     return (
       <p className="m-0 text-body-sm text-ink-2" role="status">
-        Loading timeline...
+        Loading timeline…
       </p>
     );
   }
@@ -145,7 +145,7 @@ class TimelineErrorBoundary extends Component<
         >
           <p className="m-0">Unable to load the dispute timeline.</p>
           <button type="button" className="mt-2 underline underline-offset-4" onClick={this.retry}>
-            Retry timeline
+            Retry Timeline
           </button>
         </div>
       );

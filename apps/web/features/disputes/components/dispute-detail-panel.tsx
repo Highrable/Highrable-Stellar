@@ -133,7 +133,9 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
     isCurrent() && generationRef.current === token.generation && executionRef.current === token;
   const assertExecutionCurrent = (token: TExecutionToken): void => {
     if (!isExecutionCurrent(token)) {
-      throw new Error("Dispute marking context changed; stopping the obsolete attempt.");
+      throw new Error(
+        "The dispute changed while this was running, so Highrable stopped. Try again.",
+      );
     }
   };
   const visibleLocalOutcome =
@@ -146,7 +148,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
     token: TExecutionToken,
   ): Promise<boolean> => {
     if (!isExecutionCurrent(token)) return false;
-    setRetryPhase("Recording confirmed transaction...");
+    setRetryPhase("Saving the confirmed result…");
     try {
       assertExecutionCurrent(token);
       await markSucceeded({
@@ -194,7 +196,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
         scopeKey: executionContextKey,
       });
       setRetryError(
-        `Stellar confirmed the transaction, but Highrable could not finish recording it: ${normalizeStellarError(error)}`,
+        `Stellar confirmed it, but Highrable couldn't save the result: ${normalizeStellarError(error)}`,
       );
       return false;
     }
@@ -253,7 +255,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
     }
 
     if (!dispute.onChainEscrowId) {
-      setRetryWarning("This dispute does not have an on-chain escrow id.");
+      setRetryWarning("This dispute isn't linked to a payment hold on Stellar.");
       return;
     }
 
@@ -274,7 +276,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
     };
     executionRef.current = token;
     retryInFlight.current = true;
-    setRetryPhase("Checking wallet readiness...");
+    setRetryPhase("Checking your wallet…");
     setRetryError(null);
 
     let knownHash: string | undefined;
@@ -298,7 +300,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
           !walletState.isConnected ||
           address.toUpperCase() !== actorWallet.toUpperCase()
         ) {
-          throw new Error("Connect the wallet for this dispute before retrying.");
+          throw new Error("Connect the wallet used for this dispute, then try again.");
         }
         if (!isWalletOnConfiguredNetwork(walletState)) {
           throw new Error(getWalletNetworkMismatchMessage("marking the escrow disputed"));
@@ -308,7 +310,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
         }
       }
       assertExecutionCurrent(token);
-      setRetryPhase("Preparing dispute marking...");
+      setRetryPhase("Preparing to mark on Stellar…");
       await createTransaction({
         walletAddress: actorWallet,
         walletType: actorWalletType,
@@ -364,9 +366,9 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
           setRetryPhase(
             {
               simulation: "Checking the transaction…",
-              signing: "Waiting for wallet signature...",
-              submission: "Submitting transaction...",
-              confirmation: "Waiting for Stellar confirmation...",
+              signing: "Waiting for your wallet to approve…",
+              submission: "Sending to Stellar…",
+              confirmation: "Waiting for Stellar to confirm…",
             }[phase],
           );
           if (phase === "submission" || phase === "confirmation") mayHaveSubmitted = true;
@@ -450,9 +452,9 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
             : {}),
           scopeKey: executionContextKey,
         });
-        setRetryError(`Transaction outcome is uncertain: ${errorMessage}`);
+        setRetryError(`Result not known yet: ${errorMessage}`);
       } else {
-        setRetryError(`Escrow marking failed before submission: ${errorMessage}`);
+        setRetryError(`Marking on Stellar failed before sending: ${errorMessage}`);
       }
     } finally {
       if (executionRef.current === token) {
@@ -488,7 +490,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
     return blocked(
       permission.reason === "Dispute not found."
         ? "Dispute not found."
-        : "You do not have access to this dispute.",
+        : "You don't have access to this dispute.",
     );
   }
   if (dispute === undefined) return loading;

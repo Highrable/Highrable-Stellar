@@ -249,7 +249,7 @@ describe("OpenDisputeDialog", () => {
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
     expect(screen.getByRole("status").textContent).toContain("Saving dispute");
-    expect(screen.getByRole("button", { name: "Saving Dispute..." }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "Saving Dispute…" }).hasAttribute("disabled")).toBe(
       true,
     );
     rejectCreate(new Error("Temporary backend failure"));
@@ -271,7 +271,9 @@ describe("OpenDisputeDialog", () => {
     renderDialog();
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
-    expect((await screen.findByRole("status")).textContent).toContain("Marking escrow disputed");
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "Marking the payment hold as disputed",
+    );
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     finishMark({ txHash: "tx-1" });
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -284,7 +286,7 @@ describe("OpenDisputeDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
     const link = await screen.findByRole("link", { name: /View the dispute/ });
     expect(link.getAttribute("href")).toBe("/disputes/dispute-1");
-    expect(screen.getByRole("alert").textContent).toContain("on-chain marking failed");
+    expect(screen.getByRole("alert").textContent).toContain("marking on Stellar failed");
     expect(screen.queryByRole("button", { name: /Open Dispute|Retry Opening Dispute/ })).toBeNull();
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     expect(mutations.markFailed).toHaveBeenCalledOnce();
@@ -308,9 +310,7 @@ describe("OpenDisputeDialog", () => {
     renderDialog();
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("outcome is uncertain"),
-    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("not known yet"));
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.updateTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ txHash: hash, status: "pending" }),

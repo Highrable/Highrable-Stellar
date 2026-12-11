@@ -29,9 +29,9 @@ export function validateDisputeDraft(input: IDisputeDraftValidationInput): strin
   if (!DISPUTE_REASON_OPTIONS.some((option) => option.value === input.reasonCategory)) {
     return "Select a valid dispute reason.";
   }
-  if (!input.eligibility) return "Checking whether this escrow can be disputed.";
+  if (!input.eligibility) return "Checking whether this payment hold can go to a dispute.";
   if (!input.eligibility.allowed) {
-    return input.eligibility.reason ?? "This escrow is not eligible for a dispute.";
+    return input.eligibility.reason ?? "This payment hold can't go to a dispute right now.";
   }
   if (
     !input.onChainEscrowId ||
@@ -39,11 +39,11 @@ export function validateDisputeDraft(input: IDisputeDraftValidationInput): strin
     input.eligibility.escrowId !== input.escrowId ||
     input.eligibility.onChainEscrowId !== input.onChainEscrowId
   ) {
-    return "Escrow details changed. Refresh the page before opening a dispute.";
+    return "The payment details changed. Refresh the page, then open the dispute.";
   }
   if (!input.relatedDataReady) return "Still loading related work records. Try again in a moment.";
   if (input.selectedSubmissionId && input.selectedSubmissionId !== input.availableSubmissionId) {
-    return "The selected work submission is no longer available.";
+    return "The chosen work submission isn't available anymore.";
   }
   const availableRevisions = new Set(input.availableRevisionIds);
   if (
@@ -51,7 +51,7 @@ export function validateDisputeDraft(input: IDisputeDraftValidationInput): strin
     new Set(input.selectedRevisionIds).size !== input.selectedRevisionIds.length ||
     input.selectedRevisionIds.some((id) => !availableRevisions.has(id))
   ) {
-    return "Select up to 20 revision requests from this escrow.";
+    return "Choose up to 20 change requests from this job.";
   }
   if (
     input.attachments.length > 25 ||

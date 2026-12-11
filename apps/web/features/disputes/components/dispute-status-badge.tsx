@@ -38,13 +38,13 @@ export function DisputeOnChainStatusBadge({
 
   return (
     <StatusBadge tone={tone}>
-      Chain:{" "}
+      Stellar:{" "}
       {effectiveOutcome === "pending"
-        ? "Outcome Pending"
+        ? "Result Pending"
         : effectiveOutcome === "confirmed_sync_pending"
-          ? "Recording Confirmation"
+          ? "Saving Result"
           : (status === "mark_failed" || status === "not_marked") && transactionHash
-            ? "Reconciliation Required"
+            ? "Waiting for Stellar Result"
             : getDisputeOnChainStatusLabel(status)}
     </StatusBadge>
   );

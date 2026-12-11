@@ -1367,11 +1367,11 @@ async function addParticipantEvidence(
 ): Promise<void> {
   const participant = renderParticipant(viewer, disputeId);
   const evidenceForm = within(participant.container)
-    .getByRole("textbox", { name: "Note (optional)" })
+    .getByRole("textbox", { name: "Note (Optional)" })
     .closest("form");
   if (!evidenceForm) throw new Error("Expected the participant evidence form.");
   await uploadFile(evidenceForm, name);
-  fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (optional)" }), {
+  fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (Optional)" }), {
     target: { value: message },
   });
   fireEvent.submit(evidenceForm);
@@ -1531,7 +1531,7 @@ describe("C19 participant-to-administrator acceptance", () => {
     expect(
       within(client.container).getByText("Moderator verified the milestone evidence."),
     ).toBeTruthy();
-    expect(within(client.container).getByText("Dispute admin · " + ADMIN_WALLET)).toBeTruthy();
+    expect(within(client.container).getByText("Highrable Reviewer · " + ADMIN_WALLET)).toBeTruthy();
     expect(within(client.container).getByText("Status: Open", { exact: true })).toBeTruthy();
     expect(
       within(client.container).getByRole("list", { name: "Dispute evidence timeline" }),
@@ -1656,11 +1656,11 @@ describe("C19 participant-to-administrator acceptance", () => {
     const accepted = await openAcceptedCase(fixture);
     const participant = renderParticipant("client", accepted.disputeId);
     const evidenceForm = within(participant.container)
-      .getByRole("textbox", { name: "Note (optional)" })
+      .getByRole("textbox", { name: "Note (Optional)" })
       .closest("form");
     if (!evidenceForm) throw new Error("Expected evidence form.");
     await uploadFile(evidenceForm, "rejected-follow-up.pdf");
-    fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (optional)" }), {
+    fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (Optional)" }), {
       target: { value: "Retry this evidence." },
     });
     httpRuntime.evidenceMode = "rejected";
@@ -1679,11 +1679,11 @@ describe("C19 participant-to-administrator acceptance", () => {
 
     const pendingParticipant = renderParticipant("client", accepted.disputeId);
     const pendingForm = within(pendingParticipant.container)
-      .getByRole("textbox", { name: "Note (optional)" })
+      .getByRole("textbox", { name: "Note (Optional)" })
       .closest("form");
     if (!pendingForm) throw new Error("Expected pending evidence form.");
     await uploadFile(pendingForm, "pending-follow-up.pdf");
-    fireEvent.change(within(pendingForm).getByRole("textbox", { name: "Note (optional)" }), {
+    fireEvent.change(within(pendingForm).getByRole("textbox", { name: "Note (Optional)" }), {
       target: { value: "Pending duplicate evidence." },
     });
     httpRuntime.evidenceMode = "pending";
@@ -1728,7 +1728,7 @@ describe("C19 participant-to-administrator acceptance", () => {
       await within(participant.container).findAllByText("freelancer-response.pdf"),
     ).toHaveLength(2);
     expect(within(participant.container).getByText("Freelancer response evidence.")).toBeTruthy();
-    expect(within(participant.container).getByText("Evidence added")).toBeTruthy();
+    expect(within(participant.container).getByText("Evidence Added")).toBeTruthy();
     expect(
       within(participant.container).getAllByText(
         formatDisputeDate(getCase(opened.disputeId).updatedAt),
@@ -1830,7 +1830,7 @@ describe("C23 administrator resolution-result contract", () => {
             ? "Resolved: Freelancer"
             : "Split Resolution";
       expect(await within(client.container).findByText(expectedStatus)).toBeTruthy();
-      expect(within(client.container).getByText("Dispute opened")).toBeTruthy();
+      expect(within(client.container).getByText("Dispute Opened")).toBeTruthy();
       expect(within(client.container).getByText(expectedStatus)).toBeTruthy();
       expect(within(client.container).getByText(new RegExp(ADMIN_WALLET))).toBeTruthy();
       expect(

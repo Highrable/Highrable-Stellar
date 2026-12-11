@@ -72,11 +72,11 @@ describe("participant dispute draft validation", () => {
       /submission/,
     );
     expect(validateDisputeDraft({ ...validDraft, selectedRevisionIds: ["unrelated"] })).toMatch(
-      /revision/,
+      /change requests/,
     );
     expect(
       validateDisputeDraft({ ...validDraft, selectedRevisionIds: ["revision-1", "revision-1"] }),
-    ).toMatch(/revision/);
+    ).toMatch(/change requests/);
     expect(
       validateDisputeDraft({
         ...validDraft,

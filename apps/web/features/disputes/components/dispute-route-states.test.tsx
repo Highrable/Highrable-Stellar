@@ -242,7 +242,7 @@ describe("participant dispute route states", () => {
     expect(screen.getByRole("status").textContent).toContain("Loading disputes");
     setQueryResult("list", { walletAddress: "GCLIENT" }, []);
     view.rerender(createElement(DisputeList));
-    expect(screen.getByText("No disputes found for this wallet.")).toBeTruthy();
+    expect(screen.getByText("This wallet has no disputes.")).toBeTruthy();
   });
 
   it("shows only cases linked to the active wallet", () => {
@@ -462,7 +462,7 @@ describe("participant dispute route states", () => {
       reason: "Only participants may view this case.",
     });
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-id" }));
-    expect(screen.getByRole("alert").textContent).toContain("do not have access");
+    expect(screen.getByRole("alert").textContent).toContain("don't have access");
     expect(screen.queryByText("Work quality dispute")).toBeNull();
     expect(screen.queryByText("Evidence mounted")).toBeNull();
     expect(screen.queryByText("Actions mounted")).toBeNull();
@@ -603,7 +603,7 @@ describe("participant dispute route states", () => {
       ),
     );
     for (const fixture of MARKING_STATUS_FIXTURES) {
-      expect(screen.getByText(`Chain: ${fixture.label}`)).toBeTruthy();
+      expect(screen.getByText(`Stellar: ${fixture.label}`)).toBeTruthy();
     }
 
     expect(screen.queryByText("Open")).toBeNull();

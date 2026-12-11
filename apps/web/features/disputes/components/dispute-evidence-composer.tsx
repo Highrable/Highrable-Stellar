@@ -70,7 +70,7 @@ export function DisputeEvidenceComposer({
     >
       <h2 className="m-0 text-card-title text-ink">Add Evidence</h2>
       <label className="text-label text-ink" htmlFor="dispute-evidence-message">
-        Note (optional)
+        Note (Optional)
       </label>
       <TextArea
         id="dispute-evidence-message"
@@ -106,7 +106,7 @@ export function DisputeEvidenceComposer({
           isSubmitting || attachments.some((attachment) => attachment.status === "uploading")
         }
       >
-        {isSubmitting ? "Adding evidence..." : "Add Evidence"}
+        {isSubmitting ? "Adding Evidence…" : "Add Evidence"}
       </Button>
     </form>
   );

@@ -616,7 +616,7 @@ async function assertParticipantView(
         : "Awaiting Freelancer";
   expect(await within(view.container).findByText(label, { exact: true })).toBeTruthy();
   expect(within(view.container).getByText(expectedMessage, { exact: true })).toBeTruthy();
-  expect(within(view.container).getByText(/Dispute admin/)).toBeTruthy();
+  expect(within(view.container).getByText(/Highrable Reviewer/)).toBeTruthy();
   expect(
     within(view.container).getAllByText(formatDisputeDate(1_700_000_000_400), { exact: true })
       .length,

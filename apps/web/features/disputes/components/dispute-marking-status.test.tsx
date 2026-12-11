@@ -161,45 +161,49 @@ describe("C23 participant transaction states", () => {
   it("distinguishes confirmed, pending, failed with hash, and retryable states", () => {
     queries.detail = detail("marked", hash);
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
+    expect(
+      screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
       `https://stellar.expert/explorer/testnet/tx/${hash}`,
     );
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
 
     queries.detail = detail("marking");
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText(/Escrow dispute marking is pending/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(
+      screen.getByText(/Marking the payment hold as disputed is still in progress/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
 
     queries.detail = detail("mark_failed", hash);
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText(/Reconcile its outcome before retrying/)).toBeTruthy();
-    expect(screen.getByText("Chain: Reconciliation Required")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.getByText(/Wait for its result before you try again/)).toBeTruthy();
+    expect(screen.getByText("Stellar: Waiting for Stellar Result")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
 
     queries.detail = detail("mark_failed");
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByRole("button", { name: "Retry escrow marking" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry Marking on Stellar" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "View on Stellar" })).toBeNull();
 
     queries.detail = detail("not_marked");
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText(/escrow marking has not started/i)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Retry escrow marking" })).toBeTruthy();
+    expect(screen.getByText(/isn't marked on Stellar yet/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry Marking on Stellar" })).toBeTruthy();
 
     queries.detail = { ...detail("mark_failed"), status: "cancelled" };
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByText(/This dispute is closed/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
   });
 
   it("blocks a new operation when a saved hash arrives before the marking status", () => {
     queries.detail = detail("not_marked", hash);
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(screen.getByText(/Reconcile its outcome before retrying/)).toBeTruthy();
-    expect(screen.getByText("Chain: Reconciliation Required")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
+    expect(screen.getByText(/Wait for its result before you try again/)).toBeTruthy();
+    expect(screen.getByText("Stellar: Waiting for Stellar Result")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toContain(
       hash,
     );
@@ -218,15 +222,15 @@ describe("C23 participant transaction states", () => {
       },
     );
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("Transaction outcome is uncertain"),
+      expect(screen.getByRole("alert").textContent).toContain("Result not known yet"),
     );
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.updateTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ txHash: hash, status: "pending" }),
     );
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
     expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
   });
 
@@ -239,13 +243,11 @@ describe("C23 participant transaction states", () => {
       },
     );
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("outcome is uncertain"),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("not known yet"));
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
   });
 
   it.each(["simulation", "signing"] as const)(
@@ -256,25 +258,25 @@ describe("C23 participant transaction states", () => {
         throw new Error(`${phase} rejected`);
       });
       render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
       await waitFor(() =>
-        expect(screen.getByRole("alert").textContent).toContain("before submission"),
+        expect(screen.getByRole("alert").textContent).toContain("before sending"),
       );
       expect(mutations.markFailed).toHaveBeenCalledOnce();
-      expect(screen.getByRole("button", { name: "Retry escrow marking" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Retry Marking on Stellar" })).toBeTruthy();
     },
   );
 
   it("retries recording a confirmed result without submitting Stellar twice", async () => {
     mutations.markSucceeded!.mockRejectedValueOnce(new Error("Convex unavailable"));
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Retry recording confirmation" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Retry Saving Result" })).toBeTruthy(),
     );
     expect(screen.getByRole("alert").textContent).toContain("Stellar confirmed");
     expect(mutations.markFailed).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Retry recording confirmation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Saving Result" }));
     await waitFor(() => expect(mutations.markSucceeded).toHaveBeenCalledTimes(2));
     expect(markOnChain).toHaveBeenCalledTimes(1);
     expect(mutations.updateEscrow).toHaveBeenCalledWith(
@@ -285,7 +287,7 @@ describe("C23 participant transaction states", () => {
   it("allows a new attempt after a pre-submission failure without a page reset", async () => {
     markOnChain.mockRejectedValueOnce(new Error("Wallet rejected signing"));
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("Wallet rejected signing"),
     );
@@ -293,7 +295,7 @@ describe("C23 participant transaction states", () => {
     expect(mutations.updateTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ status: "failed" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(mutations.markSucceeded).toHaveBeenCalledOnce());
     expect(markOnChain).toHaveBeenCalledTimes(2);
   });
@@ -307,7 +309,7 @@ describe("C23 participant transaction states", () => {
         }),
     );
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    const retry = screen.getByRole("button", { name: "Retry escrow marking" });
+    const retry = screen.getByRole("button", { name: "Retry Marking on Stellar" });
     fireEvent.click(retry);
     fireEvent.click(retry);
     await waitFor(() => expect(markOnChain).toHaveBeenCalledOnce());
@@ -324,16 +326,16 @@ describe("C23 participant transaction states", () => {
     const recordingStep = mutations[step]!;
     recordingStep.mockRejectedValueOnce(new Error(`${step} unavailable`));
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("Stellar confirmed"),
     );
-    expect(screen.getByRole("button", { name: "Retry recording confirmation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry Saving Result" })).toBeTruthy();
     expect(phase).toBe("Recording confirmation");
 
     const originalRecordingCall =
       step === "updateTransaction" ? mutations.updateTransaction!.mock.calls[0]?.[0] : null;
-    fireEvent.click(screen.getByRole("button", { name: "Retry recording confirmation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Saving Result" }));
     await waitFor(() => expect(recordingStep).toHaveBeenCalledTimes(2));
     expect(markOnChain).toHaveBeenCalledOnce();
     if (originalRecordingCall) {
@@ -344,15 +346,15 @@ describe("C23 participant transaction states", () => {
   it("keeps recording recovery visible when Convex already reports marked", async () => {
     mutations.markSucceeded!.mockRejectedValueOnce(new Error("recording unavailable"));
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Retry recording confirmation" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Retry Saving Result" })).toBeTruthy(),
     );
 
     queries.detail = detail("marked", hash);
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText(/still recording the result/i)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Retry recording confirmation" })).toBeTruthy();
+    expect(screen.getByText(/still saving the result/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry Saving Result" })).toBeTruthy();
     view.unmount();
   });
 
@@ -365,7 +367,7 @@ describe("C23 participant transaction states", () => {
         }),
     );
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(markOnChain).toHaveBeenCalledOnce());
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-2" }));
     finishChain({ txHash: hash });
@@ -383,14 +385,14 @@ describe("C23 participant transaction states", () => {
         }),
     );
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(markOnChain).toHaveBeenCalledOnce());
     queries.permission = { allowed: false, role: null, reason: "Access revoked." };
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     finishChain({ txHash: hash });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mutations.markSucceeded).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("do not have access");
+    expect(screen.getByRole("alert").textContent).toContain("don't have access");
   });
 
   it("invalidates late completions after network and wallet-mode changes", async () => {
@@ -402,7 +404,7 @@ describe("C23 participant transaction states", () => {
         }),
     );
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(markOnChain).toHaveBeenCalledOnce());
     walletState.network = "Stellar Mainnet";
     walletIdentity.walletAddress = "CSMARTACCOUNT";
@@ -423,7 +425,7 @@ describe("C23 participant transaction states", () => {
         }),
     );
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(markOnChain).toHaveBeenCalledOnce());
     walletIdentity.walletAddress = null;
     walletIdentity.walletType = null;
@@ -446,7 +448,7 @@ describe("C23 participant transaction states", () => {
           finishUnmountedChain = resolve;
         }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(markOnChain).toHaveBeenCalledTimes(2));
     view.unmount();
     finishUnmountedChain({ txHash: hash });
@@ -463,12 +465,10 @@ describe("C23 participant transaction states", () => {
       return Promise.reject(new Error("passkey handoff timed out"));
     });
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("outcome is uncertain"),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("not known yet"));
     expect(mutations.markFailed).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
     expect(screen.queryByRole("link", { name: "View on Stellar" })).toBeNull();
   });
 });

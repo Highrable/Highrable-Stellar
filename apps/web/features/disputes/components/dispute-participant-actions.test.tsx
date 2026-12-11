@@ -149,7 +149,7 @@ describe("C19 participant evidence and response actions", () => {
   it("gates actions on backend permission and suppresses them for closed cases", () => {
     permission.result = undefined;
     const view = renderActions();
-    expect(screen.getByRole("status").textContent).toContain("Checking participant actions");
+    expect(screen.getByRole("status").textContent).toContain("Checking what you can do");
     permission.result = {
       allowed: false,
       role: null,
@@ -230,9 +230,9 @@ describe("C19 participant evidence and response actions", () => {
     try {
       permission.result = new Error("read failed");
       const view = renderActions();
-      expect(screen.getByRole("alert").textContent).toContain("Unable to check");
+      expect(screen.getByRole("alert").textContent).toContain("Couldn't check");
       permission.result = { allowed: true, role: "freelancer", reason: null };
-      fireEvent.click(screen.getByRole("button", { name: "Retry participant actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retry Actions" }));
       view.rerender(
         createElement(DisputeParticipantActions, {
           disputeId: "dispute-1" as never,
@@ -253,7 +253,7 @@ describe("C19 participant evidence and response actions", () => {
       const evidence = screen.getByRole("heading", { name: "Add Evidence" }).parentElement!;
       const response = screen.getByRole("heading", { name: "Add Response" }).parentElement!;
       fireEvent.click(evidence.querySelector("button")!);
-      fireEvent.change(screen.getByLabelText("Note (optional)"), {
+      fireEvent.change(screen.getByLabelText("Note (Optional)"), {
         target: { value: "Evidence draft" },
       });
       fireEvent.click(response.querySelector("button")!);
@@ -263,19 +263,19 @@ describe("C19 participant evidence and response actions", () => {
 
       permission.result = undefined;
       rerenderActions(view);
-      expect(screen.getByRole("status").textContent).toContain("Checking participant actions");
+      expect(screen.getByRole("status").textContent).toContain("Checking what you can do");
       expect(addEvidence).not.toHaveBeenCalled();
       expect(addResponse).not.toHaveBeenCalled();
 
       permission.result = new Error("permission read failed");
       rerenderActions(view);
-      expect(screen.getByRole("alert").textContent).toContain("Unable to check");
+      expect(screen.getByRole("alert").textContent).toContain("Couldn't check");
       expect(addEvidence).not.toHaveBeenCalled();
       expect(addResponse).not.toHaveBeenCalled();
 
       permission.result = { allowed: true, role: "client", reason: null };
-      fireEvent.click(screen.getByRole("button", { name: "Retry participant actions" }));
-      expect((screen.getByLabelText("Note (optional)") as HTMLTextAreaElement).value).toBe(
+      fireEvent.click(screen.getByRole("button", { name: "Retry Actions" }));
+      expect((screen.getByLabelText("Note (Optional)") as HTMLTextAreaElement).value).toBe(
         "Evidence draft",
       );
       expect((screen.getByLabelText("Response") as HTMLTextAreaElement).value).toBe(
@@ -337,7 +337,7 @@ describe("C19 participant evidence and response actions", () => {
     fireEvent.submit(evidence);
     expect(addEvidence).toHaveBeenCalledTimes(1);
     expect(
-      (screen.getByRole("button", { name: "Adding evidence..." }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Adding Evidence…" }) as HTMLButtonElement).disabled,
     ).toBe(true);
 
     permission.result = undefined;
@@ -347,7 +347,7 @@ describe("C19 participant evidence and response actions", () => {
     rerenderActions(view);
     const recoveredEvidence = screen.getByRole("heading", { name: "Add Evidence" }).parentElement!;
     expect(
-      (screen.getByRole("button", { name: "Adding evidence..." }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Adding Evidence…" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     fireEvent.submit(recoveredEvidence);
     expect(addEvidence).toHaveBeenCalledTimes(1);
@@ -357,7 +357,7 @@ describe("C19 participant evidence and response actions", () => {
       expect(
         (screen.getByRole("button", { name: "Add Evidence" }) as HTMLButtonElement).disabled,
       ).toBe(false);
-      expect((screen.getByLabelText("Note (optional)") as HTMLTextAreaElement).value).toBe("");
+      expect((screen.getByLabelText("Note (Optional)") as HTMLTextAreaElement).value).toBe("");
     });
   });
 
@@ -366,7 +366,7 @@ describe("C19 participant evidence and response actions", () => {
     renderActions();
     const evidence = screen.getByRole("heading", { name: "Add Evidence" }).parentElement!;
     fireEvent.click(evidence.querySelector("button")!);
-    fireEvent.change(screen.getByLabelText("Note (optional)"), {
+    fireEvent.change(screen.getByLabelText("Note (Optional)"), {
       target: { value: "Rejected evidence" },
     });
     fireEvent.change(screen.getByLabelText("Response"), {
@@ -374,7 +374,7 @@ describe("C19 participant evidence and response actions", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add Evidence" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("rejected"));
-    expect((screen.getByLabelText("Note (optional)") as HTMLTextAreaElement).value).toBe(
+    expect((screen.getByLabelText("Note (Optional)") as HTMLTextAreaElement).value).toBe(
       "Rejected evidence",
     );
     expect((screen.getByLabelText("Response") as HTMLTextAreaElement).value).toBe(
@@ -383,7 +383,7 @@ describe("C19 participant evidence and response actions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add Response" }));
     await waitFor(() => {
-      expect((screen.getByLabelText("Note (optional)") as HTMLTextAreaElement).value).toBe(
+      expect((screen.getByLabelText("Note (Optional)") as HTMLTextAreaElement).value).toBe(
         "Rejected evidence",
       );
       expect((screen.getByLabelText("Response") as HTMLTextAreaElement).value).toBe("");

@@ -30,7 +30,7 @@ export function getDisputeMarkingPresentation(
 ) {
   if (status === "marked") {
     return {
-      message: "Escrow dispute marking is confirmed on Stellar.",
+      message: "Stellar confirmed the payment hold is marked as disputed.",
       transactionHash: transactionHash ?? localOutcome?.transactionHash,
       canRetry: false,
       tone: "success" as const,
@@ -39,7 +39,7 @@ export function getDisputeMarkingPresentation(
   if (localOutcome?.kind === "confirmed_sync_pending") {
     return {
       message:
-        "Stellar confirmed this transaction. Highrable is still recording the result. Do not submit another transaction.",
+        "Stellar confirmed this. Highrable is still saving the result. Don't send another transaction.",
       transactionHash: localOutcome.transactionHash,
       canRetry: false,
       tone: "pending" as const,
@@ -48,7 +48,7 @@ export function getDisputeMarkingPresentation(
   if (localOutcome?.kind === "pending") {
     return {
       message:
-        "The transaction outcome is uncertain. Check Stellar Expert or wait for reconciliation before trying again.",
+        "The result isn't known yet. Check View on Stellar, or wait for Highrable to check it, before you try again.",
       transactionHash: localOutcome.transactionHash ?? transactionHash,
       canRetry: false,
       tone: "pending" as const,
@@ -57,7 +57,7 @@ export function getDisputeMarkingPresentation(
   if (status === "marking") {
     return {
       message:
-        "Escrow dispute marking is pending. Do not start another transaction until its outcome is known.",
+        "Marking the payment hold as disputed is still in progress. Don't start another one until it finishes.",
       transactionHash,
       canRetry: false,
       tone: "pending" as const,
@@ -66,7 +66,7 @@ export function getDisputeMarkingPresentation(
   if (transactionHash) {
     return {
       message:
-        "The marking attempt has a recorded transaction hash. Reconcile its outcome before retrying.",
+        "Highrable already has a transaction for this attempt. Wait for its result before you try again.",
       transactionHash,
       canRetry: false,
       tone: "warning" as const,
@@ -76,11 +76,11 @@ export function getDisputeMarkingPresentation(
     message:
       status === "mark_failed"
         ? terminal
-          ? "Escrow dispute marking failed before a transaction hash was recorded. This dispute is closed."
-          : "Escrow dispute marking failed before a transaction hash was recorded. You can retry."
+          ? "Marking on Stellar failed before anything was sent. This dispute is closed."
+          : "Marking on Stellar failed before anything was sent. You can try again."
         : terminal
-          ? "The dispute is closed without a recorded escrow marking transaction."
-          : "The dispute is saved, but escrow marking has not started. You can start it now.",
+          ? "The dispute is closed. The payment hold was never marked on Stellar."
+          : "The dispute is saved, but the payment hold isn't marked on Stellar yet. You can start it now.",
     transactionHash: undefined,
     canRetry: !terminal,
     tone: status === "mark_failed" ? ("warning" as const) : ("pending" as const),
@@ -128,9 +128,7 @@ export function DisputeMarkingStatus({
     >
       <p className="m-0">{presentation.message}</p>
       {status === "marked" && localOutcome?.kind === "confirmed_sync_pending" ? (
-        <p className="m-0">
-          Highrable is still recording the result. Do not submit another transaction.
-        </p>
+        <p className="m-0">Highrable is still saving the result. Don't send another transaction.</p>
       ) : null}
       {retryPhase ? (
         <p role="status" className="m-0">
@@ -158,7 +156,7 @@ export function DisputeMarkingStatus({
           disabled={Boolean(retryPhase)}
           onClick={onRetry}
         >
-          {retryPhase ? "Marking escrow..." : "Retry escrow marking"}
+          {retryPhase ? "Marking on Stellar…" : "Retry Marking on Stellar"}
         </Button>
       ) : null}
       {localOutcome?.kind === "confirmed_sync_pending" &&
@@ -172,7 +170,7 @@ export function DisputeMarkingStatus({
           disabled={Boolean(retryPhase)}
           onClick={onRetryRecording}
         >
-          {retryPhase ? "Recording..." : "Retry recording confirmation"}
+          {retryPhase ? "Saving…" : "Retry Saving Result"}
         </Button>
       ) : null}
     </section>

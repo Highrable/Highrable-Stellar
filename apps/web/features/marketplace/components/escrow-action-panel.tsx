@@ -48,7 +48,7 @@ import { useMemo, useState } from "react";
 
 import type { TConvexDoc } from "@repo/convex-client";
 
-import { EscrowActionProgress } from "./escrow-action-progress";
+import { EscrowActionProgress, PROGRESS_LABELS } from "./escrow-action-progress";
 import { EscrowSection } from "./escrow-section";
 import { FundPaymentFlow } from "./fund-payment-flow";
 import { JobSafetyBadge } from "./job-safety-badge";
@@ -261,6 +261,7 @@ export function EscrowActionPanel({
         ? "lock"
         : null;
   const showClientFunding = showHiringActions && role === "client" && fundStage !== null;
+  const showClientRelease = showWorkActions && role === "client" && currentStatus === "submitted";
   const fundBlockedReason =
     fundStage === null
       ? undefined
@@ -288,11 +289,8 @@ export function EscrowActionPanel({
     rating: number;
     reviewText: string;
   }) => {
-    const releaseSucceeded = await approveAndRelease({ rating, reviewText });
-
-    if (releaseSucceeded) {
-      setIsReleaseDialogOpen(false);
-    }
+    // The window stays open and shows "Payment Released" on success.
+    return await approveAndRelease({ rating, reviewText });
   };
 
   return (
@@ -316,6 +314,46 @@ export function EscrowActionPanel({
                 {currentStatusMeta.description}
               </p>
             </div>
+
+            {showClientRelease ? (
+              <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
+                <OpenDisputeButton
+                  job={job}
+                  escrow={escrow}
+                  parentType="escrow"
+                  parentId={escrow?._id ?? job._id}
+                  disabled={isPending || !actionGuards.markDisputed.canAct}
+                />
+                <Button
+                  type="button"
+                  disabled={isPending || !actionGuards.releasePayment.canAct}
+                  onClick={() => setIsReleaseDialogOpen(true)}
+                >
+                  {MONEY_WORDS.release}
+                </Button>
+              </div>
+            ) : null}
+
+            {showWorkActions &&
+            role === "client" &&
+            (escrow?.status === "submitted" || isReleaseDialogOpen) ? (
+              <ReleasePaymentDialog
+                isOpen={isReleaseDialogOpen}
+                isSubmitting={isPending && pendingAction === "release_payment"}
+                jobTitle={job.title}
+                freelancerWallet={job.selectedFreelancerWallet ?? "-"}
+                freelancerName={freelancerName}
+                amount={job.budget}
+                asset={job.asset}
+                errorMessage={error}
+                progressLabel={
+                  pendingAction === "release_payment" && progress ? PROGRESS_LABELS[progress] : null
+                }
+                txExplorerUrl={txExplorerUrl}
+                onOpenChange={setIsReleaseDialogOpen}
+                onConfirm={handleConfirmRelease}
+              />
+            ) : null}
 
             {showClientFunding ? (
               <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
@@ -350,7 +388,7 @@ export function EscrowActionPanel({
               fundEscrow={fundEscrow}
             />
 
-            {showClientFunding ? null : (
+            {showClientFunding || showClientRelease ? null : (
               <ResponsiveDialog open={isPaymentFlowOpen} onOpenChange={setIsPaymentFlowOpen}>
                 <ResponsiveDialogTrigger asChild>
                   <Button
@@ -725,20 +763,6 @@ export function EscrowActionPanel({
                           />
                         ) : null}
                       </EscrowSection>
-                    ) : null}
-
-                    {showWorkActions && role === "client" && escrow?.status === "submitted" ? (
-                      <ReleasePaymentDialog
-                        isOpen={isReleaseDialogOpen}
-                        isSubmitting={isPending && pendingAction === "release_payment"}
-                        jobTitle={job.title}
-                        freelancerWallet={job.selectedFreelancerWallet ?? "-"}
-                        amount={job.budget}
-                        asset={job.asset}
-                        errorMessage={pendingAction === "release_payment" ? error : null}
-                        onOpenChange={setIsReleaseDialogOpen}
-                        onConfirm={handleConfirmRelease}
-                      />
                     ) : null}
 
                     {showWorkActions && hasReleasedCompletion ? (

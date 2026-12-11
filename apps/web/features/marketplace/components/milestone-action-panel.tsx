@@ -18,8 +18,12 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { CancelWorkButton } from "@/features/cancellations";
 import { VerifiedReviewCard } from "@/features/common/components/reputation/verified-review-card";
+import { MONEY_WORDS } from "@/features/common/lib/money-words";
 import { DisputeActionGuardNotice, OpenDisputeButton } from "@/features/disputes";
-import { EscrowActionProgress } from "@/features/marketplace/components/escrow-action-progress";
+import {
+  EscrowActionProgress,
+  PROGRESS_LABELS,
+} from "@/features/marketplace/components/escrow-action-progress";
 import { useMilestoneEscrowActions } from "@/features/marketplace/hooks/use-milestone-escrow-actions";
 import { useSyncActions } from "@/features/marketplace/hooks/use-sync-actions";
 import { WorkProofSubmissionPanel } from "@/features/work-submissions/components/work-proof-submission-panel";
@@ -71,6 +75,12 @@ export function MilestoneActionPanel({
     fundEscrow,
     approveAndRelease,
   } = useMilestoneEscrowActions({ job, milestone, escrow, applications });
+  const assignedFreelancerUser = useQuery(
+    api.users.queries.getUserByWallet,
+    milestone.assignedFreelancerWallet
+      ? { walletAddress: milestone.assignedFreelancerWallet }
+      : "skip",
+  );
   const activeDispute = useQuery(
     api.disputes.getActiveDisputeForEscrow,
     escrow && walletIdentity.walletAddress
@@ -120,10 +130,8 @@ export function MilestoneActionPanel({
     rating: number;
     reviewText: string;
   }) => {
-    const released = await approveAndRelease({ rating, reviewText });
-    if (released) {
-      setIsReleaseDialogOpen(false);
-    }
+    // The window stays open and shows "Payment Released" on success.
+    return await approveAndRelease({ rating, reviewText });
   };
 
   return (
@@ -280,7 +288,7 @@ export function MilestoneActionPanel({
                 onClick={() => setIsReleaseDialogOpen(true)}
                 className="disabled:opacity-60"
               >
-                Approve and Release
+                {MONEY_WORDS.release}
               </Button>
               <OpenDisputeButton
                 job={job}
@@ -374,6 +382,11 @@ export function MilestoneActionPanel({
         isSubmitting={isPending && pendingAction === "release_payment"}
         jobTitle={`${job.title} - ${milestone.title}`}
         freelancerWallet={milestone.assignedFreelancerWallet ?? ""}
+        freelancerName={assignedFreelancerUser?.name ?? undefined}
+        progressLabel={
+          pendingAction === "release_payment" && progress ? PROGRESS_LABELS[progress] : null
+        }
+        txExplorerUrl={txExplorerUrl}
         amount={milestone.amount}
         asset={milestone.asset}
         errorMessage={error}

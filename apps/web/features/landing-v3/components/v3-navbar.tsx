@@ -1,10 +1,11 @@
 "use client";
 
-import { LandingConnectButton } from "@/features/landing-v2/components/landing-connect-button";
 import { ThemeToggle } from "@repo/ui/components/highrable/theme-toggle";
 import { V2_BUTTON_PRIMARY_CLASS } from "@repo/ui/components/highrable/v2-theme";
 import Link from "next/link";
 import React from "react";
+
+import { LandingConnectButton } from "./landing-connect-button";
 
 export function V3Navbar() {
   return (

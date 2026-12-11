@@ -228,13 +228,8 @@ vi.mock("@/features/work-agreements/components", () => ({ AgreementReferenceCard
 vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
   HighrableV2Badge: ({ children }: { readonly children?: ReactNode }) =>
     createElement("span", undefined, children),
-  HighrableV2Bullet: () => createElement("span"),
   HighrableV2IconNotice: ({ label }: { readonly label: string }) =>
     createElement("span", { "aria-label": label }),
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", undefined, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", undefined, children),
 }));
 
 vi.mock("@repo/ui/components/ui/button", () => ({

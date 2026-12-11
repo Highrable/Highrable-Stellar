@@ -136,13 +136,6 @@ vi.mock("convex/react", () => ({
   useMutation: () => vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", null, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", null, children),
-}));
-
 vi.mock("@repo/ui/components/ui/button", () => ({
   Button: ({
     asChild,

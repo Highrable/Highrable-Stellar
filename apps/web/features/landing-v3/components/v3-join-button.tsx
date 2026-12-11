@@ -1,8 +1,9 @@
 "use client";
 
-import { LandingConnectButton } from "@/features/landing-v2/components/landing-connect-button";
 import { cn } from "@repo/ui/lib/utils";
 import React from "react";
+
+import { LandingConnectButton } from "./landing-connect-button";
 
 const TONE_CLASSES = {
   /** The Highrable orange gradient used by the app's primary buttons. */

@@ -42,13 +42,6 @@ vi.mock("@/features/disputes", () => ({
     createElement("span", null, status),
 }));
 
-vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", null, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", null, children),
-}));
-
 vi.mock("@repo/ui/components/ui/button", () => ({
   Button: ({
     asChild,

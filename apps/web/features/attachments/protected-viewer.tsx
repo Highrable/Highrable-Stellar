@@ -87,14 +87,6 @@ export function DownloadRestrictedNotice() {
   );
 }
 
-export function PaymentReleasedNotice() {
-  return (
-    <p className="border-l-2 border-emerald-500 bg-emerald-50/60 py-2.5 pr-3 pl-3 text-sm text-emerald-800">
-      Payment released. Deliverables are now available for download.
-    </p>
-  );
-}
-
 export function WatermarkOverlay({ text }: { readonly text: string }) {
   return (
     <div

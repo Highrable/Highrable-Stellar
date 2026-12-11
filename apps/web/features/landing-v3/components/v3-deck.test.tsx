@@ -12,7 +12,7 @@ import {
 import { V3Deck } from "./v3-deck";
 import { V3Stage } from "./v3-stage";
 
-vi.mock("@/features/landing-v2/components/landing-connect-button", () => ({
+vi.mock("@/features/landing-v3/components/landing-connect-button", () => ({
   LandingConnectButton: ({ label = "Login" }: { label?: string }) => (
     <button type="button">{label}</button>
   ),

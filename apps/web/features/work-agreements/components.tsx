@@ -33,7 +33,6 @@ import {
 } from "@repo/ui/responsive-dialog";
 import { useMutation, useQuery } from "convex/react";
 import {
-  AlertTriangle,
   Check,
   Download,
   FileText,
@@ -338,21 +337,6 @@ export function AgreementLegalDisclaimer() {
         tone="warning"
       />
     </div>
-  );
-}
-
-export function AgreementHashBadge({ hash }: { readonly hash?: string | null }) {
-  if (!hash) {
-    return (
-      <Badge className="rounded-md border border-[#d8d8d8] bg-white px-2 py-1 text-xs text-muted-foreground hover:bg-white">
-        No receipt ID
-      </Badge>
-    );
-  }
-  return (
-    <Badge className="text-hr-text-primary max-w-full rounded-md border border-[#d8d8d8] bg-white px-2 py-1 font-mono text-xs break-all hover:bg-white">
-      SHA-256 {hash.slice(0, 12)}...
-    </Badge>
   );
 }
 
@@ -830,27 +814,6 @@ export function AgreementReferenceCard({
   );
 }
 
-export function AgreementMismatchWarning({
-  agreementDeadlineAt,
-  productDeadlineAt,
-}: {
-  readonly agreementDeadlineAt?: number | null;
-  readonly productDeadlineAt?: number | null;
-}) {
-  if (!agreementDeadlineAt || !productDeadlineAt || agreementDeadlineAt === productDeadlineAt) {
-    return null;
-  }
-  return (
-    <div className="flex gap-2 border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-950">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-      <p>
-        Product deadline differs from the locked agreement deadline. Update deadlines only through
-        the agreement-aware deadline workflow.
-      </p>
-    </div>
-  );
-}
-
 export function AgreementAmendmentBanner({
   agreementId,
 }: {
@@ -953,72 +916,6 @@ export function AgreementVersionTimeline({
       </div>
     </section>
   );
-}
-
-export function AgreementChangeSummary({
-  previousVersion,
-  proposedVersion,
-}: {
-  readonly previousVersion?: TAgreementVersion | null;
-  readonly proposedVersion?: TAgreementVersion | null;
-}) {
-  if (!previousVersion || !proposedVersion) {
-    return (
-      <p className="rounded-2xl border border-dashed border-[#d8d8d8] bg-muted/50 p-3 text-sm text-muted-foreground">
-        No amendment comparison is available yet.
-      </p>
-    );
-  }
-
-  const changes = [
-    previousVersion.deadlineAt !== proposedVersion.deadlineAt ? "Deadline terms changed" : null,
-    previousVersion.revisionPolicy !== proposedVersion.revisionPolicy
-      ? "Revision policy changed"
-      : null,
-    previousVersion.revisionLimit !== proposedVersion.revisionLimit
-      ? "Revision limit changed"
-      : null,
-    previousVersion.paymentAmount !== proposedVersion.paymentAmount ||
-    previousVersion.paymentAssetContractId !== proposedVersion.paymentAssetContractId
-      ? "Payment terms changed"
-      : null,
-    previousVersion.contentDelta !== proposedVersion.contentDelta ||
-    previousVersion.contentHtml !== proposedVersion.contentHtml ||
-    previousVersion.contentMarkdown !== proposedVersion.contentMarkdown
-      ? "Agreement text changed"
-      : null,
-  ].filter(Boolean);
-
-  return (
-    <ul className="text-hr-text-primary space-y-2 rounded-2xl border border-[#d8d8d8] bg-white p-3 text-sm">
-      {(changes.length > 0 ? changes : ["No section-level changes detected."]).map((change) => (
-        <li key={change}>{change}</li>
-      ))}
-    </ul>
-  );
-}
-
-export function AgreementVersionCompare({
-  previousVersion,
-  proposedVersion,
-}: {
-  readonly previousVersion?: TAgreementVersion | null;
-  readonly proposedVersion?: TAgreementVersion | null;
-}) {
-  return (
-    <section className="space-y-3 rounded-2xl border border-[#d8d8d8] bg-muted/50 p-4">
-      <p className="hr-text-secondary text-xs">Version Compare</p>
-      <AgreementChangeSummary previousVersion={previousVersion} proposedVersion={proposedVersion} />
-    </section>
-  );
-}
-
-export function AgreementAmendmentDialog() {
-  return <AgreementAmendmentBanner />;
-}
-
-export function AgreementAmendmentReview() {
-  return <AgreementAmendmentBanner />;
 }
 
 export function AgreementAuditTimeline({

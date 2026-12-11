@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 source_of_truth: repository
 ---
 
@@ -20,7 +20,6 @@ source_of_truth: repository
 | `disputes` | Participant dispute list/detail and retryable chain marking. | `lib`, `types`, index exports |
 | `jobs` | Job browsing/listing surface. | `jobs-page.tsx` |
 | `landing-v3` | Current marketing/landing page: a single-column deck that snaps one full screen per scroll (one pinned stage that crossfades from the hero through five strengths on one still phone, then to how it works and the final invitation; only the footer scrolls). | `landing-v3-page.tsx`, `components/v3-deck.tsx`, `components/v3-stage.tsx`, `components/phone-screens.tsx` |
-| `landing-v2` | Previous landing page, no longer routed; kept for rollback. `LandingConnectButton` (wallet/passkey login, optional `label`) is still used by v3. | `landing-v2-page.tsx`, `components/landing-connect-button.tsx` |
 | `marketplace` | Marketplace, job detail, application, escrow and sync hooks. | `marketplace-page.tsx`, `job-detail-page.tsx`, hooks |
 | `mode` | App-wide Freelancer/Client mode: provider, header switch, banner, `ModeGate`/`ModeOnly`, per-mode navigation. | `mode-provider.tsx`, `mode-config.ts`, `mode-gate.tsx` |
 | `newsfeed` | Verified-session social feed, post/repost composer, expiring showcases, and media editing. | `newsfeed-page.tsx`, `composer.tsx`, `stories.tsx`, `image-editor.tsx` |
@@ -38,7 +37,7 @@ source_of_truth: repository
 - Client-only UI (`/post-job`, `/talent`, applicant lists, post-job button) is hidden in Freelancer mode, and apply forms/buttons are hidden in Client mode, using `ModeGate` (whole page) or `ModeOnly` (blocks).
 - `features/common/components/form/form-stepper.tsx` provides `FormStepTabs`, `FormStepPanel`, `FormStepNav`. The connected step strip reports progress and supports arrow/Home/End keyboard navigation, optional disabled steps that keyboard navigation skips, and optional live completion state. Hidden panels keep job form state mounted. Quick-job details use it for Hiring & Payment, Agreement, and Work; Convex job, escrow, and agreement state gate later steps while previously progressed and terminal jobs keep Work access. The agreement and Work panels remain mounted while hidden so drafts and uploads survive navigation. Milestone projects retain their timeline and per-milestone workflow. The job form remains four steps; onboarding remains three; failed validation still selects the step that contains the error.
 - Visual system: product routes use a neutral canvas, rounded white surfaces, restrained neutral fields, and a soft card shadow. Radius scale: top-level containers use `hr-card-surface`/`SectionCard` (1.5rem under the product refresh), nested bordered blocks and controls use `rounded-2xl` (1rem), and buttons are pills. Neutral text, borders, and fills use tokens (`hr-text-*`, `border-border`, `bg-card`, `bg-muted`) instead of raw grays. Job details place the description, workflow, and sidebar facts in separate card surfaces. Filled freelancer/admin actions use the orange-to-coral gradient; client actions remain yellow with dark labels (`--mode-on`). These shared styles do not apply to Newsfeed or Messages.
-- Summary cards use `StatCard` (or `HighrableV2Metric` with `tone` + `icon`) with pastel `hr-tone-*` backgrounds. Wallet addresses always use `WalletAddressTile` (sky blue, copyable).
+- Summary cards use `StatCard` with pastel `hr-tone-*` backgrounds. Wallet addresses always use `WalletAddressTile` (sky blue, copyable).
 - `/jobs` redirects to `/marketplace` (the single "Jobs and Applications" page). The My Work dashboard shows freelancer lists as tabs (Applied Jobs, Jobs in Progress, Payments Received). The mode switch and the connected-wallet card live only on the user's own profile pages. UI copy uses Title Case headings and plain words (payment hold, currency) instead of escrow/asset jargon, except on admin and dispute transaction-state screens.
 - `StatusText` renders semantic status badges while domain status helpers continue to own label/tone mappings. `FileUploadZone` supplies an accessible drop and browse surface; attachment authorization, validation, upload progress, and retry remain feature-owned. Milestone project details reuse `FormStepTabs` as a project workflow: an Agreement step for the client and assigned freelancers, then one step per milestone in order. Released milestones show as complete and disputed ones as needing attention; steps are never disabled, the strip scrolls sideways past four steps, and progress shows the share of milestones paid. The initial step is a disputed milestone, else the first unfinished one, else the last milestone; selection is remembered by step id. Per-milestone gates, actions, and backend authorization are unchanged (`features/marketplace/lib/milestone-project-workflow.ts`).
 - Disputes (list, detail, composers, timeline, dialog) and admin pages share the same cards, controls, and status tones. Protected admin access and role-specific controls remain unchanged.

@@ -13,11 +13,6 @@ export { VerifiedReviewCard } from "./components/reputation/verified-review-card
 export { sanitizeMultilineInput, sanitizeSingleLineInput } from "./lib/sanitize";
 export { showErrorToast, showSuccessToast, showWarningToast } from "./lib/app-toast";
 export {
-  V2_PAGE_CONTAINER_CLASS,
-  V2_SECTION_SPACING_CLASS,
-  V2_THEME,
-} from "@repo/ui/components/highrable/v2-theme";
-export {
   FormStepNav,
   FormStepPanel,
   FormStepTabs,

@@ -254,7 +254,7 @@ export function FormStepNav({
   onBack,
   onNext,
   finalAction,
-  nextLabel = "Next step",
+  nextLabel = "Next Step",
   nextDisabled,
   className,
 }: IFormStepNavProps) {
@@ -263,7 +263,7 @@ export function FormStepNav({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6",
+        "flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6",
         className,
       )}
     >
@@ -272,7 +272,7 @@ export function FormStepNav({
         variant="outline"
         onClick={onBack}
         disabled={activeIndex === 0}
-        className="gap-2 rounded-md px-4"
+        className="gap-2 rounded-full px-5"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back

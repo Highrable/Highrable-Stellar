@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: Post a Job form and page restyled; section headings now label their sections.
+
 - Feature Slices: job detail page restyled; `FormStepTabs` follows the mode accent.
 
 - Feature Slices: Find Work restyled; `StatusText` forwards to library `StatusBadge`.

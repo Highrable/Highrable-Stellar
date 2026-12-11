@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Admin access screens and admin route loading/error states moved to library components. No change to session or capability checks.
+
 - Participant dispute screens (open window, list, detail, composers, marking status, timeline) moved to shared library components and tokens. No change to dispute or Stellar logic; two admin integration tests got extra icon and `Modal` stand-ins.
 
 - Cancel work moved to the shared `Modal` with plain status names, a compact request status on the job page and confirm steps for the freelancer's answer. No backend change.

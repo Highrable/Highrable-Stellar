@@ -328,6 +328,8 @@ vi.mock("lucide-react", () => {
   const Icon = (props: Record<string, unknown>) => createElement("span", props);
   return {
     Activity: Icon,
+    Lock: Icon,
+    ShieldAlert: Icon,
     AlertCircle: Icon,
     CloudUpload: Icon,
     Info: Icon,

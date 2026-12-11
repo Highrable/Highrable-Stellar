@@ -154,7 +154,7 @@ describe("AdminDisputesPage", () => {
 
     renderQueue();
 
-    expect(screen.getByRole("alert").textContent).toContain("Loading disputes");
+    expect(screen.getByRole("status").textContent).toContain("Loading disputes");
     expect(screen.queryByText(/Visible disputes:/)).toBeNull();
 
     resolveResponse(response({ disputes: [], admins: [] }));

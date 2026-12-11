@@ -22,7 +22,7 @@ export function formatPercent(value: number | null): string {
 }
 
 export function getClientWorkTypeLabel(workType: "micro_gig" | "milestone_project" | "milestone") {
-  return workType === "micro_gig" ? "Micro Gig" : "Milestone";
+  return workType === "micro_gig" ? "Quick Job" : "Milestone";
 }
 
 export function formatShortDate(timestamp: number): string {

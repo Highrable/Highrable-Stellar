@@ -10,7 +10,7 @@ export interface IVerifiedBadgeProps {
 
 export function VerifiedBadge({
   label = "Verified Review",
-  description = "This reputation signal is backed by a paid Highrable payment hold completion.",
+  description = "This review comes from a job paid through a Highrable payment hold.",
   className,
 }: IVerifiedBadgeProps) {
   return (

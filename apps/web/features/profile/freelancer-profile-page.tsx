@@ -106,7 +106,7 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
               Edit Profile
             </ResponsiveDialogTitle>
             <ResponsiveDialogDescription className="text-body-sm text-ink-2">
-              Keep these fields aligned with your public onboarding identity.
+              These details show on your public profile.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <ResponsiveDialogBody>

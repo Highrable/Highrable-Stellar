@@ -274,7 +274,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
       headers: { "Content-Type": avatarFile.type },
       body: avatarFile,
     });
-    if (!response.ok) throw new Error("Avatar upload failed.");
+    if (!response.ok) throw new Error("Photo upload failed. Try again.");
     const body = (await response.json()) as { storageId: TConvexStorageId };
     return body.storageId;
   }
@@ -566,7 +566,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
                     {avatarFile && avatarPreviewUrl ? (
                       <img
                         src={avatarPreviewUrl}
-                        alt="New avatar preview"
+                        alt="New profile photo preview"
                         className="size-full object-cover"
                       />
                     ) : onboardingState.avatarUrl ? (

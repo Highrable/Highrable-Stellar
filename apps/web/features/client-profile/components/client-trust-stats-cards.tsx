@@ -28,7 +28,7 @@ export function ClientTrustStatsCards({ stats }: { readonly stats: TClientTrustS
     {
       label: "Payment Holds Funded",
       value: stats.fundedEscrows.toString(),
-      helper: `${stats.escrowsCreated} escrow${stats.escrowsCreated === 1 ? "" : "s"} created`,
+      helper: `${stats.escrowsCreated} payment hold${stats.escrowsCreated === 1 ? "" : "s"} created`,
     },
     {
       label: "Completed Payments",
@@ -48,7 +48,7 @@ export function ClientTrustStatsCards({ stats }: { readonly stats: TClientTrustS
     {
       label: "Funding Reliability",
       value: formatPercent(stats.fundingReliabilityRate),
-      helper: "Funded ÷ created",
+      helper: "Funded out of created",
     },
     {
       label: "Disputed",

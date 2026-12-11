@@ -253,7 +253,9 @@ describe("two-dialog account onboarding", () => {
     fireEvent.change(avatarInput, {
       target: { files: [new File(["svg"], "avatar.svg", { type: "image/svg+xml" })] },
     });
-    expect(await screen.findByText("Avatar must be a JPEG, PNG, WebP, or GIF image.")).toBeTruthy();
+    expect(
+      await screen.findByText("Profile photo must be a JPEG, PNG, WebP or GIF image."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save Profile and Finish" }));
     await waitFor(() => expect(runtime.register).not.toHaveBeenCalled());
 

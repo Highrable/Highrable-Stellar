@@ -72,7 +72,7 @@ function renderReviewBody({
   return (
     <div className="space-y-1">
       <p className="text-body-sm text-ink-2">
-        Review text not provided. This completion is verified by a secure payment record.
+        No written review. The payment record confirms this job was paid.
       </p>
     </div>
   );
@@ -98,7 +98,7 @@ export function VerifiedReviewCard({
   const title = isMilestone
     ? "Verified Milestone Completion"
     : isMicroGig
-      ? "Verified Gig Completion"
+      ? "Verified Quick Job"
       : "Verified Job Completion";
 
   return (
@@ -107,7 +107,11 @@ export function VerifiedReviewCard({
         <h3 className="text-body-sm font-semibold text-ink">{title}</h3>
         <VerifiedBadge
           label={
-            isMilestone ? "Milestone Verified" : isMicroGig ? "Gig Verified" : "Review Verified"
+            isMilestone
+              ? "Milestone Verified"
+              : isMicroGig
+                ? "Quick Job Verified"
+                : "Review Verified"
           }
         />
       </div>
@@ -126,7 +130,7 @@ export function VerifiedReviewCard({
             {safeRating !== undefined ? (
               <RatingStars rating={safeRating} />
             ) : (
-              <span className="text-caption text-ink-3">Not rated</span>
+              <span className="text-caption text-ink-3">Not Rated</span>
             )}
           </div>
         </div>
@@ -164,7 +168,7 @@ export function VerifiedReviewCard({
           href={`/proof/${encodeURIComponent(escrowId)}`}
           className="inline-flex items-center gap-1 text-body-sm text-accent-text hover:underline"
         >
-          Verification Proof
+          Payment Proof
           <ExternalLink className="h-3 w-3" />
         </Link>
 

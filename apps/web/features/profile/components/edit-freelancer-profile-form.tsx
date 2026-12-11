@@ -91,7 +91,7 @@ export function EditFreelancerProfileForm({
       headers: { "Content-Type": avatarFile.type },
       body: avatarFile,
     });
-    if (!response.ok) throw new Error("Avatar upload failed.");
+    if (!response.ok) throw new Error("Photo upload failed. Try again.");
     const body = (await response.json()) as { storageId: TConvexStorageId };
     return body.storageId;
   };

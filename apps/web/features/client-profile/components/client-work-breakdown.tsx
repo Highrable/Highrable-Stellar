@@ -11,27 +11,27 @@ type TBreakdownItem = {
 export function ClientWorkBreakdown({ stats }: { readonly stats: TClientTrustStats }) {
   const breakdownItems: readonly TBreakdownItem[] = [
     {
-      label: "Quick jobs posted",
+      label: "Quick Jobs Posted",
       value: stats.microGigsPosted,
-      helper: "Single-payment hold job posts",
+      helper: "Jobs with one payment",
     },
     {
-      label: "Milestone projects",
+      label: "Milestone Projects",
       value: stats.milestoneProjectsPosted,
       helper: "Projects split into milestones",
     },
     {
-      label: "Quick jobs completed",
+      label: "Quick Jobs Completed",
       value: stats.completedMicroGigs,
-      helper: "Released payment holds without milestones",
+      helper: "Paid quick jobs",
     },
     {
-      label: "Milestones completed",
+      label: "Milestones Completed",
       value: stats.completedMilestones,
-      helper: "Released milestone payment holds",
+      helper: "Paid milestones",
     },
     {
-      label: "Milestones created",
+      label: "Milestones Created",
       value: stats.totalMilestonesCreated,
       helper: "Total project milestones posted",
     },

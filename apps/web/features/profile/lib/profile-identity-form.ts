@@ -92,11 +92,11 @@ export function getOptionalProfileValue(value: string | undefined): string | und
 
 export function validateAvatarFile(file: File): string | null {
   if (!AVATAR_MIME_TYPES.has(file.type)) {
-    return "Avatar must be a JPEG, PNG, WebP, or GIF image.";
+    return "Profile photo must be a JPEG, PNG, WebP or GIF image.";
   }
 
   if (file.size > MAX_AVATAR_BYTES) {
-    return "Avatar image must be 2 MB or smaller.";
+    return "Profile photo must be 2 MB or smaller.";
   }
 
   return null;

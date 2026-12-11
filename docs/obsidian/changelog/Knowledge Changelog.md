@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: Profiles wording.
 - Feature Slices: Payment Proof wording.
 - Feature Slices: Post a Job wording (Fund the Payment, USDC naming).
 - Feature Slices: Step 6 wording rules (payment hold, Payment Secured, View on Stellar).

@@ -129,7 +129,7 @@ function VerifiedReviewsPanel({
   if (reviews.length === 0) {
     return (
       <ReputationEmptyState icon={Star} title="No Reviews Yet">
-        No verified reviews yet. Reviews appear after paid payment hold completion.
+        No verified reviews yet. Reviews appear after a client releases a payment.
       </ReputationEmptyState>
     );
   }
@@ -202,7 +202,7 @@ function WorkHistoryPanel({
   if (contracts.length === 0) {
     return (
       <ReputationEmptyState icon={Briefcase} title="No Work History Yet">
-        No active or completed payment-backed contracts yet.
+        No funded or finished jobs yet.
       </ReputationEmptyState>
     );
   }

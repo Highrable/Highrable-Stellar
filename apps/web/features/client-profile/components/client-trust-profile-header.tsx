@@ -35,7 +35,7 @@ export function ClientTrustProfileHeader({
   readonly canEdit: boolean;
   readonly onEdit: () => void;
 }) {
-  const displayName = profile.name?.trim() || "Highrable participant";
+  const displayName = profile.name?.trim() || "Highrable Member";
   const walletTypeLabel =
     profile.walletType === "passkey_smart_account" ? "Passkey Smart Account" : "External Wallet";
 
@@ -77,7 +77,7 @@ export function ClientTrustProfileHeader({
                 tone={getClientNoticeTone(indicator.tone)}
                 message={
                   <span>
-                    Client trust signals are based on Highrable escrow activity.{" "}
+                    Client trust signals come from this client's Highrable payment holds.{" "}
                     {indicator.description}
                   </span>
                 }

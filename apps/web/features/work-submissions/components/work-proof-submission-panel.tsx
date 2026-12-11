@@ -759,7 +759,7 @@ function WorkProofSubmissionDialogContent({
                         href={latestSubmission.stellarExpertUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="hr-mode-text inline-flex items-center gap-0.5 hover:underline"
+                        className="inline-flex items-center gap-0.5 text-accent-text hover:underline"
                       >
                         View Record
                         <ArrowUpRight className="size-3" aria-hidden="true" />

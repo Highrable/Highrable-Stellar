@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: smaller shared pieces (attachments, reminders, talent, mode, reputation, top-up panel) moved to tokens.
 - Feature Slices: wallet send panel and transfer activity restyled.
 - Feature Slices: payment proof page restyled with tokens and library parts.
 - Feature Slices: Post a Job form and page restyled; section headings now label their sections.

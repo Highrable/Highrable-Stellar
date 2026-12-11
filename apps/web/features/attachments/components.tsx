@@ -180,7 +180,7 @@ export function AttachmentFileIcon({ type }: IAttachmentFileIconProps) {
 
 export function AttachmentTypeBadge({ type }: IAttachmentTypeBadgeProps) {
   return (
-    <Badge className="hr-text-secondary rounded-md border-border bg-muted px-2 py-0.5 text-xs hover:bg-muted">
+    <Badge className="rounded-md border-line bg-surface-sunken px-2 py-0.5 text-caption text-ink-2 hover:bg-surface-sunken">
       {getAttachmentLabel(type)}
     </Badge>
   );
@@ -194,7 +194,7 @@ export function AttachmentRemoveButton({ disabled, onRemove }: IAttachmentRemove
       size="icon"
       disabled={disabled}
       onClick={onRemove}
-      className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+      className="h-8 w-8 rounded-lg text-ink-2 hover:bg-danger-soft hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-60"
       aria-label="Remove attachment"
     >
       <Trash2 className="h-4 w-4" />
@@ -249,12 +249,12 @@ export function AttachmentPreviewCard({
   return (
     <div
       className={cn(
-        "grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-4 py-3 last:border-b-0",
-        isFailed ? "bg-red-50/50" : "bg-card",
+        "grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line px-4 py-3 last:border-b-0",
+        isFailed ? "bg-danger-soft" : "bg-card",
       )}
     >
       {/* File type icon */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-sunken text-ink-2">
         {isUploading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
@@ -269,7 +269,7 @@ export function AttachmentPreviewCard({
             <button
               type="button"
               onClick={() => setIsProtectedPreviewOpen(true)}
-              className="hr-text-primary hover:hr-text-accent min-w-0 truncate text-left font-sans text-sm font-semibold"
+              className="min-w-0 truncate text-left text-body-sm font-semibold text-ink hover:text-accent-text"
             >
               {attachment.name}
             </button>
@@ -278,12 +278,12 @@ export function AttachmentPreviewCard({
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="hr-text-primary hover:hr-text-accent min-w-0 truncate font-sans text-sm font-semibold"
+              className="min-w-0 truncate text-body-sm font-semibold text-ink hover:text-accent-text"
             >
               {attachment.name}
             </a>
           ) : (
-            <p className="hr-text-primary min-w-0 truncate font-sans text-sm font-semibold">
+            <p className="min-w-0 truncate text-body-sm font-semibold text-ink">
               {attachment.name}
             </p>
           )}
@@ -314,7 +314,7 @@ export function AttachmentPreviewCard({
           {!isDraft ? <AttachmentProtectionBadge protection={attachment.protection} /> : null}
           {isUploading ? <HighrableV2Badge>Uploading</HighrableV2Badge> : null}
           {isFailed ? <HighrableV2Badge tone="solid">Failed</HighrableV2Badge> : null}
-          <span className="hr-text-muted font-sans text-xs">
+          <span className="text-caption text-ink-3">
             {isUploading ? "Uploading..." : formatAttachmentSize(attachment.size)}
             {"mimeType" in attachment && attachment.mimeType ? ` · ${attachment.mimeType}` : ""}
             {!isDraft && attachment.protection?.isProtected
@@ -332,7 +332,7 @@ export function AttachmentPreviewCard({
           size="sm"
           disabled={isDownloadRestricted}
           onClick={() => void handleDownload()}
-          className="rounded-lg border-border px-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg border-line px-3 text-caption disabled:cursor-not-allowed disabled:opacity-60"
           aria-label={`Download ${attachment.name}`}
         >
           <Download className="mr-1.5 h-3.5 w-3.5" />
@@ -359,8 +359,8 @@ export function AttachmentPreviewCard({
 export function AttachmentList({ attachments, readOnly = false, onRemove }: IAttachmentListProps) {
   if (attachments.length === 0) {
     return (
-      <div className="hr-text-secondary flex items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-4 font-sans text-sm">
-        <span aria-hidden="true" className="hr-text-muted">
+      <div className="flex items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-4 text-body-sm text-ink-2">
+        <span aria-hidden="true" className="text-ink-3">
           ·
         </span>
         <span>No attachments added.</span>
@@ -369,7 +369,7 @@ export function AttachmentList({ attachments, readOnly = false, onRemove }: IAtt
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div className="overflow-hidden rounded-lg border border-line">
       {attachments.map((attachment) => {
         const id = "id" in attachment ? attachment.id : attachment._id;
 
@@ -454,14 +454,15 @@ export function LinkAttachmentInput({ disabled, onAdd }: ILinkAttachmentInputPro
           type="button"
           disabled={disabled || isAdding}
           onClick={() => void handleAdd()}
-          className="hr-v2-button-secondary w-full text-sm font-semibold sm:w-auto"
+          variant="outline"
+          className="w-full rounded-full border-line text-body-sm font-semibold sm:w-auto"
         >
           {isAdding ? "Adding..." : "Add Link"}
         </Button>
       </div>
 
       {error ? (
-        <div className="flex items-center gap-2 text-sm text-red-600">
+        <div className="flex items-center gap-2 text-body-sm text-danger-text">
           <HighrableV2IconNotice label="Link attachment error" tone="danger" message={error} />
           <span>Check URL</span>
         </div>
@@ -749,10 +750,10 @@ export function AttachmentUploader({
       />
 
       {/* Protected preview toggle */}
-      <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface-sunken px-4 py-3">
         <label
           htmlFor={protectedPreviewId}
-          className="hr-text-primary flex min-w-0 cursor-pointer items-center gap-2 text-sm font-semibold"
+          className="flex min-w-0 cursor-pointer items-center gap-2 text-body-sm font-semibold text-ink"
         >
           <ShieldCheck className="h-4 w-4 shrink-0 text-highrable-text-accent" aria-hidden="true" />
           Protected preview
@@ -768,7 +769,7 @@ export function AttachmentUploader({
             checked={useProtectedPreview}
             disabled={disabled}
             onCheckedChange={setUseProtectedPreview}
-            className="data-[state=checked]:bg-highrable-orange-2"
+            className="data-[state=checked]:bg-(--accent-fill)"
           />
         </div>
       </div>
@@ -787,7 +788,7 @@ export function AttachmentUploader({
 
       {/* Upload/action error */}
       {error ? (
-        <div className="flex items-center gap-2 border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-600">
+        <div className="flex items-center gap-2 border-l-2 border-danger-line bg-danger-soft py-2.5 pr-3 pl-3 text-body-sm text-danger-text">
           <HighrableV2IconNotice label="Attachment action error" tone="danger" message={error} />
           <span>Attachment action failed</span>
         </div>

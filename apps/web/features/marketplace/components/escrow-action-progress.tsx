@@ -26,7 +26,7 @@ export function EscrowActionProgress({
 
   return (
     <p
-      className="flex items-center gap-2 text-sm text-muted-foreground"
+      className="flex items-center gap-2 text-body-sm text-ink-2"
       role="status"
       aria-live="polite"
       aria-atomic="true"

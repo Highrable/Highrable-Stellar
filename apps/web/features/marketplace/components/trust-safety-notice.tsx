@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { cn } from "@repo/ui/lib/utils";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 
@@ -46,21 +46,13 @@ export function TrustSafetyNotice({ type, compact = false, className }: ITrustSa
     notice.tone === "green" ? CheckCircle2 : type === "off_platform" ? ShieldCheck : AlertTriangle;
 
   return (
-    <Alert
-      className={cn(
-        "items-center rounded-none border-0 border-l-2",
-        notice.tone === "green"
-          ? "border-success-line bg-success-soft text-success-text"
-          : "border-warning-line bg-warning-soft text-warning-text",
-        compact ? "px-3 py-2 text-xs" : null,
-        className,
-      )}
+    <Notice
+      tone={notice.tone === "green" ? "success" : "warning"}
+      icon={Icon}
+      className={cn(compact ? "px-3 py-2 text-caption" : null, className)}
       role={notice.tone === "green" ? "status" : "note"}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", compact ? "h-3.5 w-3.5" : null)} />
-      <AlertDescription className={compact ? "text-xs" : undefined}>
-        {notice.message}
-      </AlertDescription>
-    </Alert>
+      {notice.message}
+    </Notice>
   );
 }

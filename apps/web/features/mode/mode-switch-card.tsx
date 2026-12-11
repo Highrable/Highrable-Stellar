@@ -17,8 +17,8 @@ export function ModeSwitchCard() {
   return (
     <section className="flex h-full flex-col justify-between gap-4 rounded-2xl border p-5">
       <div>
-        <h2 className="hr-text-primary font-sans text-sm font-semibold">Mode</h2>
-        <p className="hr-text-secondary mt-1 text-sm">
+        <h2 className="text-body-sm font-semibold text-ink">Mode</h2>
+        <p className="mt-1 text-body-sm text-ink-2">
           You are in {MODE_COPY[mode].label}. {MODE_COPY[mode].tagline} Switch to see the pages for
           the other role.
         </p>

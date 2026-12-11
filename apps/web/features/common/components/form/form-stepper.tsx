@@ -154,7 +154,7 @@ export function FormStepTabs({
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
                       step.hasError
-                        ? "border-red-600 bg-red-600 text-white"
+                        ? "border-danger-text bg-danger-text text-surface"
                         : isActive || isDone
                           ? "border-(--accent-fill) bg-(--accent-fill) text-(--accent-on)"
                           : "border-line bg-surface-sunken text-ink-3",
@@ -166,7 +166,7 @@ export function FormStepTabs({
                     className={cn(
                       "max-w-full truncate font-sans text-[11px] leading-tight font-semibold sm:text-xs",
                       isActive ? "text-ink" : "text-ink-3",
-                      step.hasError ? "text-red-700 dark:text-red-300" : "",
+                      step.hasError ? "text-danger-text" : "",
                     )}
                   >
                     {step.title}

@@ -19,7 +19,7 @@ export function VerifiedBadge({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1 rounded-sm text-xs font-medium text-emerald-700 underline decoration-emerald-200 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+            "inline-flex items-center gap-1 rounded-sm text-caption font-medium text-success-text underline decoration-success-line decoration-dotted underline-offset-4 hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
             className,
           )}
           aria-label={`${label}. Tap for verification details.`}
@@ -28,9 +28,13 @@ export function VerifiedBadge({
           {label}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" sideOffset={8} className="max-w-xs p-4 text-sm leading-relaxed">
-        <p className="hr-text-accent text-xs font-medium">{label}</p>
-        <p className="hr-text-secondary mt-2 text-xs">{description}</p>
+      <PopoverContent
+        side="top"
+        sideOffset={8}
+        className="max-w-xs p-4 text-body-sm leading-relaxed"
+      >
+        <p className="text-caption font-medium text-accent-text">{label}</p>
+        <p className="mt-2 text-caption text-ink-2">{description}</p>
       </PopoverContent>
     </Popover>
   );

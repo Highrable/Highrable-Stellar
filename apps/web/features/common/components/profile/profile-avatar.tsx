@@ -54,7 +54,7 @@ export function ProfileAvatar({
   return (
     <Avatar
       className={cn(
-        "h-16 w-16 rounded-xl border-2 border-white bg-highrable-orange-2 shadow-md",
+        "h-16 w-16 rounded-xl border-2 border-surface bg-accent-fill shadow-md",
         className,
       )}
     >

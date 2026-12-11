@@ -67,7 +67,7 @@ export function TermHint({ term, children, className }: ITermHintProps) {
         onBlur={() => setIsOpen(false)}
         onMouseEnter={() => setIsOpen(true)}
         onMouseLeave={() => setIsOpen(false)}
-        className="hr-mode-text inline-flex h-4 w-4 items-center justify-center rounded-full align-middle"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full align-middle text-accent-text"
       >
         <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -75,7 +75,7 @@ export function TermHint({ term, children, className }: ITermHintProps) {
         <span
           id={id}
           role="tooltip"
-          className="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl border border-border bg-card p-3 text-left font-sans text-xs leading-relaxed font-normal tracking-normal text-foreground normal-case"
+          className="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl border border-line bg-card p-3 text-left text-caption leading-relaxed font-normal tracking-normal text-ink normal-case"
         >
           {PLAIN_TERMS[term]}
         </span>

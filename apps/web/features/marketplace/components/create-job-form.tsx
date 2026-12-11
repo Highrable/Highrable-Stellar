@@ -253,7 +253,7 @@ const CREATE_JOB_STEPS: readonly IFormStep[] = [
   {
     id: "review",
     title: "Review and Post",
-    hint: "Check everything, then decide how to secure the payment.",
+    hint: "Check everything, then choose when to fund the payment.",
   },
 ] as const;
 
@@ -357,8 +357,8 @@ function RevisionPolicyControls({
       ) : null}
       {revisionPolicy === "unlimited" ? (
         <Notice tone="warning" role="note">
-          Unlimited revisions can delay completion. Use this only when both parties agree on a
-          flexible review process.
+          Unlimited revisions can delay the end of the job. Choose this only if you and the
+          freelancer both agree.
         </Notice>
       ) : null}
       {error ? <p className="mt-1 text-body-sm text-danger-text">{error}</p> : null}
@@ -471,12 +471,12 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const helperText = useMemo(() => {
     if (isStablecoinConfigured && stablecoinConfig.tokenContractId) {
-      return `${stablecoinConfig.symbol} escrow is recommended because the job value stays stable (${shortenContractId(
+      return `${stablecoinConfig.symbol} is recommended because the job value stays steady (${shortenContractId(
         stablecoinConfig.tokenContractId,
       )}).`;
     }
 
-    return "Enter the digital dollar token contract ID only if you need an off-chain draft before central config is set.";
+    return "Enter the USDC token contract ID only if you need a draft before USDC is set up for everyone.";
   }, [isStablecoinConfigured]);
 
   const isMilestoneProject = formState.jobType === "milestone_project";
@@ -490,7 +490,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const budgetHelperText = isMilestoneProject
     ? "Project budget is calculated from milestone amounts."
-    : "This amount will be held safely after the client pays.";
+    : "This amount goes into the payment hold when you fund it.";
   const shouldShowStablecoinFundingReadiness =
     !isMilestoneProject &&
     hasPositiveBudget(formState.budget) &&
@@ -723,7 +723,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
     } catch (error) {
       const nextError = `Job was created, but attachments could not be linked. ${getReadableErrorMessage(
         error,
-        "Please try attaching them again.",
+        "Try attaching them again.",
       )}`;
       setErrors({
         submit: nextError,
@@ -742,15 +742,13 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
     }
 
     if (!walletIdentity.isConnected || !walletIdentity.walletAddress) {
-      setFormWarning({ submit: "Connect wallet to create a job." });
+      setFormWarning({ submit: "Connect your wallet to post a job." });
       return;
     }
 
     if (!isStablecoinConfigured && !formState.asset.trim()) {
       setFormWarning({
-        asset:
-          stablecoinValidation.message ??
-          "Payment currency is required until digital dollar configuration is set.",
+        asset: stablecoinValidation.message ?? "Choose a payment currency. USDC isn't set up yet.",
       });
       return;
     }
@@ -888,7 +886,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         if (walletIdentity.walletType === "passkey_smart_account") {
           setFormWarning({
             submit:
-              "Create the job with your passkey account, then create and fund payment hold from the payment hold action panel.",
+              "Post the job with your passkey account. Then create and fund the payment hold from the job page.",
           });
           setIsSubmitting(false);
           return;
@@ -896,7 +894,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (!walletIdentity.canSignEscrowTransactions || !address || !isConnected) {
           setFormWarning({
-            submit: "Connect a Stellar wallet before funding payment hold.",
+            submit: "Connect a Stellar wallet before you fund the payment hold.",
           });
           setIsSubmitting(false);
           return;
@@ -989,14 +987,14 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         if (outcome.kind !== "success") {
           const nextError =
             outcome.kind === "recovery_failed"
-              ? `Job was posted and Stellar confirmed the atomic escrow transaction, but the escrow ID could not be recovered. The local funded escrow record was not saved. Do not submit this transaction again. Transaction: ${outcome.txHash}. ${outcome.message}`
+              ? `The job was posted and Stellar confirmed the payment hold, but Highrable couldn't find its ID or save it. Don't send this transaction again. Transaction: ${outcome.txHash}. ${outcome.message}`
               : outcome.kind === "bookkeeping_failed"
                 ? outcome.escrowRecordSaved
-                  ? `Job was posted and escrow #${outcome.escrowId} was funded on Stellar, but transaction history could not be updated. Transaction: ${outcome.txHash}. ${outcome.message}`
-                  : `Job was posted and escrow #${outcome.escrowId} was created and funded on Stellar, but the local escrow record could not be saved. Transaction: ${outcome.txHash}. ${outcome.message}`
+                  ? `The job was posted and payment hold #${outcome.escrowId} was funded on Stellar, but Highrable couldn't update the transaction history. Transaction: ${outcome.txHash}. ${outcome.message}`
+                  : `The job was posted and payment hold #${outcome.escrowId} was created and funded on Stellar, but Highrable couldn't save it. Transaction: ${outcome.txHash}. ${outcome.message}`
                 : outcome.kind === "pending"
-                  ? `Job was posted, but the atomic escrow transaction is awaiting confirmation. Do not submit it again while its status is uncertain.${outcome.txHash ? ` Transaction: ${outcome.txHash}.` : ""} ${outcome.message}`
-                  : `Job was posted, but atomic escrow creation and funding failed. No escrow was created by this transaction. You can create and fund escrow from the job page. ${outcome.message}`;
+                  ? `The job was posted, but Stellar hasn't confirmed the payment hold yet. Don't send it again until its status is known.${outcome.txHash ? ` Transaction: ${outcome.txHash}.` : ""} ${outcome.message}`
+                  : `The job was posted, but creating and funding the payment hold failed. No payment hold was created. You can create and fund it from the job page. ${outcome.message}`;
           setErrors({ submit: nextError });
           showErrorToast(nextError);
           finishCreated(createdJobId);
@@ -1040,9 +1038,9 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         <div className="flex flex-wrap items-center gap-2">
           {!isStablecoinConfigured ? (
             <HighrableV2IconNotice
-              label="Digital dollar configuration warning"
+              label="USDC setup warning"
               tone="warning"
-              message="The digital-dollar payment option is not set up yet. You can still post jobs, but holding the payment is switched off until it is configured."
+              message="USDC payments aren't set up yet. You can still post jobs, but payment holds stay off until USDC is set up."
             />
           ) : null}
           {walletIdentity.walletType === "passkey_smart_account" ? (
@@ -1058,7 +1056,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
             <HighrableV2IconNotice
               label="Funded account warning"
               tone="warning"
-              message="You can post the job, but approving payments later needs a funded practice account (test XLM)."
+              message="You can post the job. To approve payments later, add free test XLM to your account."
             />
           ) : null}
         </div>
@@ -1205,7 +1203,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       </span>
                     }
                   />
-                  <span className="text-caption text-ink-2">Review safety language</span>
+                  <span className="text-caption text-ink-2">Check the Wording</span>
                 </div>
               ) : null}
             </div>
@@ -1332,7 +1330,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       </span>
                       <span className="mt-1 block text-body-sm text-ink-2">
                         {asset.kind === "stablecoin"
-                          ? "A digital dollar. The price stays steady, so nobody loses out. Recommended."
+                          ? "A digital dollar. Its price stays steady, so nobody loses out."
                           : asset.isConfigured
                             ? "Advanced. The value of the job can go up or down with the XLM price."
                             : "This currency is not available right now."}
@@ -1564,7 +1562,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {/* ── Section: Escrow funding (micro gig only) ── */}
           {!isMilestoneProject ? (
             <section aria-labelledby="section-escrow">
-              <SectionDivider id="section-escrow" label="Secure the Payment" />
+              <SectionDivider id="section-escrow" label="Fund the Payment" />
               <div className="rounded-hr-md border border-line bg-surface-sunken p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -1579,13 +1577,13 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                         <HighrableV2IconNotice
                           label="Passkey payment hold funding notice"
                           tone="warning"
-                          message="Passkey accounts create and fund payment hold after posting so role checks use the passkey account address consistently."
+                          message="With a passkey account, you create and fund the payment hold after the job is posted."
                         />
                       ) : (
                         <HighrableV2IconNotice
                           label="Payment Hold funding info"
                           tone="warning"
-                          message="Setting the budget aside shows applicants you are serious and demonstrates commitment to applicants and secures the payment for the future freelancer."
+                          message="Funding now shows applicants you're serious, and the money is ready for whoever you hire."
                         />
                       )}
                     </div>
@@ -1617,10 +1615,10 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
             </section>
           ) : (
             <section aria-labelledby="section-escrow">
-              <SectionDivider id="section-escrow" label="Secure the Payment" />
+              <SectionDivider id="section-escrow" label="Fund the Payment" />
               <Notice tone="info" role="note">
-                Project milestones are not paid upfront. You will choose a freelancer and secure the
-                payment for each milestone separately after applications arrive.
+                Milestones aren't paid upfront. After people apply, you choose a freelancer and fund
+                each milestone on its own.
               </Notice>
             </section>
           )}
@@ -1665,10 +1663,10 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               >
                 {isSubmitting
                   ? formState.fundEscrowNow
-                    ? "Posting and Funding..."
+                    ? "Posting and Funding…"
                     : "Submitting..."
                   : formState.fundEscrowNow
-                    ? "Post Job and Secure Payment"
+                    ? "Post Job and Fund Payment"
                     : isMilestoneProject
                       ? "Create Milestone Project"
                       : "Create Job"}

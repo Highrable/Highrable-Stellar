@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: Post a Job wording (Fund the Payment, USDC naming).
 - Feature Slices: Step 6 wording rules (payment hold, Payment Secured, View on Stellar).
 - Frontend Overview, Feature Slices: RichTextEditor decision recorded (keep Quill editor, restyle only).
 - Feature Slices: smaller shared pieces (attachments, reminders, talent, mode, reputation, top-up panel) moved to tokens.

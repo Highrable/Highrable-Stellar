@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Onboarding moved to one `Modal` with `Steps` (two steps) and library fields; the "Checking onboarding..." guard screen uses tokens (no more white flash in dark mode); `WalletConnectTrigger` default style updated. Corrected the stale "onboarding remains three steps" notes. Same save and registration calls.
+
 - Admin dispute detail page fully moved to tokens: `AdminSection` is now the shared admin card, case brief/linked records/assignment (collapsible history)/moderator/progress/timeline restyled, page-level `RouteCallout`s replaced by `Notice` ("Dispute not found" keeps `role="alert"`). Queue filter selects now fill their column. Same handlers and API calls.
 
 - Admin team page (`/admin/admins`) moved to `Card`/`Field`, `StatusBadge` tables for access state and operation status, `Notice`/`EmptyState`, and a "Revoke Dispute Access?" `ConfirmDialog` before a revoke starts. Same membership API and contract calls.

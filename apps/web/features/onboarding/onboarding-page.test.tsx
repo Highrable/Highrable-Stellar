@@ -152,17 +152,19 @@ function resetRuntime() {
 
 async function openProfileDialog(role: "Client" | "Freelancer" = "Freelancer") {
   render(<OnboardingPage />);
-  const roleChoice = await screen.findByRole("dialog", { name: "How will you use Highrable?" });
+  await screen.findByRole("dialog", { name: "How Will You Use Highrable?" });
   const roleButton = await screen.findByRole("button", { name: new RegExp(role) });
   await waitFor(() => expect((roleButton as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(roleButton);
-  await waitFor(() => expect(document.body.contains(roleChoice)).toBe(false));
-  return await screen.findByRole("dialog", { name: "Set up your profile" });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "How Will You Use Highrable?" })).toBeNull(),
+  );
+  return await screen.findByRole("dialog", { name: "Set Up Your Profile" });
 }
 
 function fillRequiredProfile() {
-  fireEvent.change(screen.getByLabelText(/First name/), { target: { value: "Ada" } });
-  fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: "Lovelace" } });
+  fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: "Ada" } });
+  fireEvent.change(screen.getByLabelText(/Last Name/), { target: { value: "Lovelace" } });
   fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "ada-lovelace" } });
   fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "ada@example.com" } });
 }
@@ -200,32 +202,34 @@ describe("two-dialog account onboarding", () => {
     const profileDialog = await openProfileDialog(label);
     expect(document.body.contains(profileDialog)).toBe(true);
     expect(runtime.setMode).toHaveBeenCalledWith(mode);
-    expect((screen.getByLabelText(/First name/) as HTMLInputElement).value).toBe("Saved");
+    expect((screen.getByLabelText(/First Name/) as HTMLInputElement).value).toBe("Saved");
     expect((screen.getByLabelText(/Email/) as HTMLInputElement).value).toBe("saved@example.com");
   });
 
   it("returns to role choice without losing values and supports keyboard focus", async () => {
     await openProfileDialog();
-    fireEvent.change(screen.getByLabelText(/First name/), { target: { value: "Ada" } });
-    fireEvent.click(screen.getByRole("button", { name: "Back to role choice" }));
+    fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: "Ada" } });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
     const freelancerButton = await screen.findByRole("button", { name: /Freelancer/ });
     expect(freelancerButton.tabIndex).toBeGreaterThanOrEqual(0);
     freelancerButton.focus();
     expect(document.activeElement).toBe(freelancerButton);
     fireEvent.click(screen.getByRole("button", { name: /Client/ }));
-    expect(((await screen.findByLabelText(/First name/)) as HTMLInputElement).value).toBe("Ada");
+    expect(((await screen.findByLabelText(/First Name/)) as HTMLInputElement).value).toBe("Ada");
     expect((screen.getByLabelText(/Email/) as HTMLInputElement).value).toBe("saved@example.com");
     expect(runtime.setMode).toHaveBeenLastCalledWith("client");
   });
 
   it("shows required field errors and focuses the first invalid field", async () => {
     await openProfileDialog();
-    fireEvent.change(screen.getByLabelText(/First name/), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/Last Name/), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "" } });
-    const form = screen.getByRole("button", { name: "Save profile and finish" }).closest("form");
+    const form = (
+      screen.getByRole("button", { name: "Save Profile and Finish" }) as HTMLButtonElement
+    ).form;
     expect(form).not.toBeNull();
     fireEvent.submit(form!);
 
@@ -237,8 +241,8 @@ describe("two-dialog account onboarding", () => {
     ]) {
       expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
     }
-    expect(screen.getByLabelText(/First name/).getAttribute("aria-invalid")).toBe("true");
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/First name/)));
+    expect(screen.getByLabelText(/First Name/).getAttribute("aria-invalid")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/First Name/)));
     expect(runtime.register).not.toHaveBeenCalled();
   });
 
@@ -250,13 +254,13 @@ describe("two-dialog account onboarding", () => {
       target: { files: [new File(["svg"], "avatar.svg", { type: "image/svg+xml" })] },
     });
     expect(await screen.findByText("Avatar must be a JPEG, PNG, WebP, or GIF image.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save profile and finish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Profile and Finish" }));
     await waitFor(() => expect(runtime.register).not.toHaveBeenCalled());
 
     fireEvent.change(avatarInput, {
       target: { files: [new File(["png"], "avatar.png", { type: "image/png" })] },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save profile and finish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Profile and Finish" }));
     await waitFor(() => expect(runtime.register).toHaveBeenCalled());
     expect(runtime.avatarUpload).toHaveBeenCalledWith(
       expect.objectContaining({ mimeType: "image/png", type: "image" }),
@@ -276,9 +280,11 @@ describe("two-dialog account onboarding", () => {
       const roleButton = await screen.findByRole("button", { name: new RegExp(label) });
       await waitFor(() => expect((roleButton as HTMLButtonElement).disabled).toBe(false));
       fireEvent.click(roleButton);
-      await screen.findByRole("dialog", { name: "Set up your profile" });
+      await screen.findByRole("dialog", { name: "Set Up Your Profile" });
       fillRequiredProfile();
-      const form = screen.getByRole("button", { name: "Save profile and finish" }).closest("form");
+      const form = (
+        screen.getByRole("button", { name: "Save Profile and Finish" }) as HTMLButtonElement
+      ).form;
       fireEvent.submit(form!);
       await waitFor(() => expect(runtime.register).toHaveBeenCalled());
       expect(runtime.saveProfileDraft).toHaveBeenCalledWith(
@@ -319,7 +325,7 @@ describe("two-dialog account onboarding", () => {
   it("keeps the registration recovery action inside the profile dialog", async () => {
     runtime.transaction = { status: "pending" };
     await openProfileDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Check my registration" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check My Registration" }));
     expect(runtime.checkRegistration).toHaveBeenCalledWith({ completeOnboarding: true });
   });
 });

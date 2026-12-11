@@ -117,7 +117,7 @@ export function WalletConnectTrigger({
           variant="highrableGradient"
           disabled={walletState.isConnecting}
           aria-busy={walletState.isConnecting}
-          className={cn("rounded-lg font-mono text-xs tracking-[0.08em] uppercase", className)}
+          className={cn("rounded-full font-sans text-sm font-semibold", className)}
         >
           <span aria-live="polite">
             {walletState.isConnecting ? "Connecting wallet..." : label}

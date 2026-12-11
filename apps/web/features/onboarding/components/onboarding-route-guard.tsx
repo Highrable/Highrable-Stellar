@@ -5,6 +5,7 @@ import {
   buildOnboardingRedirectPath,
   isOnboardingExemptRoute,
 } from "@/features/onboarding/lib/onboarding-routes";
+import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -41,7 +42,14 @@ export function OnboardingRouteGuard({ children }: { readonly children: React.Re
 
   if (shouldBlockRoute) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-sm text-[#5f5f5f]">
+      <div
+        role="status"
+        className="flex min-h-screen items-center justify-center gap-2 bg-canvas px-6 text-body-sm text-ink-2"
+      >
+        <Loader2
+          className="size-4 animate-spin text-accent-text motion-reduce:animate-none"
+          aria-hidden="true"
+        />
         Checking onboarding...
       </div>
     );

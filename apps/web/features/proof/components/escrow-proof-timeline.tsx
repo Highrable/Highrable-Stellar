@@ -61,10 +61,10 @@ function buildTimeline(proof: TEscrowProof): TTimelineItem[] {
   return [
     ...items,
     {
-      label: "Funds Protected",
+      label: "Payment Secured",
       description: `${formatAmount(proof.escrow.amount)} ${formatAssetLabel(
         proof.escrow.asset,
-      )} was set aside for this work.`,
+      )} went into the payment hold for this work.`,
       timestamp: proof.escrow.fundTxHash ? proof.escrow.updatedAt : undefined,
       txHash: proof.escrow.fundTxHash,
       state: getTimelineEventState("funded", proof.escrow, Boolean(proof.reputationRecord)),
@@ -84,8 +84,8 @@ function buildTimeline(proof: TEscrowProof): TTimelineItem[] {
       state: getTimelineEventState("released", proof.escrow, Boolean(proof.reputationRecord)),
     },
     {
-      label: "Review Can Be Trusted",
-      description: "Highrable can show this as a paid work record after payment release.",
+      label: "Paid Work Recorded",
+      description: "After the payment is released, Highrable records this as paid work.",
       timestamp: proof.reputationRecord?.createdAt,
       txHash: proof.reputationRecord?.txHash ?? proof.escrow.releaseTxHash,
       state: getTimelineEventState("reputation", proof.escrow, Boolean(proof.reputationRecord)),

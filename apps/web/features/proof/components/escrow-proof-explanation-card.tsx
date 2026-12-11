@@ -14,7 +14,7 @@ export function EscrowProofExplanationCard({
       <div className="flex items-center gap-2">
         <p className="text-caption text-ink-3">Context</p>
         <HighrableV2IconNotice
-          label="Privacy controls status"
+          label="Privacy note"
           message="Avoid sharing sensitive proof links outside the people who need this receipt."
           tone="neutral"
         />

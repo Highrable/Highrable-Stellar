@@ -39,7 +39,7 @@ type TSyncResult = {
 function formatSyncMessage(result: TSyncResult): string {
   if (!result.ok) {
     if (result.reason === "convex_escrow_not_found") {
-      return "Could not refresh this receipt because the payment record was not found.";
+      return "Couldn't refresh this receipt, because the payment hold wasn't found.";
     }
 
     if (result.reason === "onchain_completion_not_found") {
@@ -47,12 +47,12 @@ function formatSyncMessage(result: TSyncResult): string {
     }
 
     if (result.reason === "unsafe_status_downgrade") {
-      return "Highrable kept the current receipt because the latest check was older than this view.";
+      return "The latest check was older than this receipt, so Highrable kept the receipt as it is.";
     }
 
     return result.errorMessage
-      ? `Could not refresh this receipt: ${result.errorMessage}`
-      : "Could not refresh this receipt.";
+      ? `Couldn't refresh this receipt: ${result.errorMessage}`
+      : "Couldn't refresh this receipt.";
   }
 
   if (result.reason === "already_up_to_date" || result.reason === "already_exists") {
@@ -110,8 +110,8 @@ export function EscrowProofPage({ escrowId }: { readonly escrowId: string }) {
       } catch (error) {
         setSyncMessage(
           error instanceof Error
-            ? `Could not refresh this receipt: ${error.message}`
-            : "Could not refresh this receipt.",
+            ? `Couldn't refresh this receipt: ${error.message}`
+            : "Couldn't refresh this receipt.",
         );
       } finally {
         setIsSyncing(false);
@@ -214,7 +214,7 @@ function ProofNotFound() {
       icon={SearchX}
       size="page"
       title="Proof Receipt Not Found"
-      description="Check the escrow link and try again."
+      description="Check the payment proof link and try again."
       action={
         <Link
           href="/dashboard"

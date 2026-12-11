@@ -11,7 +11,7 @@ type TCopyTarget = "proof_link" | "escrow_id" | "release_tx";
 const COPY_SUCCESS_MESSAGE: Record<TCopyTarget, string> = {
   proof_link: "Copied proof link.",
   escrow_id: "Copied payment ID.",
-  release_tx: "Copied payment receipt.",
+  release_tx: "Copied release transaction ID.",
 };
 
 async function copyText(value: string): Promise<void> {
@@ -41,7 +41,7 @@ export function EscrowProofShareActions({ proof }: { readonly proof: TEscrowProo
       setCopyError(null);
       window.setTimeout(() => setCopiedTarget(null), 2000);
     } catch {
-      setCopyError("Could not copy proof.");
+      setCopyError("Couldn't copy. Try again.");
     }
   }, []);
 
@@ -50,7 +50,7 @@ export function EscrowProofShareActions({ proof }: { readonly proof: TEscrowProo
     { target: "escrow_id", label: "Copy Payment ID", value: proof.escrow.escrowId },
     {
       target: "release_tx",
-      label: "Copy Payment Receipt",
+      label: "Copy Release Transaction ID",
       value: proof.escrow.releaseTxHash,
     },
   ];

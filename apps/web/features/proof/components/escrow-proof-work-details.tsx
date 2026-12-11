@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { TEscrowProof, TProofProfile } from "../types";
 
 function getJobTypeLabel(jobType: string): string {
-  return jobType === "milestone_project" ? "Milestone Project" : "Micro Gig";
+  return jobType === "milestone_project" ? "Milestone Project" : "Quick Job";
 }
 
 function getDisplayName(profile: TProofProfile | undefined, fallback: string): string {

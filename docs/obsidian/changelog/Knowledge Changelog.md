@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: newsfeed delete confirmations moved from browser `confirm()` to `ConfirmDialog`.
+
 - Feature Slices: dashboards restyled (StatRow earnings, library EmptyState and StatusBadge, token WorkList rows shared with profile pages).
 
 - Onboarding moved to one `Modal` with `Steps` (two steps) and library fields; the "Checking onboarding..." guard screen uses tokens (no more white flash in dark mode); `WalletConnectTrigger` default style updated. Corrected the stale "onboarding remains three steps" notes. Same save and registration calls.

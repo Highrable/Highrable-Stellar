@@ -1,5 +1,6 @@
 "use client";
 import { api, type TConvexId } from "@repo/convex-client";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { TagChip } from "@repo/ui/components/highrable/social-primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
@@ -434,6 +435,7 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
   const [editBody, setEditBody] = useState(comment.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   async function run(action: () => Promise<unknown>) {
     if (!token) return;
     setBusy(true);
@@ -544,19 +546,28 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
               size="sm"
               disabled={busy}
               className="h-7 px-2 text-xs text-destructive"
-              onClick={() => {
-                if (window.confirm("Delete this comment and its replies?"))
-                  void run(() =>
-                    client.mutation(api.newsfeed.mutations.editComment, {
-                      token,
-                      commentId: comment._id,
-                      deleted: true,
-                    }),
-                  );
-              }}
+              onClick={() => setConfirmingDelete(true)}
             >
               Delete
             </Button>
+            <ConfirmDialog
+              open={confirmingDelete}
+              onOpenChange={setConfirmingDelete}
+              title="Delete This Comment?"
+              description="Its replies are deleted too. This can't be undone."
+              confirmLabel="Delete Comment"
+              tone="danger"
+              onConfirm={() => {
+                setConfirmingDelete(false);
+                void run(() =>
+                  client.mutation(api.newsfeed.mutations.editComment, {
+                    token,
+                    commentId: comment._id,
+                    deleted: true,
+                  }),
+                );
+              }}
+            />
           </>
         )}
         {viewer && (
@@ -821,6 +832,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [reactionState, setReactionState] = useState({
     server: post.viewerReaction,
     confirmed: post.viewerReaction,
@@ -913,7 +926,24 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                 : relativePostTime(published)}
             </time>
           </Link>
-          <Popover>
+          <ConfirmDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+            title="Delete This Post?"
+            description="It is removed from the newsfeed. This can't be undone."
+            confirmLabel="Delete Post"
+            tone="danger"
+            onConfirm={() => {
+              setConfirmingDelete(false);
+              void run(() =>
+                client.mutation(api.newsfeed.mutations.deletePost, {
+                  token,
+                  postId: post._id,
+                }),
+              );
+            }}
+          />
+          <Popover open={optionsOpen} onOpenChange={setOptionsOpen}>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Post options">
                 <MoreHorizontal aria-hidden="true" />
@@ -946,13 +976,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                     className="justify-start text-destructive"
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm("Delete this post?"))
-                        void run(() =>
-                          client.mutation(api.newsfeed.mutations.deletePost, {
-                            token,
-                            postId: post._id,
-                          }),
-                        );
+                      setOptionsOpen(false);
+                      setConfirmingDelete(true);
                     }}
                   >
                     Delete post

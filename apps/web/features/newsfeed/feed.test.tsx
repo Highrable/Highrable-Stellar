@@ -505,3 +505,27 @@ it("offers a manual retry after an automatic video download fails", async () => 
   await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
   expect(mock.readMedia).toHaveBeenCalledTimes(2);
 });
+it("deletes the viewer's own post only after confirming in the dialog", async () => {
+  mock.mutate.mockResolvedValue(null);
+  render(<PostCard post={{ ...post, authorId: "viewer" as typeof post.authorId }} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Post options" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete post" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete This Post?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Delete This Post?" })).toBeNull(),
+  );
+  expect(mock.mutate).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Post options" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete post" }));
+  const again = await screen.findByRole("dialog", { name: "Delete This Post?" });
+  fireEvent.click(within(again).getByRole("button", { name: "Delete Post" }));
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith(api.newsfeed.mutations.deletePost, {
+      token: "verified",
+      postId: post._id,
+    }),
+  );
+});

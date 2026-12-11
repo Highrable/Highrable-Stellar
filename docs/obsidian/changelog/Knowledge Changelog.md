@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Wallet and Stellar Client Layer: wallet connect picker and passkey card restyled with design-system parts (no behaviour change).
+
 - Feature Slices: newsfeed delete confirmations moved from browser `confirm()` to `ConfirmDialog`.
 
 - Feature Slices: dashboards restyled (StatRow earnings, library EmptyState and StatusBadge, token WorkList rows shared with profile pages).

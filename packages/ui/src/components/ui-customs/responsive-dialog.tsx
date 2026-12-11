@@ -308,18 +308,23 @@ ResponsiveDialogFooter.displayName = "ResponsiveDialogFooter";
 /**
  * Close button component
  */
-const ResponsiveDialogClose = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof DialogClose>
->((props, ref) => {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+// Same props as DialogClose (button props plus `asChild`), spelled out so the
+// type doesn't depend on the Radix package's internal path.
+type TResponsiveDialogCloseProps = React.ComponentPropsWithoutRef<"button"> & {
+  asChild?: boolean;
+};
 
-  if (isDesktop) {
-    return <DialogClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
-  }
+const ResponsiveDialogClose = React.forwardRef<HTMLButtonElement, TResponsiveDialogCloseProps>(
+  (props, ref) => {
+    const isDesktop = useMediaQuery("(min-width: 768px)");
 
-  return <DrawerClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
-});
+    if (isDesktop) {
+      return <DialogClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
+    }
+
+    return <DrawerClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
+  },
+);
 ResponsiveDialogClose.displayName = "ResponsiveDialogClose";
 
 export {

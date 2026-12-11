@@ -99,14 +99,14 @@ export function normalizeUsdcTrustlineError(error: unknown): UsdcTrustlineError 
     normalizedMessage.includes("tx_insufficient_balance")
   ) {
     return new UsdcTrustlineError(
-      "Could not enable USDC payments. Please make sure your wallet is funded with testnet XLM and try again.",
+      "Couldn't turn on USDC payments. Add test XLM to your wallet, then try again.",
       "INSUFFICIENT_XLM",
     );
   }
 
   if (normalizedMessage.includes("timeout") || normalizedMessage.includes("timed out")) {
     return new UsdcTrustlineError(
-      "USDC setup was submitted, but confirmation is delayed. Please try refreshing in a moment.",
+      "USDC setup was sent, but Stellar hasn't confirmed it yet. Refresh in a moment.",
       "CONFIRMATION_DELAYED",
     );
   }
@@ -124,7 +124,7 @@ export function normalizeUsdcTrustlineError(error: unknown): UsdcTrustlineError 
     normalizedMessage.includes("failed")
   ) {
     return new UsdcTrustlineError(
-      "Could not enable USDC payments. Please make sure your wallet is funded with testnet XLM and try again.",
+      "Couldn't turn on USDC payments. Add test XLM to your wallet, then try again.",
       "TRANSACTION_FAILED",
     );
   }
@@ -278,7 +278,7 @@ export async function waitForClassicTransaction(txHash: string): Promise<void> {
   }
 
   throw new UsdcTrustlineError(
-    "USDC setup was submitted, but confirmation is delayed. Please try refreshing in a moment.",
+    "USDC setup was sent, but Stellar hasn't confirmed it yet. Refresh in a moment.",
     "CONFIRMATION_DELAYED",
   );
 }
@@ -305,7 +305,7 @@ export async function enableUsdcTrustline({
 
     if (!(await hasUsdcTrustline(publicKey))) {
       throw new UsdcTrustlineError(
-        "USDC setup was submitted, but confirmation is delayed. Please try refreshing in a moment.",
+        "USDC setup was sent, but Stellar hasn't confirmed it yet. Refresh in a moment.",
         "CONFIRMATION_DELAYED",
       );
     }

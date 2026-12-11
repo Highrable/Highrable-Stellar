@@ -327,7 +327,7 @@ describe("two-dialog account onboarding", () => {
   it("keeps the registration recovery action inside the profile dialog", async () => {
     runtime.transaction = { status: "pending" };
     await openProfileDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Check My Registration" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check Registration" }));
     expect(runtime.checkRegistration).toHaveBeenCalledWith({ completeOnboarding: true });
   });
 });

@@ -357,7 +357,10 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
         completeOnboarding: true,
       });
     } catch (caughtError) {
-      const message = getReadableErrorMessage(caughtError, "Could not complete onboarding.");
+      const message = getReadableErrorMessage(
+        caughtError,
+        "Couldn't finish setting up your account. Try again.",
+      );
       setFormError(message);
       showErrorToast(message);
     } finally {
@@ -414,7 +417,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
         title={dialogStep === "role" ? "How Will You Use Highrable?" : "Set Up Your Profile"}
         description={
           dialogStep === "role"
-            ? "Choose where you want to start. You can switch between both modes later."
+            ? "Choose where you want to start. You can switch modes later."
             : `${selectedRole === "client" ? "Client" : "Freelancer"} profile. You can update these details later.`
         }
         footer={
@@ -440,7 +443,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
                   disabled={submitDisabled}
                   onClick={collectRegistrationCheck}
                 >
-                  Check My Registration
+                  Check Registration
                 </Button>
               ) : null}
               <Button
@@ -525,7 +528,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
                 <Field
                   label="Username"
                   id={FIELD_IDS.publicHandle}
-                  hint="3–32 characters: letters, numbers, underscores, and hyphens."
+                  hint="3 to 32 characters. Use letters, numbers, underscores and hyphens."
                   error={fieldErrors.publicHandle}
                 >
                   <TextInput
@@ -541,7 +544,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
                 <Field
                   label="Email"
                   id={FIELD_IDS.email}
-                  hint="Your email is private and is not shown on your public profile."
+                  hint="Your email is private. It doesn't show on your public profile."
                   error={fieldErrors.email}
                 >
                   <TextInput

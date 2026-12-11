@@ -30,8 +30,9 @@ export function RegistryRegistrationCard() {
               Register Your Wallet on Stellar
             </h2>
             <p className="text-body-sm text-ink-2">
-              Registration is optional for existing members. It stores your wallet address and
-              public registration time on-chain. Transaction fees may apply.
+              Registration is optional for existing members. It saves your wallet address and the
+              time you registered on Stellar, where anyone can see them. A Stellar network fee may
+              apply.
             </p>
           </div>
         </div>

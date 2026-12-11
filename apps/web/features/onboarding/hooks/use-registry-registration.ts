@@ -74,11 +74,11 @@ function phaseLabel(step: TRegistryRegistrationStep): string {
     case "checking_registration":
       return "Checking registration";
     case "simulation":
-      return "Preparing transaction";
+      return "Preparing the transaction";
     case "signing":
-      return "Waiting for wallet signature";
+      return "Waiting for your wallet to approve";
     case "submission":
-      return "Submitting registration";
+      return "Sending registration";
     case "confirmation":
       return "Waiting for confirmation";
     case "verifying":
@@ -107,7 +107,7 @@ export function useRegistryRegistration() {
     } catch (caughtError) {
       return {
         value: null,
-        error: toErrorMessage(caughtError, "Registry contract configuration is missing."),
+        error: toErrorMessage(caughtError, "Registration isn't set up on this server yet."),
       };
     }
   }, []);
@@ -166,7 +166,7 @@ export function useRegistryRegistration() {
     async (token: number, expectedWallet: string) => {
       const config = registryConfig.value;
       if (!config) {
-        throw new Error(registryConfig.error ?? "Registry contract configuration is missing.");
+        throw new Error(registryConfig.error ?? "Registration isn't set up on this server yet.");
       }
 
       const result = await syncUserRegistration({
@@ -178,9 +178,7 @@ export function useRegistryRegistration() {
         return false;
       }
       if (!result.ok) {
-        throw new Error(
-          result.errorMessage ?? "Could not verify registration on the configured Stellar network.",
-        );
+        throw new Error(result.errorMessage ?? "Couldn't confirm your registration on Stellar.");
       }
       return result.isRegistered;
     },
@@ -209,7 +207,7 @@ export function useRegistryRegistration() {
     ): Promise<"retry" | "stop" | "registered"> => {
       const config = registryConfig.value;
       if (!config) {
-        throw new Error(registryConfig.error ?? "Registry contract configuration is missing.");
+        throw new Error(registryConfig.error ?? "Registration isn't set up on this server yet.");
       }
 
       if (transaction.status === "failed") {
@@ -218,7 +216,7 @@ export function useRegistryRegistration() {
 
       if (transaction.status === "success") {
         setError(
-          "The registration transaction was confirmed. Check registration to sync it from Stellar.",
+          "Your registration is confirmed on Stellar. Use Check Registration to update Highrable.",
         );
         return "stop";
       }
@@ -249,7 +247,7 @@ export function useRegistryRegistration() {
           return "registered";
         }
         setError(
-          "The transaction was confirmed, but registry membership is not readable yet. Check registration again.",
+          "Your registration is confirmed, but Highrable can't read it yet. Use Check Registration again.",
         );
         return "stop";
       }
@@ -260,14 +258,14 @@ export function useRegistryRegistration() {
           status: "failed",
           errorMessage:
             outcome.status === "expired"
-              ? "The signed registration transaction expired without appearing on-chain."
-              : "The registration transaction failed on-chain.",
+              ? "The registration expired before it reached Stellar. Try again."
+              : "The registration failed on Stellar. Try again.",
         });
         return options.allowRetry ? "retry" : "stop";
       }
 
       setError(
-        "The registration transaction outcome is still unknown. Use Check registration again before starting another transaction.",
+        "The registration result isn't known yet. Use Check Registration before you try again.",
       );
       return "stop";
     },
@@ -284,7 +282,7 @@ export function useRegistryRegistration() {
     async (options: TRegisterOptions = {}) => {
       const expectedWallet = walletIdentity.walletAddress;
       if (!expectedWallet || !walletIdentity.walletType) {
-        setError("Connect a Stellar wallet or passkey smart account before registering.");
+        setError("Connect a wallet or passkey account to register.");
         return;
       }
       if (busyRef.current) {
@@ -311,7 +309,7 @@ export function useRegistryRegistration() {
 
         const config = registryConfig.value;
         if (!config) {
-          throw new Error(registryConfig.error ?? "Registry contract configuration is missing.");
+          throw new Error(registryConfig.error ?? "Registration isn't set up on this server yet.");
         }
 
         setStep("checking_registration");
@@ -344,12 +342,12 @@ export function useRegistryRegistration() {
             return;
           }
           throw new Error(
-            "The registry record exists, but Convex could not verify it. Check registration again.",
+            "Your registration is on Stellar, but Highrable couldn't confirm it yet. Use Check Registration again.",
           );
         }
 
         if (registryTransaction === undefined) {
-          throw new Error("Loading registration recovery details. Try again in a moment.");
+          throw new Error("Still loading your registration details. Try again in a moment.");
         }
 
         if (
@@ -426,7 +424,7 @@ export function useRegistryRegistration() {
           setStep("verifying");
           if (!(await syncRegistration(token, expectedWallet))) {
             throw new Error(
-              "Registration was submitted, but Convex could not verify the registry record. Use Check registration to sync it.",
+              "Registration was sent, but Highrable couldn't confirm it yet. Use Check Registration to try again.",
             );
           }
           await finishOnboardingIfRequested(
@@ -458,7 +456,7 @@ export function useRegistryRegistration() {
                   submissionIdentityType: identityType,
                 }
               : {}),
-            errorMessage: toErrorMessage(caughtError, "Registration could not be completed."),
+            errorMessage: toErrorMessage(caughtError, "Registration didn't finish. Try again."),
             ...(chainConfirmed ? { confirmedAt: Date.now() } : {}),
           });
           throw caughtError;
@@ -466,7 +464,7 @@ export function useRegistryRegistration() {
       } catch (caughtError) {
         if (isCurrent(token, expectedWallet)) {
           setStep("idle");
-          setError(toErrorMessage(caughtError, "Registration could not be completed."));
+          setError(toErrorMessage(caughtError, "Registration didn't finish. Try again."));
         }
       } finally {
         if (isCurrent(token, expectedWallet)) {
@@ -496,7 +494,7 @@ export function useRegistryRegistration() {
     async (options: TCheckOptions = {}) => {
       const expectedWallet = walletIdentity.walletAddress;
       if (!expectedWallet || !walletIdentity.walletType) {
-        setError("Connect a Stellar wallet or passkey smart account before checking registration.");
+        setError("Connect a wallet or passkey account to check your registration.");
         return;
       }
       if (busyRef.current) {
@@ -511,7 +509,7 @@ export function useRegistryRegistration() {
 
       try {
         if (!registryConfig.value) {
-          throw new Error(registryConfig.error ?? "Registry contract configuration is missing.");
+          throw new Error(registryConfig.error ?? "Registration isn't set up on this server yet.");
         }
         if (await syncRegistration(token, expectedWallet)) {
           await finishOnboardingIfRequested(
@@ -538,16 +536,16 @@ export function useRegistryRegistration() {
         }
 
         if (registryTransaction === undefined) {
-          throw new Error("Loading registration recovery details. Try again in a moment.");
+          throw new Error("Still loading your registration details. Try again in a moment.");
         }
 
         throw new Error(
-          "No verified registry record was found yet. Your profile draft is saved; you can try again when ready.",
+          "No registration found on Stellar yet. Your profile draft is saved. Try again when you're ready.",
         );
       } catch (caughtError) {
         if (isCurrent(token, expectedWallet)) {
           setStep("idle");
-          setError(toErrorMessage(caughtError, "Could not check Stellar registration."));
+          setError(toErrorMessage(caughtError, "Couldn't check your registration on Stellar."));
         }
       } finally {
         if (isCurrent(token, expectedWallet)) {

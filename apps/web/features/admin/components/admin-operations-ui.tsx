@@ -6,7 +6,6 @@ import {
   isDisputeParticipant,
   normalizeAdminWallet,
 } from "@/features/admin/lib/assignment-validation";
-import { StatCard } from "@/features/common";
 import { DisputeOnChainStatusBadge, DisputeStatusBadge } from "@/features/disputes";
 import { formatDisputeDate, getDisputeReasonLabel } from "@/features/disputes/lib";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
@@ -16,12 +15,6 @@ import Link from "next/link";
 import React, { type ReactNode } from "react";
 
 import type { IAdminDisputeListItem } from "@/features/admin/types";
-
-export interface IAdminMetricItem {
-  readonly label: string;
-  readonly value: number | string;
-  readonly description?: ReactNode;
-}
 
 export interface IAdminBreakdownGroup {
   readonly title: string;
@@ -36,10 +29,6 @@ interface IAdminSectionProps {
   readonly action?: ReactNode;
   readonly children: ReactNode;
   readonly className?: string;
-}
-
-interface IAdminMetricRailProps {
-  readonly items: readonly IAdminMetricItem[];
 }
 
 interface IAdminBreakdownMatrixProps {
@@ -61,7 +50,10 @@ interface IAdminDisputeQueueProps {
 }
 
 function formatBreakdownLabel(label: string): string {
-  return label.replaceAll("_", " ");
+  return label
+    .split("_")
+    .map((word) => (word ? `${word[0]?.toUpperCase() ?? ""}${word.slice(1)}` : word))
+    .join(" ");
 }
 
 function getSortedBreakdownRows(values: Record<string, number>): Array<readonly [string, number]> {
@@ -92,44 +84,48 @@ export function AdminSection({
   );
 }
 
-export function AdminMetricRail({ items }: IAdminMetricRailProps) {
-  return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
-      {items.map((item) => (
-        <div key={item.label} className="bg-card p-4">
-          <StatCard label={item.label} value={item.value} description={item.description} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function AdminBreakdownMatrix({ groups }: IAdminBreakdownMatrixProps) {
   return (
-    <div className="divide-y overflow-hidden rounded-lg border">
+    <div className="grid gap-3 md:grid-cols-2">
       {groups.map((group) => {
         const rows = getSortedBreakdownRows(group.values);
+        const total = rows.reduce((sum, [, value]) => sum + value, 0);
 
         return (
-          <div
+          <section
             key={group.title}
-            className="grid gap-4 p-4 lg:grid-cols-[minmax(180px,0.45fr)_minmax(0,1fr)] lg:items-start"
+            className="grid content-start gap-3 rounded-hr-lg border border-line bg-surface p-4"
           >
             <div>
-              <h3 className="hr-text-primary text-sm font-medium">{group.title}</h3>
-              <p className="hr-text-muted mt-0.5 text-xs leading-relaxed">{group.description}</p>
+              <h3 className="m-0 text-card-title text-ink">{group.title}</h3>
+              <p className="m-0 mt-0.5 text-body-sm text-ink-2">{group.description}</p>
             </div>
-            <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 xl:grid-cols-3">
-              {rows.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-3">
-                  <dt className="hr-text-secondary text-sm capitalize">
-                    {group.formatLabel?.(label) ?? formatBreakdownLabel(label)}
-                  </dt>
-                  <dd className="hr-text-primary hr-num text-sm font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+            {rows.length === 0 ? (
+              <p className="m-0 text-body-sm text-ink-3">Nothing recorded yet.</p>
+            ) : (
+              <dl className="m-0 grid gap-2">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="grid gap-1">
+                    <div className="flex items-baseline justify-between gap-3 text-body-sm">
+                      <dt className="min-w-0 text-ink-2">
+                        {group.formatLabel?.(label) ?? formatBreakdownLabel(label)}
+                      </dt>
+                      <dd className="m-0 font-semibold text-ink tabular-nums">{value}</dd>
+                    </div>
+                    <div
+                      className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full rounded-full bg-accent-text/60"
+                        style={{ width: total > 0 ? `${(value / total) * 100}%` : "0%" }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
         );
       })}
     </div>

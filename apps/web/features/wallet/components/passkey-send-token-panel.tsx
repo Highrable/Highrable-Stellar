@@ -68,8 +68,8 @@ export function PasskeySendTokenPanel({
     transfer.readiness.usesRelayer === null
       ? "Checking"
       : transfer.readiness.usesRelayer
-        ? "Relayer"
-        : "Source account";
+        ? "Highrable relayer"
+        : "Highrable fee account";
   const primaryDisabled =
     transfer.step === "submitting" ||
     transfer.readiness.isChecking ||
@@ -82,7 +82,9 @@ export function PasskeySendTokenPanel({
         {/* Header */}
         <div className="border-b border-line bg-surface-sunken px-5 py-4">
           <h3 className="text-card-title font-semibold text-ink">Confirm Transfer</h3>
-          <p className="mt-0.5 text-body-sm text-ink-2">Review before passkey approval.</p>
+          <p className="mt-0.5 text-body-sm text-ink-2">
+            Check the details before you approve with your passkey.
+          </p>
         </div>
 
         <div className="space-y-5 p-5">
@@ -122,7 +124,7 @@ export function PasskeySendTokenPanel({
               <dd className="mt-1 text-body-sm text-ink">{STELLAR_NETWORK}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-caption text-ink-3">Estimated Fee Path</dt>
+              <dt className="text-caption text-ink-3">Network Fee Paid By</dt>
               <dd className="mt-1 text-body-sm text-ink">
                 {feePath}
                 {transfer.readiness.feeSourceAddress
@@ -206,9 +208,7 @@ export function PasskeySendTokenPanel({
               </SelectContent>
             </Select>
             {!xlmTransfersEnabled ? (
-              <p className="text-caption text-ink-3">
-                XLM transfers require NEXT_PUBLIC_NATIVE_XLM_TOKEN_CONTRACT_ID.
-              </p>
+              <p className="text-caption text-ink-3">XLM transfers aren't available yet.</p>
             ) : null}
           </div>
           <div className="space-y-2">
@@ -339,7 +339,7 @@ export function PasskeySendTokenPanel({
             className="rounded-full border-line font-semibold"
             onClick={() => void transfer.refreshReadiness()}
           >
-            Refresh Readiness
+            Check Again
           </Button>
         </div>
       </div>

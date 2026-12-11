@@ -26,7 +26,7 @@ interface IXlmToUsdcTopUpPanelProps {
 
 function formatRoute(topUp: TUseXlmToUsdcTopUpResult): string {
   if (!topUp.quote) {
-    return "XLM -> USDC";
+    return "XLM to USDC";
   }
 
   const intermediateAssets = topUp.quote.path.map((asset) => {
@@ -37,7 +37,7 @@ function formatRoute(topUp: TUseXlmToUsdcTopUpResult): string {
     return asset.assetCode ?? asset.assetType;
   });
 
-  return ["XLM", ...intermediateAssets, topUp.quote.destinationAssetCode].join(" -> ");
+  return ["XLM", ...intermediateAssets, topUp.quote.destinationAssetCode].join(" to ");
 }
 
 function ConversionMetric({
@@ -87,9 +87,8 @@ export function XlmToUsdcTopUpPanel({
   ) {
     return (
       <Notice tone="warning">
-        XLM to USDC conversion is currently available only for external wallets. To use this top-up
-        flow, switch to Freighter or WalletConnect. Passkey smart accounts can fund escrow once they
-        already hold USDC.
+        Only external wallets can convert XLM to USDC. Switch to Freighter or WalletConnect to use
+        this. Passkey accounts can fund a payment hold once they hold USDC.
       </Notice>
     );
   }
@@ -102,7 +101,6 @@ export function XlmToUsdcTopUpPanel({
     <div className="space-y-5 rounded-hr-lg border border-line bg-surface-sunken p-5">
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div>
-          <p className="mb-1 text-caption text-ink-3">Stellar Path Payment</p>
           <h3 className="text-card-title font-semibold text-ink">Convert XLM to USDC</h3>
           <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-2">
             You need more USDC to fund this payment hold. Convert XLM to USDC first, then fund the
@@ -110,7 +108,7 @@ export function XlmToUsdcTopUpPanel({
           </p>
         </div>
         <StatusBadge tone="info" className="w-fit">
-          XLM -&gt; USDC
+          XLM to USDC
         </StatusBadge>
       </div>
 
@@ -133,11 +131,11 @@ export function XlmToUsdcTopUpPanel({
       </dl>
 
       <div className="grid gap-x-6 gap-y-2 border-t border-line pt-4 text-caption text-ink-2 sm:grid-cols-2">
-        <p>Network fee not included in conversion amount.</p>
-        <p>Conversion depends on available Stellar DEX liquidity.</p>
-        <p>The transaction can fail if the route changes before submission.</p>
-        <p>Highrable does not set the exchange rate.</p>
-        <p>This conversion is external-wallet-only.</p>
+        <p>The network fee isn't included in the amount.</p>
+        <p>The conversion depends on what the Stellar exchange can trade right now.</p>
+        <p>It can fail if the price route changes before you submit.</p>
+        <p>Highrable doesn't set the exchange rate.</p>
+        <p>Only external wallets can make this conversion.</p>
       </div>
 
       {topUp.quoteError ? <Notice tone="danger">{topUp.quoteError}</Notice> : null}
@@ -146,7 +144,7 @@ export function XlmToUsdcTopUpPanel({
 
       {topUp.lastTxHash ? (
         <Notice tone="success">
-          <p>Conversion submitted. Refresh your balance, then fund payment hold normally.</p>
+          <p>Conversion submitted. Refresh your balance, then fund the payment hold.</p>
           {txExplorerUrl ? (
             <a
               href={txExplorerUrl}
@@ -168,7 +166,7 @@ export function XlmToUsdcTopUpPanel({
           onClick={() => void topUp.requestQuote()}
           className="rounded-full border border-line bg-surface font-semibold text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {topUp.isQuoting ? "Getting Quote..." : "Get Quote"}
+          {topUp.isQuoting ? "Getting Quote…" : "Get Quote"}
         </Button>
         <Button
           type="button"
@@ -176,7 +174,7 @@ export function XlmToUsdcTopUpPanel({
           onClick={() => void topUp.executeTopUp().catch(() => undefined)}
           className="rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {topUp.isExecuting ? "Converting..." : "Convert XLM to USDC"}
+          {topUp.isExecuting ? "Converting…" : "Convert XLM to USDC"}
         </Button>
         <Button
           type="button"
@@ -194,7 +192,7 @@ export function XlmToUsdcTopUpPanel({
             onClick={() => void onFundEscrow?.()}
             className="rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isFundEscrowPending ? "Funding Payment Hold..." : "Secure Payment"}
+            {isFundEscrowPending ? "Funding Payment…" : "Fund Payment"}
           </Button>
         ) : null}
       </div>

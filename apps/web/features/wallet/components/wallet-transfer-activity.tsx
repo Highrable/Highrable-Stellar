@@ -64,7 +64,7 @@ export function WalletTransferActivity({ walletAddress }: IWalletTransferActivit
       <div className="flex items-center justify-between border-b border-line bg-surface-sunken px-5 py-4">
         <div>
           <h3 className="text-card-title font-semibold text-ink">Recent Transfers</h3>
-          <p className="mt-0.5 text-body-sm text-ink-2">Passkey wallet transfer activity</p>
+          <p className="mt-0.5 text-body-sm text-ink-2">Transfers sent from this passkey account</p>
         </div>
       </div>
       <div className="divide-y divide-line">
@@ -74,7 +74,7 @@ export function WalletTransferActivity({ walletAddress }: IWalletTransferActivit
               className="h-2 w-2 animate-pulse rounded-full bg-(--accent-fill) motion-reduce:animate-none"
               aria-hidden="true"
             />
-            Loading transfer activity...
+            Loading transfers…
           </div>
         ) : transfers.length === 0 ? (
           <EmptyState icon={Send} title="No Passkey Transfers Yet" className="m-4" />

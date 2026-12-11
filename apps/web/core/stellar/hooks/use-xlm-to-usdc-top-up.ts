@@ -70,7 +70,7 @@ function getUnavailableReason({
   }
 
   if (walletType === "passkey_smart_account") {
-    return "XLM to USDC conversion is currently available only for external wallets. To use this top-up flow, switch to Freighter or WalletConnect. Passkey smart accounts can fund escrow once they already hold USDC.";
+    return "Only external wallets can convert XLM to USDC. Switch to Freighter or WalletConnect to use this. Passkey accounts can fund a payment hold once they hold USDC.";
   }
 
   if (walletType !== "external_wallet") {

@@ -121,9 +121,7 @@ export function WalletConnectTrigger({
           aria-busy={walletState.isConnecting}
           className={cn("rounded-full font-sans text-sm font-semibold", className)}
         >
-          <span aria-live="polite">
-            {walletState.isConnecting ? "Connecting wallet..." : label}
-          </span>
+          <span aria-live="polite">{walletState.isConnecting ? "Connecting Wallet…" : label}</span>
         </Button>
       </ResponsiveDialogTrigger>
 
@@ -163,8 +161,8 @@ export function WalletConnectTrigger({
             </div>
 
             <p className="text-body-sm text-ink-2">
-              Connect your external wallet for transaction signing. This is required for payment
-              hold operations and will work alongside your passkey account.
+              Connect an external wallet to approve payments. You need it for payment hold actions.
+              It works alongside your passkey account.
             </p>
 
             {WALLETCONNECT_ENABLED ? (
@@ -187,11 +185,11 @@ export function WalletConnectTrigger({
                 <Wallet className="h-4 w-4" aria-hidden="true" />
               )}
               {walletState.isConnecting
-                ? "Opening wallet..."
+                ? "Opening Wallet…"
                 : pendingIdentityAddress
-                  ? "Retry saving wallet"
+                  ? "Retry Saving Wallet"
                   : connectionFeedback || walletState.error
-                    ? "Try wallet picker again"
+                    ? "Choose a Wallet Again"
                     : "Connect External Wallet"}
             </Button>
           </section>

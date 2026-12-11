@@ -81,7 +81,7 @@ function getReadableTransferError(error: unknown): string {
   }
 
   if (normalizedMessage.includes("insufficient")) {
-    return "Insufficient balance.";
+    return "Not enough balance for this amount.";
   }
 
   if (normalizedMessage.includes("reconnect")) {
@@ -124,7 +124,7 @@ export function usePasskeySmartWalletTransfer({
   }>({
     isChecking: false,
     canSend: false,
-    reason: "Checking smart account transfer readiness.",
+    reason: "Checking whether this account can send.",
     usesRelayer: null,
     feeSourceAddress: null,
   });
@@ -187,7 +187,7 @@ export function usePasskeySmartWalletTransfer({
     if (draft.recipientAddress.trim().toUpperCase() === smartAccountAddress) {
       return {
         isValid: false,
-        message: "Self-transfers are not enabled from Wallet Details.",
+        message: "You can't send to your own account.",
         recipientType,
         amountAtomic: null,
       };
@@ -208,7 +208,7 @@ export function usePasskeySmartWalletTransfer({
     if (selectedBalanceAtomic !== null && amountAtomic > selectedBalanceAtomic) {
       return {
         isValid: false,
-        message: "Insufficient balance.",
+        message: "Not enough balance for this amount.",
         recipientType,
         amountAtomic,
       };

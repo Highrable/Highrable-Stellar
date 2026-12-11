@@ -80,27 +80,27 @@ function formatFeePath(readiness: IPasskeyEscrowExecutionReadiness | null): stri
   }
 
   if (readiness.feePath === "relayer") {
-    return "Relayer configured";
+    return "Highrable relayer";
   }
 
   if (readiness.feePath === "classic_source_account") {
-    return "Using funded classic source account";
+    return "Highrable fee account";
   }
 
-  return "Missing fee path";
+  return "Not set up";
 }
 
 function getReadinessCopy(readiness: IPasskeyEscrowExecutionReadiness | null): string {
   if (!readiness) {
-    return "Checking passkey payment hold execution readiness.";
+    return "Checking whether passkey payments are ready.";
   }
 
   if (readiness.canExecute && readiness.feePath === "classic_source_account") {
-    return "Passkey payment hold is ready. Network fees will be paid by the configured classic source account.";
+    return "Passkey payments are ready. Highrable's fee account pays the network fees.";
   }
 
   if (readiness.canExecute && readiness.feePath === "relayer") {
-    return "Passkey payment hold is ready. Network fees will be paid by the configured relayer.";
+    return "Passkey payments are ready. Highrable's relayer pays the network fees.";
   }
 
   if (readiness.missingReasons.length > 0) {
@@ -204,8 +204,8 @@ export function PasskeySmartAccountCard() {
           <div>
             <h3 className="text-card-title text-ink">Passkeys Not Supported</h3>
             <p className="mt-1 text-body-sm text-ink-2">
-              Passkeys are not supported on this browser or device. Please use a compatible browser
-              with WebAuthn support.
+              This browser or device can't use passkeys. Try a browser that supports passkeys, or
+              use an external wallet.
             </p>
           </div>
         </div>
@@ -221,8 +221,7 @@ export function PasskeySmartAccountCard() {
           <div>
             <h3 className="text-card-title text-ink">Configuration Missing</h3>
             <p className="mt-1 text-body-sm text-ink-2">
-              Passkey account setup is not configured. Please contact support to enable this
-              feature.
+              Passkey accounts aren't set up on this server yet. Contact support.
             </p>
           </div>
         </div>
@@ -242,7 +241,7 @@ export function PasskeySmartAccountCard() {
             <h3 id="passkey-account-title" className="text-card-title text-ink">
               Passkey Smart Account
             </h3>
-            <p className="text-caption text-ink-3">Secure device-backed account</p>
+            <p className="text-caption text-ink-3">Unlocked with your device's passkey</p>
           </div>
         </div>
 
@@ -303,9 +302,9 @@ export function PasskeySmartAccountCard() {
               <div className="overflow-hidden rounded-hr-md border border-line bg-surface-sunken">
                 <div className="flex flex-col items-start justify-between gap-4 border-b border-line px-5 py-4 sm:flex-row sm:items-center">
                   <div>
-                    <p className="text-caption text-ink-2">Passkey Execution Status</p>
+                    <p className="text-caption text-ink-2">Payment Hold Readiness</p>
                     <p className="mt-1 text-sm font-semibold text-ink">
-                      {feeReadiness?.canExecute ? "Ready to execute payment hold" : "Not ready"}
+                      {feeReadiness?.canExecute ? "Ready for payment holds" : "Not ready yet"}
                     </p>
                   </div>
                   <StatusBadge tone={feeReadiness?.canExecute ? "success" : "warning"}>
@@ -320,7 +319,7 @@ export function PasskeySmartAccountCard() {
                     </div>
                     <div>
                       <p className="text-caption text-ink-2">Type</p>
-                      <p className="mt-1 font-medium text-ink">passkey account</p>
+                      <p className="mt-1 font-medium text-ink">Passkey Account</p>
                     </div>
                     <div>
                       <p className="text-caption text-ink-2">Network</p>
@@ -331,7 +330,7 @@ export function PasskeySmartAccountCard() {
                   </div>
                   <div className="space-y-4 p-5">
                     <div>
-                      <p className="text-caption text-ink-2">Classic Source</p>
+                      <p className="text-caption text-ink-2">Fee Account</p>
                       <p className="mt-1 text-xs font-medium break-all text-ink">
                         {feeReadiness?.classicSourceAddress ?? "Not available"}
                       </p>
@@ -342,15 +341,15 @@ export function PasskeySmartAccountCard() {
                         {feeReadiness?.classicSourceIsFunded ? (
                           <span className="text-success-text">Funded</span>
                         ) : (
-                          <span className="text-danger-text">Not funded</span>
+                          <span className="text-danger-text">Not Funded</span>
                         )}
                       </p>
                     </div>
                     <div>
-                      <p className="text-caption text-ink-2">Digital Dollar Readiness</p>
+                      <p className="text-caption text-ink-2">USDC Readiness</p>
                       <p className="mt-1 font-medium text-ink">
                         {stablecoinBalance.balance === null
-                          ? "Balance unreadable. Funding actions will check balance when possible."
+                          ? "Couldn't read your balance. Highrable checks it again when you fund a payment."
                           : `${fromTokenUnits(
                               stablecoinBalance.balance,
                               stablecoinConfig.decimals,
@@ -417,7 +416,7 @@ export function PasskeySmartAccountCard() {
                       aria-hidden="true"
                     />
                     <span className="hidden sm:inline">
-                      {isRefreshingWalletDetails ? "Refreshing..." : "Refresh"}
+                      {isRefreshingWalletDetails ? "Refreshing…" : "Refresh"}
                     </span>
                     <span className="sm:hidden">
                       {isRefreshingWalletDetails ? "..." : "Refresh"}
@@ -487,15 +486,18 @@ export function PasskeySmartAccountCard() {
           ) : (
             <div className="w-full space-y-4">
               <p className="text-body-sm text-ink-2">
-                Secure your account with your device's biometric or PIN. No seed phrases needed.
+                Sign in with your device's fingerprint, face or PIN. There's no seed phrase to write
+                down.
               </p>
               {isCreating ? (
-                <Notice tone="info">Creating account... Follow your device prompt.</Notice>
+                <Notice tone="info">
+                  Creating your account. Follow the prompt on your device.
+                </Notice>
               ) : null}
               {isReconnecting ? (
-                <Notice tone="info">Reconnecting... Follow your device prompt.</Notice>
+                <Notice tone="info">Reconnecting. Follow the prompt on your device.</Notice>
               ) : null}
-              {isRestoring ? <Notice tone="info">Restoring your session...</Notice> : null}
+              {isRestoring ? <Notice tone="info">Restoring your session…</Notice> : null}
               <div className="flex flex-wrap gap-3 pt-2">
                 <Button
                   type="button"
@@ -560,7 +562,7 @@ export function PasskeySmartAccountCard() {
             </DialogDescription>
           </DialogHeader>
           <div className="p-4">
-            <p className="text-caption text-ink-2">Fee Path</p>
+            <p className="text-caption text-ink-2">Network Fee Paid By</p>
             <p className="mt-1 text-base font-bold wrap-break-word text-ink">
               {formatFeePath(feeReadiness)}
             </p>

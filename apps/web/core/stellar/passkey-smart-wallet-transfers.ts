@@ -111,7 +111,7 @@ export function validateWalletTransferRequest(
   }
 
   if (recipientAddress === fromWalletAddress) {
-    throw new Error("Self-transfers are not enabled from Wallet Details.");
+    throw new Error("You can't send to your own account.");
   }
 
   const transferAsset = resolveTransferAsset(request.asset);

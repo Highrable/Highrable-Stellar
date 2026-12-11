@@ -54,7 +54,7 @@ export function StablecoinBalancePanel({
       ? "Checking"
       : readiness.hasSufficientBalance
         ? "Ready"
-        : "Insufficient";
+        : "Not Enough";
 
   const readinessClassName =
     readiness.hasSufficientBalance === null
@@ -69,7 +69,7 @@ export function StablecoinBalancePanel({
     <div className="space-y-3 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-[#0a0a0a]">
-          {escrowAsset?.kind === "native_xlm" ? "XLM escrow balance" : "USDC escrow balance"}
+          {escrowAsset?.kind === "native_xlm" ? "XLM Balance" : "USDC Balance"}
         </h3>
         <span
           className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${readinessClassName}`}
@@ -84,10 +84,10 @@ export function StablecoinBalancePanel({
           <dd className="mt-1 font-medium text-[#0a0a0a]">{assetLabel}</dd>
         </div>
         <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3">
-          <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Wallet balance</dt>
+          <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Wallet Balance</dt>
           <dd className="mt-1 font-medium text-[#0a0a0a]">
             {readiness.isLoading
-              ? "Checking..."
+              ? "Checking…"
               : readiness.balanceDisplay
                 ? formatTokenAmount(readiness.balanceDisplay, assetLabel, readiness.decimals)
                 : `0 ${assetLabel}`}
@@ -105,7 +105,7 @@ export function StablecoinBalancePanel({
 
       {readiness.requiredAmountDisplay ? (
         <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3 text-sm">
-          <p className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Missing amount</p>
+          <p className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Still Needed</p>
           <p className="mt-1 font-medium text-[#0a0a0a]">
             {readiness.deficitDisplay
               ? formatTokenAmount(readiness.deficitDisplay, assetLabel, readiness.decimals)

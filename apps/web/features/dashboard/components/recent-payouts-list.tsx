@@ -18,7 +18,7 @@ export function RecentPayoutsList({ payouts }: IRecentPayoutsListProps) {
       <EmptyState
         icon={Wallet}
         title="No Payments Yet"
-        description="When a client releases a payment to you, it is listed here with its proof."
+        description="When a client releases a payment to you, it shows here with its proof."
       />
     );
   }

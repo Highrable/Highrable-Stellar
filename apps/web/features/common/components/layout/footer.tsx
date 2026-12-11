@@ -101,7 +101,7 @@ export function Footer() {
     <HighrableV2Footer
       brand={{
         description:
-          "A Stellar-native freelance marketplace for payment-backed work, faster digital dollar payouts, and portable on the network reputation.",
+          "A freelance marketplace on Stellar. Every job is backed by a payment hold, payouts arrive in USDC, and your reviews go with you.",
         logoSrc: "/logo/highrable-landscape.png",
         logoAlt: "Highrable logo",
         socialLinks: SOCIAL_LINKS,

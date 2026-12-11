@@ -20,7 +20,7 @@ export function assertSocialOrigin(request: NextRequest) {
   const allowed = new Set([request.nextUrl.origin]);
   if (configured) allowed.add(new URL(configured).origin);
   if (!origin || !allowed.has(origin) || request.headers.get("sec-fetch-site") === "cross-site")
-    throw new Error("Please sign in from the Highrable website you are currently using.");
+    throw new Error("Sign in from the Highrable website you're using now.");
   return origin;
 }
 export function signSocialPayload(payload: object) {

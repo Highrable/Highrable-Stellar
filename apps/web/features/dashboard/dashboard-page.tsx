@@ -139,9 +139,9 @@ export function DashboardPage() {
       ) : null}
 
       {isTestnet && isFunded === false ? (
-        <Notice tone="warning" title="No Test Money Yet">
-          Your practice account has no test money yet. You can look around, but you need free test
-          XLM before you can make or receive payments.
+        <Notice tone="warning" title="No Test XLM Yet">
+          This test account has no test XLM yet. You can look around. To send or receive payments,
+          add free test XLM first.
         </Notice>
       ) : null}
 
@@ -169,12 +169,12 @@ export function DashboardPage() {
               {
                 label: "In Progress",
                 value: summary.activeJobs.toString(),
-                note: "Funded or handed in",
+                note: "Funded or submitted",
               },
               {
                 label: "Awaiting Funding",
                 value: summary.awaitingFunding.toString(),
-                note: "Picked, not yet funded",
+                note: "Chosen, not funded yet",
               },
               {
                 label: "Finished",

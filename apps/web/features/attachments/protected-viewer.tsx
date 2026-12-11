@@ -67,9 +67,9 @@ export function AttachmentProtectionBadge({
 export function ProtectionNotice() {
   return (
     <div className="rounded-hr-md border border-warning-line bg-warning-soft p-3 text-body-sm text-ink">
-      Protected until payment release. You can preview this work, but downloads are restricted until
-      the freelancer is paid. Agreement context may keep downloads restricted during cancellation or
-      dispute review unless the platform-reviewed outcome explicitly allows access.
+      Protected until the payment is released. You can preview this work, but downloads stay locked
+      until the freelancer is paid. During a cancellation or dispute, downloads can stay locked
+      until the outcome allows them.
     </div>
   );
 }
@@ -131,7 +131,7 @@ function ProtectedAttachmentShell({
           <div>
             <ShieldCheck className="mx-auto h-8 w-8 text-accent-text" />
             <p className="mt-3 text-body-sm font-semibold text-ink">
-              Protected content hidden while inactive
+              Hidden while this window isn't active
             </p>
             <p className="mt-1 text-caption text-ink-2">Watermarked and access logged.</p>
           </div>
@@ -461,7 +461,7 @@ export function ProtectedAttachmentDialog({
             </ProtectedAttachmentShell>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-caption text-ink-3">
-                Anti-leak deterrents are active for this watermarked preview.
+                This preview is watermarked and each view is logged.
               </p>
               <Button
                 type="button"

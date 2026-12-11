@@ -59,7 +59,7 @@ function getStatItems(stats: TFreelancerProfileStats): readonly IStatItem[] {
     { label: "Quick Jobs", value: stats.completedMicroGigs, helper: "Completed and paid" },
     { label: "Milestones", value: stats.completedMilestones, helper: "Completed and paid" },
     { label: "Earned", value: earnedValue, helper: "Released to this freelancer" },
-    { label: "On Hold", value: pendingValue, helper: "Funded or handed in" },
+    { label: "On Hold", value: pendingValue, helper: "Funded or submitted" },
     {
       label: "Average Rating",
       value: ratingValue,

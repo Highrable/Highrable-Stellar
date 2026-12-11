@@ -80,7 +80,7 @@ export function RecentPayoutItem({ payout }: IRecentPayoutItemProps) {
             View on Stellar
           </a>
         ) : (
-          <span className="text-ink-3">Transaction hash not stored</span>
+          <span className="text-ink-3">No Stellar link saved</span>
         )}
       </div>
     </WorkListRow>

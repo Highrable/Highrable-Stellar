@@ -29,7 +29,7 @@ const postVideoThreshold = 0.5;
 let playingPostVideo: HTMLVideoElement | null = null;
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong. Please retry.";
+  e instanceof Error ? e.message : "Something went wrong. Try again.";
 export function MediaItem({
   media,
   auto = false,

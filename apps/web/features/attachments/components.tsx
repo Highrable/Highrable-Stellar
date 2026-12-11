@@ -398,7 +398,7 @@ export function LinkAttachmentInput({ disabled, onAdd }: ILinkAttachmentInputPro
   const handleAdd = async () => {
     const normalizedUrl = getNormalizedHttpUrl(url);
     if (!normalizedUrl || !isValidHttpUrl(normalizedUrl)) {
-      const nextWarning = "Enter a valid HTTP or HTTPS URL.";
+      const nextWarning = "Enter a link that starts with http:// or https://.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -630,7 +630,7 @@ export function AttachmentUploader({
 
     const normalizedUrl = getNormalizedHttpUrl(input.url);
     if (!normalizedUrl || !isValidHttpUrl(normalizedUrl)) {
-      throw new Error("Enter a valid HTTP or HTTPS URL.");
+      throw new Error("Enter a link that starts with http:// or https://.");
     }
 
     const attachmentId = await createExternalAttachment({
@@ -716,10 +716,10 @@ export function AttachmentUploader({
             label="Attachment storage notice"
             message={
               context === "chat"
-                ? "Chat files are stored off-chain and linked to messages after sending."
+                ? "Chat files are stored by Highrable, not on Stellar, and linked to messages after sending."
                 : context === "dispute"
-                  ? "Evidence is stored off-chain and linked to this dispute after submission."
-                  : "Attachments are stored off-chain and linked to the job after the post is created."
+                  ? "Evidence is stored by Highrable, not on Stellar, and linked to this dispute after you send it."
+                  : "Attachments are stored by Highrable, not on Stellar, and linked to the job after you post it."
             }
           />
           <HighrableV2IconNotice

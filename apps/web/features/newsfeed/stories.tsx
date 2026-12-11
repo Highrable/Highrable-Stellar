@@ -48,7 +48,7 @@ type FileDraft = {
   progress: number;
   id?: TConvexId<"socialMedia">;
 };
-const errorText = (error: unknown) => (error instanceof Error ? error.message : "Please retry.");
+const errorText = (error: unknown) => (error instanceof Error ? error.message : "Try again.");
 function relativeStoryTime(timestamp: number) {
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
   if (minutes < 1) return "Just now";

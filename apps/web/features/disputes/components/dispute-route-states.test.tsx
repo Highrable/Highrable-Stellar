@@ -308,7 +308,7 @@ describe("participant dispute route states", () => {
     setQueryError("list", { walletAddress: "GCLIENT" }, rawError);
     const view = render(createElement(TestRouteErrorBoundary, null, createElement(DisputeList)));
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("list", { walletAddress: "GCLIENT" }, [
       { ...dispute, title: "Recovered list dispute" },
@@ -325,7 +325,7 @@ describe("participant dispute route states", () => {
       setQueryError("list", { walletAddress: "GCLIENT" }, new Error("Old wallet read failed"));
       const route = () => createElement(TestRouteErrorBoundary, null, createElement(DisputeList));
       const view = render(route());
-      expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+      expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
 
       walletIdentity.walletAddress = nextWallet;
       view.rerender(route());
@@ -362,7 +362,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setPermittedDetail("dispute-id", "GCLIENT");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -387,7 +387,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("detail", detailArgs("dispute-id", "GCLIENT"), dispute);
     setQueryResult("agreement", agreementArgs("dispute-id", "GCLIENT"), null);
@@ -414,7 +414,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("agreement", agreementArgs("dispute-id", "GCLIENT"), null);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

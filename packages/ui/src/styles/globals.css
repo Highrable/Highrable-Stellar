@@ -445,30 +445,88 @@ input::selection {
   -webkit-text-fill-color: #111827;
 }
 
-.rich-text-toolbar .ql-formats {
+/* Agreement text editor (Quill): token colours, beating Quill's snow theme. */
+.rich-text-toolbar.ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font-family: inherit;
+  padding: 0.5rem;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-formats {
   margin-right: 0;
 }
 
-.rich-text-toolbar .ql-picker {
-  color: #374151;
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker {
+  color: var(--ink-2);
 }
 
-.rich-text-toolbar .ql-picker-label,
-.rich-text-toolbar .ql-picker-item,
-.rich-text-toolbar button {
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-stroke {
+  stroke: var(--ink-2);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-fill {
+  fill: var(--ink-2);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item,
+.rich-text-toolbar.ql-toolbar.ql-snow button {
   border-radius: 0.5rem;
 }
 
-.rich-text-toolbar button:hover,
-.rich-text-toolbar button.ql-active,
-.rich-text-toolbar .ql-picker-label:hover,
-.rich-text-toolbar .ql-picker-label.ql-active {
-  background-color: #f3f4f6;
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label.ql-active,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
 }
 
-.rich-text-toolbar .ql-picker-options {
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label:hover .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-stroke {
+  stroke: var(--accent-text);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover .ql-fill,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus .ql-fill,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active .ql-fill {
+  fill: var(--accent-text);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-options {
   border-radius: 0.75rem;
-  border-color: #e5e7eb;
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.rich-text-editor .ql-container.ql-snow {
+  border: 0;
+  font-family: inherit;
+}
+
+.rich-text-editor .ql-snow .ql-editor a {
+  color: var(--accent-text);
+}
+
+.rich-text-editor .ql-snow .ql-tooltip {
+  border-color: var(--line);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
 }
 
 .issue-rich-text {

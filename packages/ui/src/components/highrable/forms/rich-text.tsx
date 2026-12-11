@@ -11,8 +11,9 @@
  * open in a new tab with `rel="noopener nofollow ugc"`.
  *
  * Use `clampLines` in feed cards to cut long text with a "See More" button.
- * The RichTextEditor that produces formatted text is not built yet (it would
- * change how text is saved; decided in Step 5).
+ * No library RichTextEditor: decided in Step 5 to keep the existing Quill
+ * editor (ui-customs/rich-text-editor, agreement terms only) and restyle it
+ * with tokens, since a new editor would change how text is saved.
  */
 
 import { useLayoutEffect, useRef, useState } from "react";

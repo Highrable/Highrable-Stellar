@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Work agreement panel and review page moved to the shared `Modal`, `Steps` and `DetailList`, with plain status names (`agreement-status.ts`) and confirm steps before actions that can't be undone. No backend change.
+
 - Submit Work panel moved to the shared `Modal` with steps, plain status names (`submission-status.ts`) and clearer send, review and record sections. No behaviour change.
 
 - UI consistency pass, Step 5 (apply, all entry points): the Find Work list and single milestones now use the same two-step `ProposalFlow` window as the job page. Same mutations and proposal rules; the milestone form became a button that opens the window (see [[frontend/Feature Slices]]).

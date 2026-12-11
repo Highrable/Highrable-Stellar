@@ -152,7 +152,7 @@ export function useCancellationActions() {
         setState({
           pendingAction: null,
           error: null,
-          success: "Escrow cancellation confirmed on Stellar.",
+          success: "The payment hold was cancelled on Stellar.",
           txHash: result.txHash,
         });
         return true;

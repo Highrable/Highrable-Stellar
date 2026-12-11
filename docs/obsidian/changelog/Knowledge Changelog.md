@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Cancel work moved to the shared `Modal` with plain status names, a compact request status on the job page and confirm steps for the freelancer's answer. No backend change.
+
 - Work agreement panel and review page moved to the shared `Modal`, `Steps` and `DetailList`, with plain status names (`agreement-status.ts`) and confirm steps before actions that can't be undone. No backend change.
 
 - Submit Work panel moved to the shared `Modal` with steps, plain status names (`submission-status.ts`) and clearer send, review and record sections. No behaviour change.

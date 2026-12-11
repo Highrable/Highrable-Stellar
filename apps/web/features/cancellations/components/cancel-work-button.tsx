@@ -5,6 +5,11 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { sanitizeMultilineInput, showWarningToast } from "@/features/common";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { TextArea } from "@repo/ui/components/highrable/forms/text-input";
+import { Modal } from "@repo/ui/components/highrable/modals/modal";
 import { SafetyInfoDisclosure } from "@repo/ui/components/highrable/safety-info-disclosure";
 import { Button } from "@repo/ui/components/ui/button";
 import { Checkbox } from "@repo/ui/components/ui/checkbox";
@@ -15,26 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/ui/select";
-import { Textarea } from "@repo/ui/components/ui/textarea";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
-} from "@repo/ui/responsive-dialog";
 import { useMutation, useQuery } from "convex/react";
-import { Ban, RotateCcw, XCircle } from "lucide-react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import React from "react";
 
 import type { TConvexDoc } from "@repo/convex-client";
 
 import { useCancellationActions } from "../hooks/use-cancellation-actions";
 import {
-  CancellationActionGuardNotice,
   CancellationAgreementContext,
   CancellationEligibilityNotice,
   CancellationTimeline,
@@ -94,14 +88,10 @@ function getButtonLabel(eligibility: {
   requiresFreelancerResponse: boolean;
   suggestedAction: string;
 }) {
-  if (eligibility.blocked) {
-    if (eligibility.suggestedAction === "open_dispute") return "Open dispute";
-    if (eligibility.suggestedAction === "request_revision") return "Request revision";
-    return "Cancellation blocked";
-  }
-  if (eligibility.canCancelImmediately) return "Cancel payment hold";
-  if (eligibility.requiresFreelancerResponse) return "Request cancellation";
-  return "Cancel work";
+  if (eligibility.blocked) return "Can't Cancel Now";
+  if (eligibility.canCancelImmediately) return "Cancel Payment Hold";
+  if (eligibility.requiresFreelancerResponse) return "Ask to Cancel";
+  return "Cancel Work";
 }
 
 export function CancelWorkButton({
@@ -148,6 +138,7 @@ export function CancelWorkButton({
   );
 
   const [isOpen, setIsOpen] = useState(false);
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [reasonCategory, setReasonCategory] =
     useState<TCancellationReasonCategory>("work_not_started");
   const [reasonText, setReasonText] = useState("");
@@ -165,7 +156,7 @@ export function CancelWorkButton({
     (!eligibility?.proofSubmitted || proofWarningAccepted) &&
     !isSubmitting &&
     !isPending;
-  const buttonLabel = eligibility ? getButtonLabel(eligibility) : "Cancel work";
+  const buttonLabel = eligibility ? getButtonLabel(eligibility) : "Cancel Work";
   const displayedRequest = activeRequest ?? latestRequest;
   const shouldExecuteRequest =
     displayedRequest?.status === "approved_for_cancel" ||
@@ -173,14 +164,14 @@ export function CancelWorkButton({
 
   const handleCreateRequest = async () => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Connect a wallet before requesting cancellation.";
+      const nextWarning = "Connect your wallet first.";
       setSubmitError(nextWarning);
       showWarningToast(nextWarning);
       return;
     }
     const sanitizedReasonText = sanitizeMultilineInput(reasonText).slice(0, 4000);
     if (!sanitizedReasonText) {
-      const nextWarning = "Add cancellation details before submitting.";
+      const nextWarning = "Say why you want to cancel.";
       setSubmitError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -211,7 +202,9 @@ export function CancelWorkButton({
         await executeCancellation(request);
       }
     } catch (caught) {
-      setSubmitError(caught instanceof Error ? caught.message : "Could not request cancellation.");
+      setSubmitError(
+        caught instanceof Error ? caught.message : "The request couldn't be sent. Try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -227,164 +220,261 @@ export function CancelWorkButton({
     return null;
   }
 
-  return (
-    <div className={`space-y-3 ${className ?? ""}`}>
-      {showEligibilityDisclosure && eligibility ? (
-        <div className="flex justify-end">
-          <SafetyInfoDisclosure label="View cancellation eligibility details">
-            <CancellationEligibilityNotice eligibility={eligibility} />
-          </SafetyInfoDisclosure>
-        </div>
+  const canFreelancerRespond =
+    Boolean(displayedRequest) &&
+    isSameWallet(walletIdentity.walletAddress, displayedRequest?.freelancerWallet ?? null) &&
+    displayedRequest?.status === "pending_freelancer_response" &&
+    displayedRequest?.freelancerResponseStatus === "pending";
+  const canClientFinish =
+    isClient && shouldExecuteRequest && displayedRequest?.onChainStatus !== "confirmed";
+  const reasonLabel = displayedRequest
+    ? (REASON_OPTIONS.find((option) => option.value === displayedRequest.reasonCategory)?.label ??
+      "Other")
+    : null;
+
+  const resultNotices = (
+    <>
+      {error ? (
+        <Notice tone="danger" title="Cancelling Didn't Finish">
+          {error}
+        </Notice>
       ) : null}
+      {success ? (
+        <Notice tone="success" title="Payment Hold Cancelled">
+          <span>
+            {success}{" "}
+            {txExplorerUrl ? (
+              <a
+                className="inline-flex items-center gap-1 underline underline-offset-4"
+                href={txExplorerUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View on Stellar
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </a>
+            ) : null}
+          </span>
+        </Notice>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className={`grid gap-2 ${className ?? ""}`}>
       {displayedRequest ? (
-        <div className="space-y-3 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-semibold text-[#0a0a0a]">Cancellation request</p>
-              <p className="font-mono text-xs text-[#6f6f6f]">{displayedRequest.requestNumber}</p>
-            </div>
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-body-sm text-ink-2">Cancellation</span>
             <CancellationStatusBadge status={displayedRequest.status} />
-          </div>
-          <p className="text-sm text-[#5f5f5f]">{displayedRequest.reasonText}</p>
-          <CancellationAgreementContext cancellationRequestId={displayedRequest._id} />
-          <FreelancerCancellationResponsePanel request={displayedRequest} />
-          {isClient && shouldExecuteRequest && displayedRequest.onChainStatus !== "confirmed" ? (
             <Button
               type="button"
-              disabled={isPending}
-              onClick={() => void handleExecuteActiveRequest()}
-              className="disabled:opacity-60"
+              size="sm"
+              variant={canFreelancerRespond || canClientFinish ? "primary" : "outline"}
+              onClick={() => setIsRequestOpen(true)}
             >
-              <RotateCcw className="h-4 w-4" />
-              {isPending ? "Cancelling..." : "Execute on-chain cancellation"}
+              {canFreelancerRespond
+                ? "Respond"
+                : canClientFinish
+                  ? "Finish Cancelling"
+                  : "View Request"}
             </Button>
-          ) : null}
-          <CancellationTimeline cancellationRequestId={displayedRequest._id} />
-        </div>
+          </div>
+
+          <Modal
+            open={isRequestOpen}
+            onOpenChange={(open) => {
+              if (!isPending) setIsRequestOpen(open);
+            }}
+            dismissible={!isPending}
+            size="lg"
+            title="Cancellation Request"
+            description={`Request ${displayedRequest.requestNumber}`}
+          >
+            <div className="grid gap-5">
+              <DetailList
+                items={[
+                  {
+                    label: "Status",
+                    value: <CancellationStatusBadge status={displayedRequest.status} />,
+                  },
+                  { label: "Reason", value: reasonLabel },
+                  {
+                    label: "Details",
+                    value: (
+                      <span className="whitespace-pre-wrap">{displayedRequest.reasonText}</span>
+                    ),
+                  },
+                ]}
+              />
+
+              <FreelancerCancellationResponsePanel request={displayedRequest} />
+
+              {canClientFinish ? (
+                <section className="grid gap-3 rounded-hr-md border border-line bg-surface p-4">
+                  <div className="grid gap-1">
+                    <h4 className="m-0 text-card-title text-ink">Finish Cancelling on Stellar</h4>
+                    <p className="m-0 text-body-sm text-ink-2">
+                      You'll approve once in your wallet to cancel the payment hold on Stellar.
+                    </p>
+                  </div>
+                  <div>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={isPending}
+                      onClick={() => void handleExecuteActiveRequest()}
+                    >
+                      {isPending ? (
+                        <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : null}
+                      {isPending
+                        ? "Waiting for Your Wallet…"
+                        : displayedRequest.status === "cancel_failed"
+                          ? "Try Cancelling Again"
+                          : "Cancel on Stellar"}
+                    </Button>
+                  </div>
+                </section>
+              ) : null}
+
+              {resultNotices}
+
+              <CancellationAgreementContext cancellationRequestId={displayedRequest._id} />
+              <CancellationTimeline cancellationRequestId={displayedRequest._id} />
+            </div>
+          </Modal>
+        </>
       ) : null}
 
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      {success ? (
-        <p className="text-sm text-emerald-700">
-          {success}{" "}
-          {txExplorerUrl ? (
-            <a className="underline" href={txExplorerUrl} target="_blank" rel="noreferrer">
-              View transaction
-            </a>
-          ) : null}
-        </p>
-      ) : null}
+      {!isRequestOpen ? resultNotices : null}
 
       {isClient && !displayedRequest ? (
-        <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
-          <ResponsiveDialogTrigger asChild>
+        <>
+          <div className="flex items-center gap-1">
             <Button
               type="button"
-              variant={eligibility?.blocked ? "outline" : "secondary"}
+              variant="outline"
               disabled={!eligibility || eligibility.blocked}
-              className="border-amber-300 text-amber-900 hover:bg-amber-50 disabled:opacity-60"
+              title={eligibility?.blocked ? (eligibility.reason ?? undefined) : undefined}
+              onClick={() => setIsOpen(true)}
             >
-              {eligibility?.blocked ? <Ban className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
               {buttonLabel}
             </Button>
-          </ResponsiveDialogTrigger>
-
-          <ResponsiveDialogContent className="max-w-3xl">
-            <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle>{buttonLabel}</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>
-                Cancellation is checked against payment hold, proof, deadline, revision, and dispute
-                state before any on-chain action is allowed.
-              </ResponsiveDialogDescription>
-            </ResponsiveDialogHeader>
-
-            <ResponsiveDialogBody>
-              <div className="space-y-4">
+            {showEligibilityDisclosure && eligibility ? (
+              <SafetyInfoDisclosure label="Why you can or can't cancel">
                 <CancellationEligibilityNotice eligibility={eligibility} />
-                <CancellationActionGuardNotice eligibility={eligibility} />
+              </SafetyInfoDisclosure>
+            ) : null}
+          </div>
 
-                <div className="space-y-2">
-                  <label htmlFor="cancellation-reason-category" className="text-xs text-[#6f6f6f]">
-                    Cancellation reason
-                  </label>
-                  <Select
-                    value={reasonCategory}
-                    onValueChange={(value) =>
-                      setReasonCategory(value as TCancellationReasonCategory)
-                    }
-                  >
-                    <SelectTrigger id="cancellation-reason-category" className="w-full">
-                      <SelectValue placeholder="Select reason" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {REASON_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+          <Modal
+            open={isOpen}
+            onOpenChange={(open) => {
+              if (!isSubmitting && !isPending) setIsOpen(open);
+            }}
+            size="md"
+            title={buttonLabel}
+            description={
+              eligibility?.canCancelImmediately
+                ? "Cancel the payment hold for this job. You'll approve it in your wallet."
+                : eligibility?.requiresFreelancerResponse
+                  ? "The freelancer has to accept before the job is cancelled."
+                  : "Say why you want to cancel this job."
+            }
+            footer={
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={() => setIsOpen(false)}
+                >
+                  Go Back
+                </Button>
+                <Button
+                  type="button"
+                  variant={eligibility?.canCancelImmediately ? "destructive" : "primary"}
+                  disabled={!canSubmit}
+                  onClick={() => void handleCreateRequest()}
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : null}
+                  {isSubmitting ? "Sending…" : buttonLabel}
+                </Button>
+              </>
+            }
+          >
+            <div className="grid gap-4">
+              <CancellationEligibilityNotice eligibility={eligibility} />
 
-                <div className="space-y-2">
-                  <label htmlFor="cancellation-reason-text" className="text-xs text-[#6f6f6f]">
-                    Details
-                  </label>
-                  <Textarea
-                    id="cancellation-reason-text"
-                    value={reasonText}
-                    onChange={(event) => setReasonText(event.target.value)}
-                    placeholder="Explain why cancellation is appropriate."
-                    className="min-h-28"
-                    maxLength={4000}
-                  />
-                </div>
+              <Field label="Reason" id="cancellation-reason-category">
+                <Select
+                  value={reasonCategory}
+                  onValueChange={(value) => setReasonCategory(value as TCancellationReasonCategory)}
+                >
+                  <SelectTrigger id="cancellation-reason-category" className="w-full">
+                    <SelectValue placeholder="Choose a reason" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {REASON_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
 
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e8e8e8] bg-white p-3 text-sm">
-                  <Checkbox
-                    id="cancellation-client-warning"
-                    checked={clientWarningAccepted}
-                    onCheckedChange={(checked) => setClientWarningAccepted(checked === true)}
-                  />
-                  <label htmlFor="cancellation-client-warning">
-                    I understand cancellation may require freelancer agreement, dispute review, or
-                    wallet approval, and should not be used to avoid reviewing submitted work.
-                  </label>
-                </div>
+              <Field label="Details" hint="The freelancer sees this.">
+                <TextArea
+                  value={reasonText}
+                  onChange={(event) => setReasonText(event.target.value)}
+                  placeholder="What happened, and why cancelling is the right step."
+                  rows={4}
+                  maxLength={4000}
+                />
+              </Field>
 
-                {eligibility?.proofSubmitted ? (
-                  <div className="flex items-start gap-3 border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-900">
-                    <Checkbox
-                      id="cancellation-proof-warning"
-                      checked={proofWarningAccepted}
-                      onCheckedChange={(checked) => setProofWarningAccepted(checked === true)}
-                    />
-                    <label htmlFor="cancellation-proof-warning">
-                      I understand proof exists and direct cancellation is blocked unless review or
-                      dispute outcome permits it.
-                    </label>
-                  </div>
-                ) : null}
-
-                {submitError ? <p className="text-sm text-red-700">{submitError}</p> : null}
-              </div>
-            </ResponsiveDialogBody>
-
-            <ResponsiveDialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
-                Close
-              </Button>
-              <Button
-                type="button"
-                disabled={!canSubmit}
-                onClick={() => void handleCreateRequest()}
-                className="disabled:opacity-60"
+              <label
+                htmlFor="cancellation-client-warning"
+                className="flex cursor-pointer items-start gap-3 rounded-hr-md border border-line bg-surface p-3 text-body-sm text-ink"
               >
-                {isSubmitting ? "Submitting..." : buttonLabel}
-              </Button>
-            </ResponsiveDialogFooter>
-          </ResponsiveDialogContent>
-        </ResponsiveDialog>
+                <Checkbox
+                  id="cancellation-client-warning"
+                  checked={clientWarningAccepted}
+                  onCheckedChange={(checked) => setClientWarningAccepted(checked === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  I understand cancellation may require freelancer agreement, dispute review, or
+                  wallet approval, and should not be used to avoid reviewing submitted work.
+                </span>
+              </label>
+
+              {eligibility?.proofSubmitted ? (
+                <label
+                  htmlFor="cancellation-proof-warning"
+                  className="flex cursor-pointer items-start gap-3 rounded-hr-md border border-danger-line bg-danger-soft p-3 text-body-sm text-danger-text"
+                >
+                  <Checkbox
+                    id="cancellation-proof-warning"
+                    checked={proofWarningAccepted}
+                    onCheckedChange={(checked) => setProofWarningAccepted(checked === true)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I understand proof exists and direct cancellation is blocked unless review or
+                    dispute outcome permits it.
+                  </span>
+                </label>
+              ) : null}
+
+              {submitError ? <Notice tone="danger">{submitError}</Notice> : null}
+            </div>
+          </Modal>
+        </>
       ) : null}
     </div>
   );

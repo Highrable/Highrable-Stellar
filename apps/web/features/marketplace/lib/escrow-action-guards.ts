@@ -64,7 +64,7 @@ function getWalletGuardResult(input: TEscrowActionGuardInput): TEscrowActionGuar
   if (input.wallet.canWriteContracts === false) {
     return blocked(
       input.wallet.writeRestrictionReason ??
-        "This wallet can view jobs but cannot sign escrow contract actions right now.",
+        "This wallet can't approve payment hold actions right now.",
     );
   }
 
@@ -73,7 +73,9 @@ function getWalletGuardResult(input: TEscrowActionGuardInput): TEscrowActionGuar
   }
 
   if (input.wallet.isFunded === false) {
-    return blocked("Fund your testnet account with Friendbot before continuing.");
+    return blocked(
+      "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
+    );
   }
 
   return null;

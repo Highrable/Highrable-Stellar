@@ -218,7 +218,7 @@ function WorkProofSubmissionDialogContent({
 
   const anchorSubmission = async (submission: TConvexDoc<"workSubmissions">) => {
     if (!escrow?.escrowId || !walletIdentity.walletAddress || !walletIdentity.walletType) {
-      throw new Error("Missing wallet identity.");
+      throw new Error("Connect your wallet to continue.");
     }
     if (!submission.proofHash) {
       throw new Error("Proof receipt ID is missing.");

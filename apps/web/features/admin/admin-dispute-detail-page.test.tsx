@@ -1795,7 +1795,7 @@ describe("AdminDisputeDetailPage", () => {
         result: { operationId: "resolve_dispute:phase-test", freelancerShareBps: 0 },
       }),
     );
-    expect(await screen.findByText("Simulating transaction")).toBeTruthy();
+    expect(await screen.findByText("Checking transaction")).toBeTruthy();
     expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledTimes(1);
 
     simulation.resolve();

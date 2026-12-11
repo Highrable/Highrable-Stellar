@@ -245,7 +245,7 @@ function WorkHistoryPanel({
                   rel="noopener noreferrer"
                   className="hover:underline"
                 >
-                  Release Transaction
+                  View on Stellar
                 </a>
               ) : null}
             </>

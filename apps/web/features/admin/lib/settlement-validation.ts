@@ -259,7 +259,7 @@ export function deriveSettlementEligibility(
   if (args.canWriteContracts === false) {
     return {
       canSettle: false,
-      blockingReason: "The connected wallet cannot sign escrow contract actions.",
+      blockingReason: "This wallet can't sign escrow contract actions.",
     };
   }
 

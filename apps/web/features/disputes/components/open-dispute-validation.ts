@@ -41,7 +41,7 @@ export function validateDisputeDraft(input: IDisputeDraftValidationInput): strin
   ) {
     return "Escrow details changed. Refresh the page before opening a dispute.";
   }
-  if (!input.relatedDataReady) return "Loading related work records. Please wait.";
+  if (!input.relatedDataReady) return "Still loading related work records. Try again in a moment.";
   if (input.selectedSubmissionId && input.selectedSubmissionId !== input.availableSubmissionId) {
     return "The selected work submission is no longer available.";
   }

@@ -6,7 +6,7 @@
  *
  * 1. Write Your Proposal: `recap` and `note` about the work, the proposal
  *    (10 to 1,000 characters) and optional past work.
- * 2. Review & Send: what the client will see.
+ * 2. Review and Send: what the client will see.
  * Then "Proposal Sent" with `sentNext`.
  *
  * The parent owns the text (so closing the window keeps it) and the sending
@@ -46,7 +46,7 @@ export const PROPOSAL_SCHEMA = z
 
 const STEPS = [
   { id: "write", title: "Write Your Proposal" },
-  { id: "review", title: "Review & Send" },
+  { id: "review", title: "Review and Send" },
 ] as const;
 
 type TStep = (typeof STEPS)[number]["id"] | "sent";

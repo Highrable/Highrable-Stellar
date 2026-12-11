@@ -229,7 +229,7 @@ export function useEscrowActions({
         if (!passkeyReadiness.canExecute) {
           throw new Error(
             passkeyReadiness.reason ??
-              "Smart account fee funding or relayer configuration is missing.",
+              "Network fees for passkey accounts aren't set up yet. Contact support.",
           );
         }
       } else {
@@ -242,7 +242,9 @@ export function useEscrowActions({
         }
 
         if (walletState.isFunded === false) {
-          throw new Error("Fund your Stellar testnet account with Friendbot before using escrow.");
+          throw new Error(
+            "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
+          );
         }
       }
 

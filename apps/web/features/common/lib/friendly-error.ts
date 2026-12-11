@@ -106,7 +106,7 @@ const ACCOUNT_NOT_FUNDED: IFriendlyError = {
   kind: "account-not-funded",
   title: "Wallet Not Set Up Yet",
   description: `This wallet isn't active on Stellar yet. ${NO_MONEY}`,
-  fix: "Add some XLM to activate it (on testnet, use Friendbot), then try again.",
+  fix: "Add some XLM to activate it (on testnet, use Fund Testnet Account in the wallet menu), then try again.",
   moneyMoved: "no",
   action: "retry",
 };

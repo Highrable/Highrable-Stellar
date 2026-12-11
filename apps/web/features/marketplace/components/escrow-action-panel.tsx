@@ -442,8 +442,8 @@ export function EscrowActionPanel({
                         {walletIdentity.walletType ? (
                           <p className="text-xs text-ink-2">
                             {isPasskeyMode
-                              ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
-                              : "Signing with Freighter or WalletConnect."}
+                              ? "Your device will ask you to approve with your passkey."
+                              : "Your wallet (Freighter or WalletConnect) will ask you to approve."}
                           </p>
                         ) : null}
                         {activeDispute ? <DisputeActionGuardNotice /> : null}
@@ -467,7 +467,7 @@ export function EscrowActionPanel({
 
                         {jobEscrowAsset?.kind === "native_xlm" ? (
                           <div className="space-y-2">
-                            <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
+                            <TrustWarning message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today." />
                             {isPasskeyMode ? (
                               <p className="text-sm text-ink-2">
                                 XLM escrow will be funded through your passkey smart account using
@@ -735,7 +735,7 @@ export function EscrowActionPanel({
                                 aria-label="Approve work and release payment to freelancer"
                               >
                                 {getActionButtonLabel(
-                                  "Review & Release",
+                                  "Release Payment",
                                   pendingAction === "release_payment",
                                   "Releasing Payment...",
                                 )}

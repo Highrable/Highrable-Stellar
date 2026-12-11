@@ -65,7 +65,7 @@ export function RecentFundedEscrowsSection({
                   rel="noopener noreferrer"
                   className="font-medium text-accent-text hover:underline"
                 >
-                  Funding Transaction
+                  View on Stellar
                 </a>
               ) : null}
             </>

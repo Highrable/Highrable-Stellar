@@ -145,7 +145,7 @@ export function DisputeMarkingStatus({
       {hash ? (
         <Button asChild variant="outline" size="sm" className="w-fit">
           <a href={getTxExplorerUrl(hash)} target="_blank" rel="noopener noreferrer">
-            View transaction on Stellar Expert
+            View on Stellar
           </a>
         </Button>
       ) : null}

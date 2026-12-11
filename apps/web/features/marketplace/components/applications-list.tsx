@@ -86,12 +86,12 @@ export function ApplicationsList({
 
     if (walletState.isFunded === false) {
       throw new Error(
-        "Fund your Stellar testnet account with Friendbot before assigning payment hold.",
+        "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
       );
     }
 
     if (walletState.canWriteContracts === false) {
-      throw new Error("This wallet cannot sign payment hold contract actions right now.");
+      throw new Error("This wallet can't approve payment hold actions right now.");
     }
 
     const config = getRequiredEscrowActionConfig();
@@ -187,7 +187,7 @@ export function ApplicationsList({
       return true;
     } catch (error) {
       setSelectionError(
-        getReadableErrorMessage(error, "Couldn't hire this freelancer. Please try again."),
+        getReadableErrorMessage(error, "Couldn't hire this freelancer. Try again."),
       );
       return false;
     } finally {

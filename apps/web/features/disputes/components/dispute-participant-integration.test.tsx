@@ -707,9 +707,9 @@ describe("participant detail integration and accessibility", () => {
     fireEvent.change(response, { target: { value: "Draft while reconciliation is pending" } });
     expect(screen.getByText(/Reconcile its outcome before retrying/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
 
     setQueryResult("detail", detailArgs("dispute-1", "GCLIENT"), {
       ...savedCase,
@@ -849,9 +849,9 @@ describe("participant detail integration and accessibility", () => {
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.markSucceeded).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
     expect(response.value).toBe("Keep this recovery draft");
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -940,11 +940,9 @@ describe("participant detail integration and accessibility", () => {
       expect(screen.getByText("DSP-1")).toBeTruthy();
       expect(screen.getByText("Saved marking attempt")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-      expect(
-        screen
-          .getByRole("link", { name: "View transaction on Stellar Expert" })
-          .getAttribute("href"),
-      ).toContain(hash);
+      expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toContain(
+        hash,
+      );
 
       // Recreate the component with no browser-local operation state.
       view.unmount();

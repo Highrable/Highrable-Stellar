@@ -118,7 +118,7 @@ export function EscrowProofReputationSection({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-body-sm font-medium text-accent-text hover:underline"
               >
-                Payment Transaction on Stellar
+                View on Stellar
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             ) : (

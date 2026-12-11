@@ -247,12 +247,12 @@ const CREATE_JOB_STEPS: readonly IFormStep[] = [
   },
   {
     id: "pay",
-    title: "Budget & Payment",
+    title: "Budget and Payment",
     hint: "Set how much you will pay, when it is due, and in which currency.",
   },
   {
     id: "review",
-    title: "Review & Post",
+    title: "Review and Post",
     hint: "Check everything, then decide how to secure the payment.",
   },
 ] as const;
@@ -696,7 +696,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const attachDraftAttachmentsToJob = async (jobId: string) => {
     if (!walletIdentity.walletAddress) {
-      throw new Error("Missing wallet identity.");
+      throw new Error("Connect your wallet to continue.");
     }
 
     const attachmentIds = draftAttachments
@@ -912,7 +912,8 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (walletState.isFunded === false) {
           setFormWarning({
-            submit: "Fund your Stellar testnet account with Friendbot before funding payment hold.",
+            submit:
+              "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
           });
           setIsSubmitting(false);
           return;
@@ -920,8 +921,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (walletState.canWriteContracts === false) {
           setFormWarning({
-            submit:
-              "This wallet can view jobs but cannot sign payment hold contract actions right now.",
+            submit: "This wallet can't approve payment hold actions right now.",
           });
           setIsSubmitting(false);
           return;
@@ -1020,7 +1020,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
       showSuccessToast(`Job "${payload.title}" created.`);
       finishCreated(createdJobId);
     } catch (error) {
-      const nextError = getReadableErrorMessage(error, "Failed to create job. Please try again.");
+      const nextError = getReadableErrorMessage(error, "Couldn't create the job. Try again.");
       setErrors({ submit: nextError });
       showErrorToast(nextError);
     } finally {
@@ -1325,7 +1325,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                           <HighrableV2IconNotice
                             label="XLM value warning"
                             tone="warning"
-                            message="XLM payment hold is available, but the job value may fluctuate."
+                            message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today."
                             onClick={(e) => e.stopPropagation()}
                           />
                         ) : null}

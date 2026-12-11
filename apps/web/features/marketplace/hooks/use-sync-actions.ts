@@ -55,7 +55,7 @@ function formatSyncMessage(result: TSyncResult): string {
       default:
         return result.errorMessage
           ? `Sync failed: ${result.errorMessage}`
-          : "Sync failed. Please try again.";
+          : "Couldn't refresh from Stellar. Try again.";
     }
   }
 

@@ -60,7 +60,7 @@ function toErrorMessage(error: unknown): string {
     return error.message.trim();
   }
 
-  return "Stellar request failed. Please try again.";
+  return "The Stellar request failed. Try again.";
 }
 
 export function normalizeUsdcTrustlineError(error: unknown): UsdcTrustlineError {
@@ -143,7 +143,7 @@ async function loadHorizonAccount(publicKey: string): Promise<THorizonAccount> {
     });
   } catch {
     throw new UsdcTrustlineError(
-      "Unable to reach Stellar testnet. Please check your connection and try again.",
+      "Couldn't reach Stellar testnet. Check your connection and try again.",
       "NETWORK_FAILURE",
     );
   }
@@ -216,7 +216,7 @@ export async function submitSignedStellarTransactionXdr(
     });
   } catch {
     throw new UsdcTrustlineError(
-      "Unable to submit the USDC setup transaction. Please check your connection and try again.",
+      "Couldn't send the USDC setup. Check your connection and try again.",
       "NETWORK_FAILURE",
     );
   }

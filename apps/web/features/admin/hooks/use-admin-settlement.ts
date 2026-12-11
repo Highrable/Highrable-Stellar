@@ -90,7 +90,7 @@ type TSettlementExecutionToken = {
 const PHASE_LABELS: Record<TAdminSettlementPhase, string> = {
   idle: "Settlement ready",
   preparing: "Preparing settlement",
-  simulation: "Simulating transaction",
+  simulation: "Checking transaction",
   signing: "Waiting for wallet signature",
   recording_signed_identity: "Recording signed transaction",
   submission: "Submitting transaction",
@@ -141,7 +141,7 @@ function assertWalletExecutionReady(params: {
     throw new Error(`Switch wallet network to Stellar ${params.network}.`);
   }
   if (params.canWriteContracts === false) {
-    throw new Error("Current wallet cannot sign escrow contract actions.");
+    throw new Error("This wallet can't sign escrow contract actions.");
   }
 }
 

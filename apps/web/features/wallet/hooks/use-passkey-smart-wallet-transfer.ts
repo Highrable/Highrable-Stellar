@@ -61,7 +61,7 @@ function getReadableTransferError(error: unknown): string {
       ? error.message
       : typeof error === "string"
         ? error
-        : "Transfer failed. Please check the network status and try again.";
+        : "Transfer failed. Check the Stellar network status and try again.";
   const normalizedMessage = message.toLowerCase();
 
   if (normalizedMessage.includes("cancel") || normalizedMessage.includes("abort")) {
@@ -92,7 +92,7 @@ function getReadableTransferError(error: unknown): string {
     return message.trim();
   }
 
-  return "Transfer failed. Please check the network status and try again.";
+  return "Transfer failed. Check the Stellar network status and try again.";
 }
 
 function resolveRecipientType(address: string): TWalletTransferRecipientType | null {
@@ -323,7 +323,7 @@ export function usePasskeySmartWalletTransfer({
       const result = await sendPasskeySmartWalletTransfer(validatedRequest);
       if (result.status !== "success") {
         const message =
-          result.errorMessage ?? "Transfer failed. Please check the network status and try again.";
+          result.errorMessage ?? "Transfer failed. Check the Stellar network status and try again.";
         await updateTransactionStatus({
           clientRequestId,
           status: "failed",

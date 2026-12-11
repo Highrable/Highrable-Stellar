@@ -315,9 +315,9 @@ describe("OpenDisputeDialog", () => {
     expect(mutations.updateTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ txHash: hash, status: "pending" }),
     );
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe("https://example.test/tx");
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      "https://example.test/tx",
+    );
     expect(screen.getByRole("link", { name: /View the dispute/ }).getAttribute("href")).toBe(
       "/disputes/dispute-1",
     );
@@ -335,7 +335,7 @@ describe("OpenDisputeDialog", () => {
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     expect(markOnChain).toHaveBeenCalledOnce();
-    expect(screen.getByRole("link", { name: "View transaction on Stellar Expert" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /View the dispute/ })).toBeTruthy();
   });
 

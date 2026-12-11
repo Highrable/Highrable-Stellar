@@ -240,7 +240,8 @@ export function OpenDisputeDialog({
       assertExecutionCurrent(token);
       if (!readiness.canExecute) {
         throw new Error(
-          readiness.reason ?? "Smart account fee funding or relayer configuration is missing.",
+          readiness.reason ??
+            "Network fees for passkey accounts aren't set up yet. Contact support.",
         );
       }
     } else {
@@ -255,7 +256,7 @@ export function OpenDisputeDialog({
         throw new Error(getWalletNetworkMismatchMessage("opening a dispute"));
       }
       if (walletState.canWriteContracts === false) {
-        throw new Error("This wallet cannot sign escrow contract actions right now.");
+        throw new Error("This wallet can't approve payment hold actions right now.");
       }
     }
 
@@ -327,7 +328,7 @@ export function OpenDisputeDialog({
           if (!isExecutionCurrent(token)) return;
           setMarkExecutionPhase(
             {
-              simulation: "Simulating transaction...",
+              simulation: "Checking the transaction…",
               signing: "Waiting for wallet signature...",
               submission: "Submitting transaction...",
               confirmation: "Waiting for Stellar confirmation...",
@@ -429,7 +430,7 @@ export function OpenDisputeDialog({
     };
 
     if (!activeWalletAddress || !walletIdentity.walletType) {
-      setWarning("Missing wallet identity.");
+      setWarning("Connect your wallet to continue.");
       return;
     }
     const validationError = validateDisputeDraft({
@@ -505,7 +506,7 @@ export function OpenDisputeDialog({
       setError(
         savedDisputeId
           ? getReadableAttachmentError(error, "Dispute was saved, but escrow marking failed.")
-          : getReadableAttachmentError(error, "Dispute could not be opened. Please retry."),
+          : getReadableAttachmentError(error, "The dispute wasn't opened. Try again."),
       );
     } finally {
       if (executionRef.current === token) {
@@ -703,7 +704,7 @@ export function OpenDisputeDialog({
                   rel="noopener noreferrer"
                   className="underline underline-offset-4"
                 >
-                  View transaction on Stellar Expert
+                  View on Stellar
                 </a>
               </p>
             ) : null}

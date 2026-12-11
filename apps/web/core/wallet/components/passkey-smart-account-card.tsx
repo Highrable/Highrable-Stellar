@@ -527,7 +527,7 @@ export function PasskeySmartAccountCard() {
                   className="w-full rounded-full font-medium text-danger-text hover:bg-danger-soft hover:text-danger-text"
                 >
                   <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Clear Session & Retry
+                  Clear Session and Retry
                 </Button>
               ) : null}
             </div>

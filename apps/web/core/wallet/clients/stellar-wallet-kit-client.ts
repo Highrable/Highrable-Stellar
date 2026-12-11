@@ -93,7 +93,7 @@ function getErrorMessage(error: unknown): string {
     }
   }
 
-  return "Wallet request failed. Please try again.";
+  return "The wallet request failed. Try again.";
 }
 
 function isStaleWalletConnectSessionError(error: unknown): boolean {

@@ -116,7 +116,7 @@ export function WalletTransferActivity({ walletAddress }: IWalletTransferActivit
                       href={getTxExplorerUrl(transfer.txHash)}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label="Open transfer on Stellar explorer"
+                      aria-label="View on Stellar"
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>

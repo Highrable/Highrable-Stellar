@@ -544,7 +544,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
                   <HighrableV2IconNotice
                     label="XLM volatility warning"
                     tone="warning"
-                    message="XLM payment hold is volatile. Final fiat value may change."
+                    message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today."
                   />
                 ) : null}
               </p>

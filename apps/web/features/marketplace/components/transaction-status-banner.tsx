@@ -44,9 +44,9 @@ export function TransactionStatusBanner({
           target="_blank"
           rel="noreferrer"
           className="inline-flex text-sm font-medium text-accent-text hover:underline"
-          aria-label="View transaction in Stellar Testnet Explorer (opens in new window)"
+          aria-label="View on Stellar (opens in new window)"
         >
-          View transaction on Stellar
+          View on Stellar
         </a>
       ) : null}
     </div>

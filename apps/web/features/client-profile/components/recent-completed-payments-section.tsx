@@ -69,7 +69,7 @@ export function RecentCompletedPaymentsSection({
                   rel="noopener noreferrer"
                   className="hover:underline"
                 >
-                  Release Transaction
+                  View on Stellar
                 </a>
               ) : null}
             </>

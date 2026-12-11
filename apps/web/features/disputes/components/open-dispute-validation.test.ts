@@ -65,7 +65,9 @@ describe("participant dispute draft validation", () => {
   });
 
   it("accepts only visible related records from the selected escrow", () => {
-    expect(validateDisputeDraft({ ...validDraft, relatedDataReady: false })).toMatch(/Loading/);
+    expect(validateDisputeDraft({ ...validDraft, relatedDataReady: false })).toMatch(
+      /Still loading/,
+    );
     expect(validateDisputeDraft({ ...validDraft, selectedSubmissionId: "unrelated" })).toMatch(
       /submission/,
     );

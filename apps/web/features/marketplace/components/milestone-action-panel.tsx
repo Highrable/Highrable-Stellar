@@ -173,13 +173,13 @@ export function MilestoneActionPanel({
         />
       ) : null}
       {milestoneEscrowAsset?.kind === "native_xlm" ? (
-        <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
+        <TrustWarning message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today." />
       ) : null}
       {walletIdentity.walletType ? (
         <p className="rounded-hr-md border border-line bg-surface-sunken px-3 py-2 text-xs text-ink-2">
           {isPasskeyMode
-            ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
-            : "Signing with Freighter or WalletConnect."}
+            ? "Your device will ask you to approve with your passkey."
+            : "Your wallet (Freighter or WalletConnect) will ask you to approve."}
         </p>
       ) : null}
       {activeDispute ? <DisputeActionGuardNotice /> : null}

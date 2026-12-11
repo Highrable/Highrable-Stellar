@@ -162,9 +162,9 @@ describe("C23 participant transaction states", () => {
     queries.detail = detail("marked", hash);
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
 
     queries.detail = detail("marking");
@@ -181,7 +181,7 @@ describe("C23 participant transaction states", () => {
     queries.detail = detail("mark_failed");
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByRole("button", { name: "Retry escrow marking" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "View transaction on Stellar Expert" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "View on Stellar" })).toBeNull();
 
     queries.detail = detail("not_marked");
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
@@ -200,9 +200,9 @@ describe("C23 participant transaction states", () => {
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
     expect(screen.getByText(/Reconcile its outcome before retrying/)).toBeTruthy();
     expect(screen.getByText("Chain: Reconciliation Required")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toContain(hash);
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toContain(
+      hash,
+    );
     expect(markOnChain).not.toHaveBeenCalled();
   });
 
@@ -227,7 +227,7 @@ describe("C23 participant transaction states", () => {
       expect.objectContaining({ txHash: hash, status: "pending" }),
     );
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(screen.getByRole("link", { name: "View transaction on Stellar Expert" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
   });
 
   it("preserves a signed hash when recording that identity fails", async () => {
@@ -244,7 +244,7 @@ describe("C23 participant transaction states", () => {
       expect(screen.getByRole("alert").textContent).toContain("outcome is uncertain"),
     );
     expect(mutations.markFailed).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "View transaction on Stellar Expert" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
   });
 
@@ -469,6 +469,6 @@ describe("C23 participant transaction states", () => {
     );
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "View transaction on Stellar Expert" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "View on Stellar" })).toBeNull();
   });
 });

@@ -305,7 +305,7 @@ export function PasskeySendTokenPanel({
               rel="noreferrer"
               className="inline-flex items-center font-semibold underline"
             >
-              View Transaction
+              View on Stellar
               <ExternalLink className="ml-1 h-3 w-3" aria-hidden="true" />
             </a>
           </Notice>

@@ -154,7 +154,7 @@ export function XlmToUsdcTopUpPanel({
               rel="noreferrer"
               className="mt-1 inline-flex font-medium underline"
             >
-              View Transaction
+              View on Stellar
             </a>
           ) : null}
         </Notice>

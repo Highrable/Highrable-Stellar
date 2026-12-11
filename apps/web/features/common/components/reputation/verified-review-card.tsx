@@ -175,7 +175,7 @@ export function VerifiedReviewCard({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-body-sm text-accent-text hover:underline"
           >
-            On-Chain Transaction
+            View on Stellar
             <ExternalLink className="h-3 w-3" />
           </a>
         ) : (

@@ -1017,7 +1017,7 @@ async function assertWalletExecutionReady(args: {
     throw new Error(`Switch wallet network to Stellar ${args.network}.`);
   }
   if (args.canWriteContracts === false) {
-    throw new Error("Current wallet cannot sign escrow contract actions.");
+    throw new Error("This wallet can't sign escrow contract actions.");
   }
 }
 

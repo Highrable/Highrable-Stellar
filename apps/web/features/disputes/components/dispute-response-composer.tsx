@@ -54,10 +54,7 @@ export function DisputeResponseComposer({
     } catch (caughtError) {
       session.completeSubmission({
         succeeded: false,
-        error: getReadableAttachmentError(
-          caughtError,
-          "Response could not be added. Please retry.",
-        ),
+        error: getReadableAttachmentError(caughtError, "Response wasn't added. Try again."),
       });
     }
   };

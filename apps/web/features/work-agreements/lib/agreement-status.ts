@@ -97,10 +97,10 @@ export function agreementNeedsAction(status: TAgreementStatus, role: TAgreementV
 }
 
 export function getAgreementButtonLabel(status: TAgreementStatus, role: TAgreementViewerRole) {
-  if (role === "freelancer" && status === "pending_acceptance") return "Review & Accept";
+  if (role === "freelancer" && status === "pending_acceptance") return "Review and Accept";
   if (role === "client") {
     if (status === "draft" || status === "pending_preview" || status === "ready_to_send") {
-      return "Review & Send";
+      return "Review and Send";
     }
     if (status === "rejected") return "See Response";
   }

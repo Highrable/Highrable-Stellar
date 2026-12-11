@@ -400,7 +400,7 @@ export function ProtectedAttachmentDialog({
 
   const handleDownloadAttempt = async () => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet to continue.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;

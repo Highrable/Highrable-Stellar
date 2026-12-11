@@ -237,7 +237,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
 
     if (executionRef.current || retryInFlight.current || !isCurrent()) return;
     if (!dispute || !walletIdentity.walletAddress || !walletIdentity.walletType) {
-      setRetryWarning("Missing wallet identity for retry.");
+      setRetryWarning("Connect your wallet to continue.");
       return;
     }
 
@@ -288,7 +288,8 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
         assertExecutionCurrent(token);
         if (!readiness.canExecute) {
           throw new Error(
-            readiness.reason ?? "Smart account fee funding or relayer configuration is missing.",
+            readiness.reason ??
+              "Network fees for passkey accounts aren't set up yet. Contact support.",
           );
         }
       } else {
@@ -303,7 +304,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
           throw new Error(getWalletNetworkMismatchMessage("marking the escrow disputed"));
         }
         if (walletState.canWriteContracts === false) {
-          throw new Error("Current wallet cannot sign escrow contract actions right now.");
+          throw new Error("This wallet can't approve payment hold actions right now.");
         }
       }
       assertExecutionCurrent(token);
@@ -362,7 +363,7 @@ export function DisputeDetailPanel({ disputeId }: { readonly disputeId: string }
           if (!isExecutionCurrent(token)) return;
           setRetryPhase(
             {
-              simulation: "Simulating transaction...",
+              simulation: "Checking the transaction…",
               signing: "Waiting for wallet signature...",
               submission: "Submitting transaction...",
               confirmation: "Waiting for Stellar confirmation...",

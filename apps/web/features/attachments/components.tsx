@@ -535,7 +535,7 @@ export function AttachmentUploader({
 
   const uploadFile = async (file: File) => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet to continue.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -614,7 +614,7 @@ export function AttachmentUploader({
     } catch (error) {
       const message = getReadableAttachmentError(
         error,
-        "Upload completed, but attachment metadata could not be saved. Please try again.",
+        "The file uploaded, but Highrable couldn't save its details. Try again.",
       );
       patchDraft(draftId, { status: "failed", error: message });
       setError(message);
@@ -626,7 +626,7 @@ export function AttachmentUploader({
   };
 
   const addExternalLink = async (input: { url: string; type: "link" | "video_link" }) => {
-    if (!walletIdentity.walletAddress) throw new Error("Missing wallet identity.");
+    if (!walletIdentity.walletAddress) throw new Error("Connect your wallet to continue.");
 
     const normalizedUrl = getNormalizedHttpUrl(input.url);
     if (!normalizedUrl || !isValidHttpUrl(normalizedUrl)) {

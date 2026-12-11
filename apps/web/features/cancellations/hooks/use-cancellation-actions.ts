@@ -62,7 +62,8 @@ export function useCancellationActions() {
       const readiness = await getPasskeyEscrowExecutionReadiness();
       if (!readiness.canExecute) {
         throw new Error(
-          readiness.reason ?? "Smart account fee funding or relayer configuration is missing.",
+          readiness.reason ??
+            "Network fees for passkey accounts aren't set up yet. Contact support.",
         );
       }
       return;
@@ -74,10 +75,12 @@ export function useCancellationActions() {
       throw new Error(getWalletNetworkMismatchMessage("cancelling escrow"));
     }
     if (walletState.isFunded === false) {
-      throw new Error("Fund your Stellar testnet account with Friendbot before cancelling escrow.");
+      throw new Error(
+        "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
+      );
     }
     if (walletState.canWriteContracts === false) {
-      throw new Error("This wallet cannot sign escrow contract actions right now.");
+      throw new Error("This wallet can't approve payment hold actions right now.");
     }
   }, [
     activeWalletAddress,

@@ -173,7 +173,7 @@ export async function sendPasskeySmartWalletTransfer(
       txHash: result.txHash,
       status: "failed",
       errorMessage:
-        result.errorMessage ?? "Transfer failed. Please check the network status and try again.",
+        result.errorMessage ?? "Transfer failed. Check the Stellar network status and try again.",
     };
   }
 

@@ -156,7 +156,7 @@ export function EscrowProofTimeline({ proof }: { readonly proof: TEscrowProof })
                   rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1 text-body-sm font-medium text-accent-text hover:underline"
                 >
-                  View Payment Receipt
+                  View on Stellar
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : (

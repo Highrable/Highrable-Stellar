@@ -54,10 +54,7 @@ export function DisputeEvidenceComposer({
     } catch (caughtError) {
       session.completeSubmission({
         succeeded: false,
-        error: getReadableAttachmentError(
-          caughtError,
-          "Evidence could not be added. Please retry.",
-        ),
+        error: getReadableAttachmentError(caughtError, "Evidence wasn't added. Try again."),
       });
     }
   };

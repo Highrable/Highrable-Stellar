@@ -82,7 +82,7 @@ describe("WorkAgreementSetupPanel", () => {
     render(<WorkAgreementSetupPanel jobId={jobId} viewerRole="client" />);
 
     expect(screen.getByText("Check the terms, then send them to the freelancer.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review & Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review and Send" }));
 
     expect(screen.getByText("Step 1 of 3")).toBeTruthy();
     expect(screen.getByText("Up to 2 rounds of changes")).toBeTruthy();
@@ -98,7 +98,7 @@ describe("WorkAgreementSetupPanel", () => {
     data = { "work_agreements:getWorkAgreementByJob": agreement("pending_acceptance") };
     render(<WorkAgreementSetupPanel jobId={jobId} viewerRole="freelancer" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Review & Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review and Accept" }));
     expect(screen.getByText("Step 2 of 3")).toBeTruthy();
 
     const accept = screen.getByRole("button", { name: "Accept Agreement" }) as HTMLButtonElement;

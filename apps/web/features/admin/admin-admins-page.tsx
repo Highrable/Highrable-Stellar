@@ -11,7 +11,6 @@ import {
   useAdminSessionAccess,
 } from "@/features/admin/admin-session-gate";
 import { AdminMark } from "@/features/admin/components/admin-mark";
-import { AdminSection } from "@/features/admin/components/admin-operations-ui";
 import {
   failAdminMembershipOperationBeforeSubmission,
   fetchAdminMembershipManagement,
@@ -20,14 +19,42 @@ import {
   recordAdminMembershipSignedTransaction,
   startAdminMembershipOperation,
 } from "@/features/admin/lib/admin-api";
-import { ProductPageHero, RouteCallout, showWarningToast } from "@/features/common";
+import { ProductPageHero, showWarningToast } from "@/features/common";
+import { Card } from "@repo/ui/components/highrable/core/card";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { SectionHeading } from "@repo/ui/components/highrable/core/section-heading";
+import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
+import { StatusBadge, type TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
+import { TextInput } from "@repo/ui/components/highrable/forms/text-input";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { Button } from "@repo/ui/components/ui/button";
-import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ExternalLink, History, RotateCcw } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { IAdminMembershipOperation } from "@/features/admin/types";
+
+const ACCESS_STATE: Record<
+  "active" | "revoking" | "revoked",
+  { readonly label: string; readonly tone: TStatusTone }
+> = {
+  active: { label: "Active", tone: "success" },
+  revoking: { label: "Revoking", tone: "warning" },
+  revoked: { label: "Revoked", tone: "neutral" },
+};
+
+const OPERATION_STATUS: Record<
+  IAdminMembershipOperation["status"],
+  { readonly label: string; readonly tone: TStatusTone }
+> = {
+  awaiting_signature: { label: "Waiting for Signature", tone: "warning" },
+  submitted: { label: "Sent to Stellar", tone: "info" },
+  submission_unknown: { label: "Needs a Check", tone: "warning" },
+  succeeded: { label: "Done", tone: "success" },
+  failed: { label: "Failed", tone: "danger" },
+};
 
 function createOperationId(wallet: string, action: string): string {
   const unique =
@@ -47,6 +74,7 @@ function AdminAdminsContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [busyOperationId, setBusyOperationId] = useState<string | null>(null);
+  const [isConfirmingRevoke, setIsConfirmingRevoke] = useState(false);
 
   const managementQuery = useQuery({
     queryKey: [...ADMIN_QUERY_KEY, "admins", verifiedWallet],
@@ -236,122 +264,179 @@ function AdminAdminsContent() {
     [handleProtectedApiError, refresh],
   );
 
+  const admins = managementQuery.data?.admins ?? [];
+  const operations = managementQuery.data?.operations ?? [];
+  const confirmRevokeWallet = targetWallet.trim().toUpperCase();
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <ProductPageHero
         meta={<AdminMark />}
-        title="Dispute admins"
+        title="Dispute Admins"
         description="Wallets that can review disputes. Grants take effect after the contract transaction is verified; revocations remove app access as soon as the request starts."
       />
 
-      {actionError ? <RouteCallout tone="danger">{actionError}</RouteCallout> : null}
-      {actionSuccess ? <RouteCallout>{actionSuccess}</RouteCallout> : null}
+      {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
+      {actionSuccess ? <Notice tone="info">{actionSuccess}</Notice> : null}
 
-      <AdminSection title="Grant or Revoke Dispute Access">
-        <div className="flex flex-wrap items-end gap-3">
-          <label htmlFor="dispute-admin-wallet" className="grid min-w-72 gap-1.5 text-sm">
-            <span className="text-xs tracking-wide text-[#7f7f7f] uppercase">Stellar wallet</span>
-            <AppInput
+      <Card
+        title="Grant or Revoke Dispute Access"
+        description="Sign with the owner wallet. The owner always has access and can't be removed."
+      >
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <Field
+            label="Stellar Wallet"
+            hint="Starts with G, 56 characters."
+            id="dispute-admin-wallet"
+          >
+            <TextInput
               id="dispute-admin-wallet"
               value={targetWallet}
               onChange={(event) => setTargetWallet(event.target.value.toUpperCase())}
               placeholder="G..."
               maxLength={56}
               autoComplete="off"
+              spellCheck={false}
               disabled={isWorking}
+              className="font-mono max-sm:text-base"
             />
-          </label>
-          <Button
-            type="button"
-            onClick={() => void handleStartOperation("grant")}
-            disabled={isWorking}
-          >
-            Grant Access
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void handleStartOperation("revoke")}
-            disabled={isWorking}
-          >
-            Revoke Access
-          </Button>
+          </Field>
+          <div className="flex flex-wrap gap-2 sm:pb-6">
+            <Button
+              type="button"
+              onClick={() => void handleStartOperation("grant")}
+              disabled={isWorking}
+              className="flex-1 sm:flex-none"
+            >
+              Grant Access
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (!confirmRevokeWallet) {
+                  void handleStartOperation("revoke");
+                  return;
+                }
+                setIsConfirmingRevoke(true);
+              }}
+              disabled={isWorking}
+              className="flex-1 text-danger-text sm:flex-none"
+            >
+              Revoke Access
+            </Button>
+          </div>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-[#777]">
-          Use the owner wallet to sign contract membership changes. The owner remains implicitly
-          authorized and cannot be revoked.
-        </p>
-      </AdminSection>
+      </Card>
 
-      <AdminSection title="Dispute Admins">
+      <ConfirmDialog
+        open={isConfirmingRevoke}
+        onOpenChange={setIsConfirmingRevoke}
+        title="Revoke Dispute Access?"
+        description="This wallet loses app access to disputes as soon as you continue. Then your wallet signs the contract change."
+        confirmLabel="Revoke Access"
+        tone="danger"
+        onConfirm={() => {
+          setIsConfirmingRevoke(false);
+          void handleStartOperation("revoke");
+        }}
+      >
+        <p className="m-0 rounded-hr-md bg-surface-sunken px-3 py-2 font-mono text-body-sm break-all text-ink">
+          {confirmRevokeWallet}
+        </p>
+      </ConfirmDialog>
+
+      <section aria-labelledby="admin-list" className="grid gap-3">
+        <SectionHeading id="admin-list" title="Current Admins" />
         {managementQuery.isPending ? (
-          <p className="text-sm text-[#777]">Loading dispute admin membership…</p>
+          <SkeletonGroup label="Loading dispute admin membership…" className="grid gap-2">
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+          </SkeletonGroup>
         ) : managementQuery.isError ? (
-          <RouteCallout tone="danger">{managementQuery.error.message}</RouteCallout>
+          <Notice tone="danger">{managementQuery.error.message}</Notice>
         ) : (
-          <div className="divide-y divide-[#e8e8e8] border border-[#e8e8e8]">
-            <div className="grid gap-3 p-4 md:grid-cols-[1fr_160px_180px]">
-              <span className="font-mono text-xs break-all">{verifiedWallet} (platform owner)</span>
-              <span className="text-sm">Active</span>
-              <span className="text-xs text-[#777]">Implicit, non-removable</span>
-            </div>
-            {managementQuery.data?.admins.map((admin) => (
-              <div key={admin.wallet} className="grid gap-3 p-4 md:grid-cols-[1fr_160px_180px]">
-                <span className="font-mono text-xs break-all">{admin.wallet}</span>
-                <span className="text-sm capitalize">{admin.accessState}</span>
-                <span className="text-xs text-[#777]">
+          <ul className="m-0 grid list-none divide-y divide-line overflow-hidden rounded-hr-lg border border-line bg-surface p-0">
+            <AdminRow wallet={verifiedWallet} badge={<StatusBadge tone="info">Owner</StatusBadge>}>
+              You. Always has access.
+            </AdminRow>
+            {admins.map((admin) => {
+              const state = ACCESS_STATE[admin.accessState];
+              return (
+                <AdminRow
+                  key={admin.wallet}
+                  wallet={admin.wallet}
+                  badge={<StatusBadge tone={state.tone}>{state.label}</StatusBadge>}
+                >
                   {admin.accessState === "active"
                     ? "Can access disputes"
                     : "Cannot access disputes"}
-                </span>
-              </div>
-            ))}
-            {managementQuery.data?.admins.length === 0 ? (
-              <p className="p-4 text-sm text-[#777]">No additional dispute admins yet.</p>
+                </AdminRow>
+              );
+            })}
+            {admins.length === 0 ? (
+              <li className="px-4 py-3 text-body-sm text-ink-3">
+                No additional dispute admins yet.
+              </li>
             ) : null}
-          </div>
+          </ul>
         )}
-      </AdminSection>
+      </section>
 
-      <AdminSection title="Membership Operations">
-        {managementQuery.data?.operations.length ? (
-          <div className="divide-y divide-[#e8e8e8] border border-[#e8e8e8]">
-            {managementQuery.data.operations.map((operation) => {
+      <section aria-labelledby="admin-operations" className="grid gap-3">
+        <SectionHeading
+          id="admin-operations"
+          title="Access Changes"
+          description="Each grant or revoke and where its Stellar transaction stands."
+        />
+        {operations.length ? (
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {operations.map((operation) => {
               const membership = membershipByWallet.get(operation.wallet);
               const isBusy = busyOperationId === operation.operationId;
+              const status = OPERATION_STATUS[operation.status];
               return (
-                <div
+                <li
                   key={operation._id}
-                  className="grid gap-3 p-4 lg:grid-cols-[minmax(220px,1fr)_130px_160px_auto] lg:items-center"
+                  className="grid gap-3 rounded-hr-lg border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                 >
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs break-all">{operation.wallet}</p>
-                    <p className="mt-1 text-xs text-[#777]">
-                      {operation.action} · app access {membership?.accessState ?? "inactive"}
+                  <div className="grid min-w-0 gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-card-title text-ink">
+                        {operation.action === "grant" ? "Grant Access" : "Revoke Access"}
+                      </span>
+                      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                    </div>
+                    <p className="m-0 font-mono text-body-sm break-all text-ink-2">
+                      {operation.wallet}
+                    </p>
+                    <p className="m-0 text-caption text-ink-3">
+                      App access: {ACCESS_STATE[membership?.accessState ?? "revoked"].label}
+                    </p>
+                    {operation.errorMessage ? (
+                      <p className="m-0 text-body-sm text-danger-text">{operation.errorMessage}</p>
+                    ) : null}
+                    <p className="m-0 font-mono text-caption break-all text-ink-3">
+                      {operation.operationId}
                     </p>
                     {operation.transactionHash ? (
                       <a
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-[#b64f00] underline"
+                        className="inline-flex w-fit items-center gap-1 text-body-sm font-medium text-accent-text underline underline-offset-3"
                         href={`https://stellar.expert/explorer/${operation.network}/tx/${operation.transactionHash}`}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Transaction <ExternalLink className="size-3" />
+                        View on Stellar <ExternalLink className="size-3.5" aria-hidden="true" />
                       </a>
                     ) : null}
                   </div>
-                  <span className="text-sm capitalize">
-                    {operation.status.replaceAll("_", " ")}
-                  </span>
-                  <span className="text-xs text-[#777]">
-                    {operation.errorMessage ?? operation.operationId}
-                  </span>
                   <div className="flex gap-2">
                     {operation.status === "awaiting_signature" ? (
                       <Button
                         size="sm"
                         disabled={isWorking}
                         onClick={() => void executeOperation(operation)}
+                        className="w-full sm:w-auto"
                       >
                         {isBusy ? "Signing…" : "Sign"}
                       </Button>
@@ -359,23 +444,54 @@ function AdminAdminsContent() {
                       !["succeeded", "failed"].includes(operation.status) ? (
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="outline"
                         disabled={isBusy}
                         onClick={() => void handleRecover(operation)}
+                        className="w-full sm:w-auto"
                       >
-                        {isBusy ? <RotateCcw className="size-4 animate-spin" /> : "Reconcile"}
+                        {isBusy ? (
+                          <RotateCcw
+                            className="size-4 animate-spin motion-reduce:animate-none"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {isBusy ? "Checking…" : "Reconcile"}
                       </Button>
                     ) : null}
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         ) : (
-          <p className="text-sm text-[#777]">No membership operations recorded.</p>
+          <EmptyState
+            icon={History}
+            title="No Access Changes Yet"
+            description="No membership operations recorded."
+          />
         )}
-      </AdminSection>
+      </section>
     </div>
+  );
+}
+
+function AdminRow({
+  wallet,
+  badge,
+  children,
+}: {
+  readonly wallet: string;
+  readonly badge: React.ReactNode;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <li className="grid gap-1.5 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+      <div className="grid min-w-0 gap-0.5">
+        <span className="font-mono text-body-sm break-all text-ink">{wallet}</span>
+        <span className="text-caption text-ink-3">{children}</span>
+      </div>
+      <div>{badge}</div>
+    </li>
   );
 }
 

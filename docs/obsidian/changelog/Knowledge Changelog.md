@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Admin team page (`/admin/admins`) moved to `Card`/`Field`, `StatusBadge` tables for access state and operation status, `Notice`/`EmptyState`, and a "Revoke Dispute Access?" `ConfirmDialog` before a revoke starts. Same membership API and contract calls.
+
 - Admin overview moved to `StatRow` totals, `SectionHeading`s, `Notice`/`EmptyState`, recent disputes above the breakdowns, and breakdown cards with share bars. `AdminMetricRail` removed (no other users). Same metrics call.
 
 - Admin dispute queue moved to labelled token filters with a count and Clear Filters, `StatRow` counts, `Notice` messages, an `EmptyState`, and case cards in `AdminDisputeQueue` (shortened wallets with the full address on hover). Same filters and API calls.

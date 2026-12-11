@@ -380,7 +380,7 @@ describe("AdminDisputesPage", () => {
     fireEvent.change(assignment, { target: { value: secondAdminWallet } });
 
     expect(await screen.findByText("Case assignment updated.")).toBeTruthy();
-    expect(screen.getByText(`Assigned: ${secondAdminWallet}`)).toBeTruthy();
+    expect(screen.getByTitle(secondAdminWallet)).toBeTruthy();
     expect(invalidateSpy).toHaveBeenNthCalledWith(1, {
       queryKey: ["admin", "disputes", ownerWallet],
       refetchType: "none",
@@ -447,7 +447,7 @@ describe("AdminDisputesPage", () => {
 
     expect(await screen.findByText(/assignment was saved/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry read" }));
-    expect(await screen.findByText(`Assigned: ${secondAdminWallet}`)).toBeTruthy();
+    expect(await screen.findByTitle(secondAdminWallet)).toBeTruthy();
     expect(
       fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/assignment")),
     ).toHaveLength(1);

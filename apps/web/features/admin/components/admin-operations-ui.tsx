@@ -9,6 +9,7 @@ import {
 import { StatCard } from "@/features/common";
 import { DisputeOnChainStatusBadge, DisputeStatusBadge } from "@/features/disputes";
 import { formatDisputeDate, getDisputeReasonLabel } from "@/features/disputes/lib";
+import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import Link from "next/link";
@@ -153,111 +154,117 @@ export function AdminDisputeQueue({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <div className="hr-text-secondary hidden grid-cols-[minmax(220px,1fr)_180px_220px_130px] gap-4 border-b bg-muted/50 px-4 py-2 text-xs font-medium lg:grid">
-        <span>Dispute</span>
-        <span>Reason</span>
-        <span>Status</span>
-        <span className="text-right">Action</span>
-      </div>
+    <ul className="m-0 grid list-none gap-3 p-0">
+      {disputes.map((dispute) => {
+        const normalizedAssignedWallet = normalizeAdminWallet(dispute.assignedAdminWallet);
+        const eligibleAdminWallets = getEligibleAdminWallets(dispute, activeAdminWallets);
+        const isParticipant = isDisputeParticipant(dispute, verifiedWallet);
+        const canAssign = isOwner && Boolean(onAssign) && assignmentReady && !isParticipant;
+        const assignedWalletIsUnavailable =
+          Boolean(normalizedAssignedWallet) &&
+          !eligibleAdminWallets.includes(normalizedAssignedWallet);
+        const canClaim = Boolean(onClaim) && canClaimAdminDispute(dispute, verifiedWallet ?? "");
+        const isBusy = busyDisputeId === dispute.disputeId;
+        const href = `/admin/disputes/${encodeURIComponent(dispute.disputeId)}`;
 
-      <div className="divide-y">
-        {disputes.map((dispute) => (
-          <article
+        return (
+          <li
             key={dispute.disputeId}
-            className="hr-clickable-card grid gap-3 px-4 py-3 hover:bg-muted/30 lg:grid-cols-[minmax(220px,1fr)_180px_220px_130px] lg:items-center lg:gap-4"
+            className="grid gap-4 rounded-hr-lg border border-line bg-surface p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
           >
-            {(() => {
-              const normalizedAssignedWallet = normalizeAdminWallet(dispute.assignedAdminWallet);
-              const eligibleAdminWallets = getEligibleAdminWallets(dispute, activeAdminWallets);
-              const isParticipant = isDisputeParticipant(dispute, verifiedWallet);
-              const canAssign = isOwner && Boolean(onAssign) && assignmentReady && !isParticipant;
-              const assignedWalletIsUnavailable =
-                Boolean(normalizedAssignedWallet) &&
-                !eligibleAdminWallets.includes(normalizedAssignedWallet);
-              const canClaim =
-                Boolean(onClaim) && canClaimAdminDispute(dispute, verifiedWallet ?? "");
-
-              return (
-                <>
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs text-[#7f7f7f]">{dispute.disputeNumber}</p>
-                    <h3 className="mt-0.5 text-sm font-medium">
-                      <Link
-                        href={`/admin/disputes/${encodeURIComponent(dispute.disputeId)}`}
-                        className="hr-card-link hr-text-primary"
-                      >
-                        {dispute.title}
-                      </Link>
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#5f5f5f]">
-                      {compact ? "Updated" : "Opened"}{" "}
-                      {formatDisputeDate(compact ? dispute.updatedAt : dispute.openedAt)}
-                      {!compact ? ` | Updated ${formatDisputeDate(dispute.updatedAt)}` : null}
-                    </p>
-                    <p className="mt-0.5 text-xs break-all text-[#7f7f7f]">
-                      Assigned: {dispute.assignedAdminWallet ?? "Unassigned"}
-                    </p>
-                  </div>
-
-                  <p className="text-sm text-[#5f5f5f]">
+            <div className="grid min-w-0 gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <DisputeStatusBadge status={dispute.status} />
+                <DisputeOnChainStatusBadge status={dispute.onChainStatus} />
+              </div>
+              <h3 className="m-0 text-card-title text-ink">
+                <Link
+                  href={href}
+                  className="text-ink underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {dispute.title}
+                </Link>
+              </h3>
+              <dl className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-body-sm">
+                <div className="flex gap-1.5 whitespace-nowrap">
+                  <dt className="text-ink-3">Case</dt>
+                  <dd className="m-0 font-mono text-ink-2">{dispute.disputeNumber}</dd>
+                </div>
+                <div className="flex gap-1.5 whitespace-nowrap">
+                  <dt className="text-ink-3">Reason</dt>
+                  <dd className="m-0 text-ink-2">
                     {getDisputeReasonLabel(dispute.reasonCategory)}
-                  </p>
-
-                  <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    <DisputeStatusBadge status={dispute.status} />
-                    <DisputeOnChainStatusBadge status={dispute.onChainStatus} />
+                  </dd>
+                </div>
+                {!compact ? (
+                  <div className="flex gap-1.5 whitespace-nowrap">
+                    <dt className="text-ink-3">Opened</dt>
+                    <dd className="m-0 text-ink-2">{formatDisputeDate(dispute.openedAt)}</dd>
                   </div>
+                ) : null}
+                <div className="flex gap-1.5 whitespace-nowrap">
+                  <dt className="text-ink-3">Updated</dt>
+                  <dd className="m-0 text-ink-2">{formatDisputeDate(dispute.updatedAt)}</dd>
+                </div>
+                <div className="flex gap-1.5 whitespace-nowrap">
+                  <dt className="text-ink-3">Assigned</dt>
+                  <dd className="m-0 text-ink-2">
+                    {!normalizedAssignedWallet ? (
+                      "Nobody yet"
+                    ) : normalizedAssignedWallet === normalizeAdminWallet(verifiedWallet) ? (
+                      "You"
+                    ) : (
+                      <span className="font-mono" title={dispute.assignedAdminWallet}>
+                        {shortenWalletAddress(dispute.assignedAdminWallet)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
-                  <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
-                    {canClaim ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={busyDisputeId === dispute.disputeId}
-                        onClick={() => onClaim?.(dispute.disputeId)}
-                      >
-                        {busyDisputeId === dispute.disputeId ? "Claiming..." : "Claim"}
-                      </Button>
-                    ) : null}
-                    {isOwner && onAssign ? (
-                      <select
-                        aria-label={`Assign ${dispute.disputeNumber}`}
-                        className="h-8 max-w-44 rounded-md border bg-white px-2 text-xs"
-                        value={normalizedAssignedWallet}
-                        disabled={busyDisputeId === dispute.disputeId || !canAssign}
-                        onChange={(event) =>
-                          onAssign(dispute.disputeId, event.target.value || null)
-                        }
-                      >
-                        <option value="">Unassigned</option>
-                        {assignedWalletIsUnavailable ? (
-                          <option value={normalizedAssignedWallet} disabled>
-                            Unavailable: {normalizedAssignedWallet}
-                          </option>
-                        ) : null}
-                        {eligibleAdminWallets.map((wallet) => (
-                          <option key={wallet} value={wallet}>
-                            {wallet === normalizeAdminWallet(verifiedWallet)
-                              ? "Owner (you)"
-                              : wallet}
-                          </option>
-                        ))}
-                      </select>
-                    ) : null}
-                    <Button asChild variant="secondary" size="sm">
-                      <Link href={`/admin/disputes/${encodeURIComponent(dispute.disputeId)}`}>
-                        {actionLabel}
-                      </Link>
-                    </Button>
-                  </div>
-                </>
-              );
-            })()}
-          </article>
-        ))}
-      </div>
-    </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
+              {isOwner && onAssign ? (
+                <select
+                  aria-label={`Assign ${dispute.disputeNumber}`}
+                  className="h-9 w-full min-w-0 rounded-hr-md border border-line-strong bg-surface px-2 text-body-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:opacity-60 max-sm:text-base sm:w-48"
+                  value={normalizedAssignedWallet}
+                  disabled={isBusy || !canAssign}
+                  onChange={(event) => onAssign(dispute.disputeId, event.target.value || null)}
+                >
+                  <option value="">Unassigned</option>
+                  {assignedWalletIsUnavailable ? (
+                    <option value={normalizedAssignedWallet} disabled>
+                      Unavailable: {shortenWalletAddress(normalizedAssignedWallet)}
+                    </option>
+                  ) : null}
+                  {eligibleAdminWallets.map((wallet) => (
+                    <option key={wallet} value={wallet}>
+                      {wallet === normalizeAdminWallet(verifiedWallet)
+                        ? "Owner (you)"
+                        : shortenWalletAddress(wallet)}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {canClaim ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={() => onClaim?.(dispute.disputeId)}
+                >
+                  {isBusy ? "Claiming..." : "Claim"}
+                </Button>
+              ) : null}
+              <Button asChild size="sm">
+                <Link href={href}>{actionLabel}</Link>
+              </Button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

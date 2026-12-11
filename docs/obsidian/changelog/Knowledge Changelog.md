@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Admin dispute queue moved to labelled token filters with a count and Clear Filters, `StatRow` counts, `Notice` messages, an `EmptyState`, and case cards in `AdminDisputeQueue` (shortened wallets with the full address on hover). Same filters and API calls.
+
 - Admin settlement moved to `ChoiceCard` outcomes (Refund Client / Pay Freelancer / Split), a "Who Gets What" preview (`features/admin/lib/settlement-preview.ts`, same floor rounding as the contract) and a "Settle This Dispute?" confirm before `settlement.resolve()`. Same request data (basis points, optional note). No backend change.
 
 - Admin access screens and admin route loading/error states moved to library components. No change to session or capability checks.

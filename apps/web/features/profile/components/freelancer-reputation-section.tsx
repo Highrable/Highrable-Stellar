@@ -1,14 +1,7 @@
 "use client";
 
 import { getTxExplorerUrl } from "@/core/stellar/explorer";
-import {
-  RouteCallout,
-  RouteEmptyState,
-  StatCard,
-  WorkList,
-  WorkListRow,
-  WorkMeta,
-} from "@/features/common";
+import { StatGrid, WorkList, WorkListRow, WorkMeta } from "@/features/common";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { StatusBadge } from "@/features/marketplace/components/status-badge";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
@@ -18,9 +11,11 @@ import {
   getReviewCompletionType,
   getWorkTypeLabel,
 } from "@/features/profile/lib/profile-format";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ui/tabs";
-import { Star } from "lucide-react";
+import { Briefcase, Star, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -61,12 +56,12 @@ function getStatItems(stats: TFreelancerProfileStats): readonly IStatItem[] {
 
   return [
     { label: "Completed", value: stats.completedContracts, helper: "Paid jobs and milestones" },
-    { label: "Quick jobs", value: stats.completedMicroGigs, helper: "Completed and paid" },
+    { label: "Quick Jobs", value: stats.completedMicroGigs, helper: "Completed and paid" },
     { label: "Milestones", value: stats.completedMilestones, helper: "Completed and paid" },
     { label: "Earned", value: earnedValue, helper: "Released to this freelancer" },
-    { label: "On hold", value: pendingValue, helper: "Funded or handed in" },
+    { label: "On Hold", value: pendingValue, helper: "Funded or handed in" },
     {
-      label: "Average rating",
+      label: "Average Rating",
       value: ratingValue,
       helper: `${stats.totalReviews} verified review${stats.totalReviews === 1 ? "" : "s"}`,
     },
@@ -85,30 +80,30 @@ function normalizeRating(rating: number): number | null {
   return rounded >= 1 && rounded <= 5 ? rounded : null;
 }
 
-function ReputationEmptyState({ children }: { readonly children: ReactNode }) {
-  return <RouteEmptyState description={children} />;
+function ReputationEmptyState({
+  icon,
+  title,
+  children,
+}: {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return <EmptyState icon={icon} title={title} description={children} />;
 }
 
 function StatsPanel({ stats }: { readonly stats: TFreelancerProfileStats }) {
   const items = getStatItems(stats);
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((item) => (
-        <StatCard
-          key={item.label}
-          className="hr-card-surface rounded-3xl p-5 sm:p-6"
-          label={item.label}
-          value={item.value}
-          description={item.helper}
-        />
-      ))}
-    </div>
+    <StatGrid
+      items={items.map((item) => ({ label: item.label, value: item.value, note: item.helper }))}
+    />
   );
 }
 
 function RatingStars({ rating }: { readonly rating: number | null }) {
   if (rating === null) {
-    return <span className="text-xs text-muted-foreground">Not rated</span>;
+    return <span className="text-caption text-ink-3">Not Rated</span>;
   }
   return (
     <span className="inline-flex items-center gap-0.5 text-amber-500" aria-label={`${rating} of 5`}>
@@ -121,7 +116,7 @@ function RatingStars({ rating }: { readonly rating: number | null }) {
           aria-hidden="true"
         />
       ))}
-      <span className="ml-1.5 text-xs text-muted-foreground">{rating}/5</span>
+      <span className="ml-1.5 text-caption text-ink-2">{rating}/5</span>
     </span>
   );
 }
@@ -133,7 +128,7 @@ function VerifiedReviewsPanel({
 }) {
   if (reviews.length === 0) {
     return (
-      <ReputationEmptyState>
+      <ReputationEmptyState icon={Star} title="No Reviews Yet">
         No verified reviews yet. Reviews appear after paid payment hold completion.
       </ReputationEmptyState>
     );
@@ -172,9 +167,9 @@ function VerifiedReviewsPanel({
                 </WorkMeta>
                 <Link
                   href={`/proof/${encodeURIComponent(review.escrowId)}`}
-                  className="hr-mode-text hover:underline"
+                  className="font-medium text-accent-text hover:underline"
                 >
-                  Payment proof
+                  Payment Proof
                 </Link>
                 {review.txHash ? (
                   <a
@@ -189,8 +184,8 @@ function VerifiedReviewsPanel({
               </>
             }
           >
-            <p className="hr-text-secondary mt-2 text-sm leading-relaxed">
-              {review.reviewText || <span className="hr-text-muted">No written review.</span>}
+            <p className="mt-2 text-body-sm text-ink-2">
+              {review.reviewText || <span className="text-ink-3">No written review.</span>}
             </p>
           </WorkListRow>
         );
@@ -206,7 +201,7 @@ function WorkHistoryPanel({
 }) {
   if (contracts.length === 0) {
     return (
-      <ReputationEmptyState>
+      <ReputationEmptyState icon={Briefcase} title="No Work History Yet">
         No active or completed payment-backed contracts yet.
       </ReputationEmptyState>
     );
@@ -239,9 +234,9 @@ function WorkHistoryPanel({
               </WorkMeta>
               <Link
                 href={`/proof/${encodeURIComponent(contract.escrowId)}`}
-                className="hr-mode-text hover:underline"
+                className="font-medium text-accent-text hover:underline"
               >
-                Payment proof
+                Payment Proof
               </Link>
               {contract.releaseTxHash ? (
                 <a
@@ -250,7 +245,7 @@ function WorkHistoryPanel({
                   rel="noopener noreferrer"
                   className="hover:underline"
                 >
-                  Release transaction
+                  Release Transaction
                 </a>
               ) : null}
             </>
@@ -269,7 +264,7 @@ export function FreelancerReputationSection({
 }: IFreelancerReputationSectionProps) {
   const reputationTabs: readonly TReputationTab[] = [
     ["reviews", "Reviews", reviews.length.toString()],
-    ["history", "Work history", contracts.length.toString()],
+    ["history", "Work History", contracts.length.toString()],
     ["activity", "Activity", ""],
   ];
 
@@ -277,8 +272,8 @@ export function FreelancerReputationSection({
     <div className="space-y-8">
       <section aria-labelledby="freelancer-record-title" className="space-y-3">
         <div className="flex items-center gap-1.5">
-          <h2 id="freelancer-record-title" className="hr-text-primary text-base font-semibold">
-            Track record
+          <h2 id="freelancer-record-title" className="text-section-title text-ink">
+            Track Record
           </h2>
           <HighrableV2IconNotice
             label="Where these numbers come from"
@@ -287,10 +282,10 @@ export function FreelancerReputationSection({
           />
         </div>
         {stats.disputedContracts > 0 ? (
-          <RouteCallout tone="warning">
+          <Notice tone="warning">
             {stats.disputedContracts} {stats.disputedContracts === 1 ? "job was" : "jobs were"}{" "}
             disputed.
-          </RouteCallout>
+          </Notice>
         ) : null}
         <StatsPanel stats={stats} />
       </section>
@@ -299,20 +294,22 @@ export function FreelancerReputationSection({
         <h2 id="freelancer-work-title" className="sr-only">
           Reviews, work history, and activity
         </h2>
-        <div className="hr-card-surface rounded-3xl p-4 sm:p-6">
+        <div className="rounded-hr-lg border border-line bg-surface p-4 sm:p-5">
           <Tabs defaultValue="reviews" className="gap-5">
             <TabsList
               variant="line"
-              className="h-auto w-full justify-start gap-1 border-b border-border/70 px-0 pb-0 sm:gap-3"
+              className="h-auto w-full justify-start gap-1 overflow-x-auto border-b border-line px-0 pb-0 sm:gap-3"
             >
               {reputationTabs.map(([value, label, count]) => (
                 <TabsTrigger
                   key={value}
                   value={value}
-                  className="h-auto min-w-0 flex-1 rounded-none px-1.5 py-3 text-center text-xs leading-tight data-[state=active]:font-semibold data-[state=active]:text-(--mode-text) data-[state=active]:after:bg-(--mode-solid) sm:flex-none sm:px-3 sm:text-sm"
+                  className="h-auto flex-none rounded-none px-2 py-3 text-center text-label leading-tight whitespace-nowrap text-ink-2 data-[state=active]:font-semibold data-[state=active]:text-accent-text data-[state=active]:after:bg-(--accent-fill) sm:px-3"
                 >
                   {label}
-                  {count ? <span className="hr-text-muted ml-1.5 font-normal">{count}</span> : null}
+                  {count ? (
+                    <span className="ml-1.5 font-normal text-ink-3 tabular-nums">{count}</span>
+                  ) : null}
                 </TabsTrigger>
               ))}
             </TabsList>

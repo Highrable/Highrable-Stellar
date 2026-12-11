@@ -2,7 +2,7 @@ import {
   formatAssetAmountList,
   formatPercent,
 } from "@/features/client-profile/lib/client-profile-format";
-import { StatCard } from "@/features/common";
+import { StatGrid } from "@/features/common";
 import React from "react";
 
 import type { TClientTrustStats } from "@/features/client-profile/types";
@@ -21,32 +21,32 @@ export function ClientTrustStatsCards({ stats }: { readonly stats: TClientTrustS
   const totalPaid = formatAssetAmountList(stats.totalPaidByAsset, "No completed payments yet.");
   const statItems: readonly TStatItem[] = [
     {
-      label: "Jobs posted",
+      label: "Jobs Posted",
       value: stats.jobsPosted.toString(),
       helper: "Jobs created by this wallet",
     },
     {
-      label: "Payment holds funded",
+      label: "Payment Holds Funded",
       value: stats.fundedEscrows.toString(),
       helper: `${stats.escrowsCreated} escrow${stats.escrowsCreated === 1 ? "" : "s"} created`,
     },
     {
-      label: "Completed payments",
+      label: "Completed Payments",
       value: stats.completedEscrows.toString(),
       helper: "Payments that were paid out",
     },
     {
-      label: "Total put on hold",
+      label: "Total Put on Hold",
       value: totalFunded,
       helper: "Funded, submitted and released",
     },
     {
-      label: "Total paid",
+      label: "Total Paid",
       value: totalPaid,
       helper: "Released to freelancers",
     },
     {
-      label: "Funding reliability",
+      label: "Funding Reliability",
       value: formatPercent(stats.fundingReliabilityRate),
       helper: "Funded ÷ created",
     },
@@ -63,12 +63,8 @@ export function ClientTrustStatsCards({ stats }: { readonly stats: TClientTrustS
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
-      {statItems.map((item) => (
-        <div key={item.label} className="bg-card p-4">
-          <StatCard label={item.label} value={item.value} description={item.helper} />
-        </div>
-      ))}
-    </div>
+    <StatGrid
+      items={statItems.map((item) => ({ label: item.label, value: item.value, note: item.helper }))}
+    />
   );
 }

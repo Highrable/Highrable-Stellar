@@ -5,9 +5,11 @@ import {
   formatShortDate,
   getClientWorkTypeLabel,
 } from "@/features/client-profile/lib/client-profile-format";
-import { RouteEmptyState, WorkList, WorkListRow, WorkMeta } from "@/features/common";
+import { WorkList, WorkListRow, WorkMeta } from "@/features/common";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Wallet } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -19,7 +21,13 @@ export function RecentCompletedPaymentsSection({
   readonly payments: readonly TClientEscrowActivity[];
 }) {
   if (payments.length === 0) {
-    return <RouteEmptyState description="No payments from this client have been released yet." />;
+    return (
+      <EmptyState
+        icon={Wallet}
+        title="No Payments Released Yet"
+        description="No payments from this client have been released yet."
+      />
+    );
   }
 
   return (
@@ -50,9 +58,9 @@ export function RecentCompletedPaymentsSection({
               <WorkMeta label="Updated">{formatShortDate(payment.updatedAt)}</WorkMeta>
               <Link
                 href={`/proof/${encodeURIComponent(payment.escrowId)}`}
-                className="hr-mode-text hover:underline"
+                className="font-medium text-accent-text hover:underline"
               >
-                Payment proof
+                Payment Proof
               </Link>
               {payment.releaseTxHash ? (
                 <a
@@ -61,7 +69,7 @@ export function RecentCompletedPaymentsSection({
                   rel="noopener noreferrer"
                   className="hover:underline"
                 >
-                  Release transaction
+                  Release Transaction
                 </a>
               ) : null}
             </>

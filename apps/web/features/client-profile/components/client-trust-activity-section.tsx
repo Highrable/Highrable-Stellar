@@ -30,17 +30,17 @@ export function ClientTrustActivitySection(props: IClientTrustActivitySectionPro
   const { stats, recentJobs, recentFundedEscrows, recentCompletedPayments, reportedJobsSummary } =
     props;
   const activityTabs: readonly (readonly [TClientTrustTabValue, string, number])[] = [
-    ["jobs", "Posted jobs", recentJobs.length],
+    ["jobs", "Posted Jobs", recentJobs.length],
     ["funded", "Funded", recentFundedEscrows.length],
-    ["payments", "Payments released", recentCompletedPayments.length],
+    ["payments", "Payments Released", recentCompletedPayments.length],
   ];
 
   return (
     <div className="space-y-8">
       <section aria-labelledby="client-history-title" className="space-y-3">
         <div className="flex items-center gap-1.5">
-          <h2 id="client-history-title" className="hr-text-primary text-base font-semibold">
-            Payment history
+          <h2 id="client-history-title" className="text-section-title text-ink">
+            Payment History
           </h2>
           <HighrableV2IconNotice
             label="Where these numbers come from"
@@ -54,32 +54,37 @@ export function ClientTrustActivitySection(props: IClientTrustActivitySectionPro
       </section>
 
       <section aria-labelledby="client-activity-title" className="space-y-3">
-        <h2 id="client-activity-title" className="hr-text-primary text-base font-semibold">
-          Recent activity
+        <h2 id="client-activity-title" className="text-section-title text-ink">
+          Recent Activity
         </h2>
-        <Tabs defaultValue="jobs" className="gap-4">
-          <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b pb-0">
-            {activityTabs.map(([value, label, count]) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="flex-none rounded-none px-0 py-2.5 text-sm data-[state=active]:font-medium data-[state=active]:after:bg-(--mode-solid)"
-              >
-                {label}
-                <span className="hr-text-muted ml-1.5 font-normal">{count}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value="jobs">
-            <RecentClientJobsSection jobs={recentJobs} />
-          </TabsContent>
-          <TabsContent value="funded">
-            <RecentFundedEscrowsSection escrows={recentFundedEscrows} />
-          </TabsContent>
-          <TabsContent value="payments">
-            <RecentCompletedPaymentsSection payments={recentCompletedPayments} />
-          </TabsContent>
-        </Tabs>
+        <div className="rounded-hr-lg border border-line bg-surface p-4 sm:p-5">
+          <Tabs defaultValue="jobs" className="gap-5">
+            <TabsList
+              variant="line"
+              className="h-auto w-full justify-start gap-1 overflow-x-auto border-b border-line px-0 pb-0 sm:gap-3"
+            >
+              {activityTabs.map(([value, label, count]) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-auto flex-none rounded-none px-2 py-3 text-center text-label leading-tight whitespace-nowrap text-ink-2 data-[state=active]:font-semibold data-[state=active]:text-accent-text data-[state=active]:after:bg-(--accent-fill) sm:px-3"
+                >
+                  {label}
+                  <span className="ml-1.5 font-normal text-ink-3 tabular-nums">{count}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="jobs">
+              <RecentClientJobsSection jobs={recentJobs} />
+            </TabsContent>
+            <TabsContent value="funded">
+              <RecentFundedEscrowsSection escrows={recentFundedEscrows} />
+            </TabsContent>
+            <TabsContent value="payments">
+              <RecentCompletedPaymentsSection payments={recentCompletedPayments} />
+            </TabsContent>
+          </Tabs>
+        </div>
       </section>
     </div>
   );

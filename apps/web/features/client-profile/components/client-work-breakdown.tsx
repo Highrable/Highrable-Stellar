@@ -39,16 +39,16 @@ export function ClientWorkBreakdown({ stats }: { readonly stats: TClientTrustSta
 
   return (
     <div className="space-y-2">
-      <h3 className="hr-text-primary text-sm font-semibold">Work mix</h3>
-      <dl className="hr-text-secondary flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+      <h3 className="text-label font-semibold text-ink">Work Mix</h3>
+      <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-body-sm text-ink-2">
         {breakdownItems.map((item) => (
           <div key={item.label} className="flex gap-1.5" title={item.helper}>
             <dt>{item.label}</dt>
-            <dd className="hr-text-primary hr-num font-medium">{item.value}</dd>
+            <dd className="font-semibold text-ink tabular-nums">{item.value}</dd>
           </div>
         ))}
       </dl>
-      <p className="hr-text-muted text-xs">
+      <p className="text-caption text-ink-3">
         For milestone projects, each milestone is funded on its own.
       </p>
     </div>

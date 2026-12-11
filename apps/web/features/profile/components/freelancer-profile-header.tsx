@@ -6,6 +6,7 @@ import {
   getSafeExternalProfileUrl,
   getXProfileUrl,
 } from "@/features/profile/lib/profile-format";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import { Button } from "@repo/ui/components/ui/button";
 import { ExternalLink, Github, MapPin, Pencil, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -32,29 +33,23 @@ export function FreelancerProfileHeader({
   const githubProfileUrl = getGithubProfileUrl(profile.githubUsername);
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
+    <section className="overflow-hidden rounded-hr-lg border border-line bg-surface">
       {/* Cover */}
-      <div
-        className="relative h-28 sm:h-32"
-        style={{
-          backgroundImage: "var(--highrable-button-gradient)",
-          color: "var(--mode-on, #fff)",
-        }}
-      >
+      <div className="relative h-24 border-b border-line bg-accent-soft sm:h-28">
         <div className="absolute top-3 right-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Payments verified
-          </span>
+          <StatusBadge tone="success" className="gap-1">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Payments Verified
+          </StatusBadge>
           {canEdit ? (
             <Button
               type="button"
               variant="outline"
               onClick={onEdit}
-              className="h-8 shrink-0 rounded-lg border-white bg-white px-3 text-xs font-semibold"
+              className="h-9 shrink-0 rounded-full bg-surface px-4 text-label font-semibold"
             >
-              <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              Edit profile
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit Profile
             </Button>
           ) : null}
         </div>
@@ -64,22 +59,24 @@ export function FreelancerProfileHeader({
       <div className="px-5 pb-5 sm:px-6">
         <div className="-mt-10 flex flex-wrap items-end gap-4">
           <ProfileAvatar
-            className="h-20 w-20 rounded-2xl"
+            className="h-20 w-20 rounded-hr-lg border-4 border-surface"
             avatarUrl={profile.avatarUrl}
             displayName={displayName}
             fallbackLabel="UF"
           />
           <div className="min-w-0 pb-1">
-            <span className="hr-mode-soft hr-mode-text inline-flex rounded-full border border-[var(--mode-border)] px-2.5 py-0.5 text-[11px] font-semibold">
+            <span className="inline-flex h-6 items-center rounded-full border border-accent-line bg-accent-soft px-2.5 text-caption font-semibold text-accent-text">
               Freelancer
             </span>
-            <h2 className="hr-text-primary mt-1 font-sans text-2xl font-bold">{displayName}</h2>
+            <h1 className="mt-1 text-[26px] leading-8 font-bold tracking-tight text-ink sm:text-[30px] sm:leading-9">
+              {displayName}
+            </h1>
           </div>
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <div className="min-w-0 space-y-3">
-            <p className="hr-text-secondary max-w-3xl font-sans text-sm leading-relaxed">
+            <p className="max-w-3xl text-body-sm text-ink-2">
               {profile.bio || "This freelancer has not added a bio yet."}
             </p>
 
@@ -88,7 +85,7 @@ export function FreelancerProfileHeader({
                 {profile.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="hr-mode-soft hr-text-primary inline-flex items-center rounded-full border border-[var(--mode-border)] px-3 py-1 text-xs font-medium"
+                    className="inline-flex items-center rounded-full border border-line bg-surface-sunken px-3 py-1 text-caption font-medium text-ink"
                   >
                     {skill}
                   </span>
@@ -96,9 +93,9 @@ export function FreelancerProfileHeader({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-4 text-sm">
+            <div className="flex flex-wrap items-center gap-4 text-body-sm">
               {profile.location ? (
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 text-ink-2">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   {profile.location}
                 </span>
@@ -108,9 +105,9 @@ export function FreelancerProfileHeader({
                   href={portfolioUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-highrable-orange-3 transition-colors hover:text-highrable-orange-4"
+                  className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
                 >
-                  Portfolio <ExternalLink className="h-3 w-3" />
+                  Portfolio <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </Link>
               ) : null}
               {websiteUrl ? (
@@ -118,18 +115,18 @@ export function FreelancerProfileHeader({
                   href={websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-highrable-orange-3 transition-colors hover:text-highrable-orange-4"
+                  className="inline-flex items-center gap-1 font-medium text-accent-text hover:underline"
                 >
-                  Website <ExternalLink className="h-3 w-3" />
+                  Website <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </Link>
               ) : null}
             </div>
 
             {/* Social handles */}
             {profile.discordHandle || profile.xHandle || profile.githubUsername ? (
-              <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+              <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                 {profile.discordHandle ? (
-                  <span className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-sunken px-3 py-1.5 text-caption font-medium text-ink">
                     <span
                       className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#5865F2] text-[9px] font-bold text-white"
                       aria-hidden="true"
@@ -144,10 +141,10 @@ export function FreelancerProfileHeader({
                     href={xProfileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
+                    className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-sunken px-3 py-1.5 text-caption font-medium text-ink transition-colors hover:border-line-strong"
                   >
                     <span
-                      className="inline-flex h-4 w-4 items-center justify-center rounded bg-highrable-orange-2 text-[9px] font-bold text-[var(--mode-on)]"
+                      className="inline-flex h-4 w-4 items-center justify-center rounded bg-ink text-[9px] font-bold text-surface"
                       aria-hidden="true"
                     >
                       X
@@ -160,7 +157,7 @@ export function FreelancerProfileHeader({
                     href={githubProfileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hr-text-primary inline-flex items-center gap-2 rounded-2xl border border-border/80 bg-muted/50 px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
+                    className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-sunken px-3 py-1.5 text-caption font-medium text-ink transition-colors hover:border-line-strong"
                   >
                     <Github className="h-3.5 w-3.5" aria-hidden="true" />
                     {profile.githubUsername}
@@ -170,16 +167,18 @@ export function FreelancerProfileHeader({
             ) : null}
           </div>
 
-          <WalletAddressTile address={profile.walletAddress} note={walletTypeLabel} />
+          <WalletAddressTile
+            className="self-start"
+            address={profile.walletAddress}
+            note={walletTypeLabel}
+          />
         </div>
       </div>
 
       {/* No work footer strip */}
       {stats.completedContracts === 0 ? (
-        <div className="border-t border-border/60 bg-muted/30 px-5 py-3 sm:px-6">
-          <p className="font-mono text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
-            No paid jobs finished on Highrable yet
-          </p>
+        <div className="border-t border-line bg-surface-sunken px-5 py-3 sm:px-6">
+          <p className="text-caption text-ink-2">No paid jobs finished on Highrable yet</p>
         </div>
       ) : null}
     </section>

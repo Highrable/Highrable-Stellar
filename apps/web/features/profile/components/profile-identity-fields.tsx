@@ -31,7 +31,7 @@ export type TProfileIdentitySection = "name" | "identity" | "social" | "avatar";
 
 /** Thin labelled divider used as a section header */
 function SectionDivider({ label }: { label: string }) {
-  return <h3 className="hr-text-primary mb-3 font-sans text-sm font-semibold">{label}</h3>;
+  return <h3 className="mb-3 text-label font-semibold text-ink">{label}</h3>;
 }
 
 /** Input with a fixed prefix slot (e.g. "@" or "discord.gg/") */
@@ -45,12 +45,12 @@ function PrefixInput({
 }) {
   return (
     <div className="flex h-9 overflow-hidden rounded-md border border-input bg-background ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-      <span className="flex items-center border-r border-input bg-muted px-3 text-sm text-muted-foreground select-none">
+      <span className="flex items-center border-r border-input bg-surface-sunken px-3 text-sm text-ink-3 select-none">
         {prefix}
       </span>
       <input
         id={id}
-        className="min-w-0 flex-1 bg-transparent px-3 py-1 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-w-0 flex-1 bg-transparent px-3 py-1 text-sm outline-none placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-50"
         {...props}
       />
     </div>
@@ -115,8 +115,7 @@ export function ProfileIdentityFields({
 
           <div className="space-y-1.5">
             <Label htmlFor="profile-middle-name">
-              Middle name{" "}
-              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+              Middle name <span className="text-xs font-normal text-ink-3">(optional)</span>
             </Label>
             <Input
               id="profile-middle-name"
@@ -158,7 +157,7 @@ export function ProfileIdentityFields({
               onFocus={() => setHandleFocused(true)}
               onBlur={() => setHandleFocused(false)}
             />
-            <p className="text-xs text-muted-foreground">{handleHint}</p>
+            <p className="text-xs text-ink-3">{handleHint}</p>
           </div>
 
           <div className="space-y-1.5">
@@ -170,11 +169,15 @@ export function ProfileIdentityFields({
               required
               onChange={(e) => onSkillsInputChange(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Separate skills with commas. Up to 10.</p>
+            <p className="text-xs text-ink-3">Separate skills with commas. Up to 10.</p>
             {skillBadges.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {skillBadges.map((skill) => (
-                  <Badge key={skill} variant="secondary" className="bg-highrable-orange-1/20">
+                  <Badge
+                    key={skill}
+                    variant="secondary"
+                    className="bg-accent-soft text-accent-text"
+                  >
                     {skill}
                   </Badge>
                 ))}
@@ -229,7 +232,7 @@ export function ProfileIdentityFields({
         <SectionDivider label="Profile picture (optional)" />
         <div className="flex flex-wrap items-center gap-4">
           {/* Preview */}
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface-sunken">
             {avatarPreviewUrl ? (
               <img
                 src={avatarPreviewUrl}
@@ -243,7 +246,7 @@ export function ProfileIdentityFields({
                 fallbackLabel="UF"
               />
             ) : (
-              <ImageUp className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <ImageUp className="h-5 w-5 text-ink-3" aria-hidden="true" />
             )}
           </div>
 
@@ -251,7 +254,7 @@ export function ProfileIdentityFields({
           <div className="space-y-1">
             <Label htmlFor="upload-avatar">
               Photo{" "}
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-xs font-normal text-ink-3">
                 JPEG, PNG, WebP or GIF, up to 5 MB
               </span>
             </Label>

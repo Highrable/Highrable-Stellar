@@ -33,13 +33,18 @@ export function WalletAddressTile({
   };
 
   return (
-    <div className={cn("flex items-start gap-3", className)}>
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-hr-md border border-line bg-surface-sunken px-4 py-3",
+        className,
+      )}
+    >
       <div className="min-w-0 flex-1">
-        <p className="hr-text-secondary font-sans text-xs">
+        <p className="text-caption text-ink-2">
           {label}
-          {note ? <span className="hr-text-muted"> · {note}</span> : null}
+          {note ? <span className="text-ink-3"> · {note}</span> : null}
         </p>
-        <p className="hr-text-primary mt-0.5 font-mono text-xs break-all select-all sm:text-sm">
+        <p className="mt-0.5 font-mono text-xs break-all text-ink select-all sm:text-sm">
           {address}
         </p>
       </div>
@@ -47,10 +52,10 @@ export function WalletAddressTile({
         type="button"
         onClick={() => void handleCopy()}
         aria-label={copied ? "Address copied" : "Copy wallet address"}
-        className="hr-text-muted flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-hr-md text-ink-3 transition-colors hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {copied ? (
-          <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+          <Check className="h-4 w-4 text-success-text" aria-hidden="true" />
         ) : (
           <Copy className="h-4 w-4" aria-hidden="true" />
         )}

@@ -21,6 +21,7 @@ export {
 export { PLAIN_TERMS, TermHint, type TPlainTerm } from "./components/term-hint";
 export { SectionCard, SectionHeading } from "./components/section-card";
 export { StatCard } from "./components/stat-card";
+export { StatGrid, type IStatGridItem } from "./components/stat-grid";
 export { WalletAddressTile } from "./components/wallet-address-tile";
 export { StatusText, type TStatusTone } from "./components/status-text";
 export {

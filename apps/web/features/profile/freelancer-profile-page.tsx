@@ -4,13 +4,13 @@ import { parseWalletAddressParam } from "@/core/seo";
 import { WalletStatusCard } from "@/core/wallet/components/wallet-status-card";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
-import { RouteEmptyState } from "@/features/common/components/layout/route-surface";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { ModeSwitchCard } from "@/features/mode";
 import { EditFreelancerProfileForm } from "@/features/profile/components/edit-freelancer-profile-form";
 import { FreelancerProfileHeader } from "@/features/profile/components/freelancer-profile-header";
 import { FreelancerReputationSection } from "@/features/profile/components/freelancer-reputation-section";
 import { api } from "@repo/convex-client";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -20,6 +20,7 @@ import {
   ResponsiveDialogTitle,
 } from "@repo/ui/responsive-dialog";
 import { useQuery } from "convex/react";
+import { UserRoundX } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { TFreelancerProfileResponse } from "@/features/profile/types";
@@ -41,8 +42,10 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
 
   if (!decodedWalletAddress) {
     return (
-      <RouteEmptyState
-        title="Freelancer profile not found"
+      <EmptyState
+        icon={UserRoundX}
+        size="page"
+        title="Freelancer Profile Not Found"
         description="Check the wallet address and try again."
       />
     );
@@ -54,8 +57,10 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
 
   if (profileData === null) {
     return (
-      <RouteEmptyState
-        title="Freelancer profile not found"
+      <EmptyState
+        icon={UserRoundX}
+        size="page"
+        title="Freelancer Profile Not Found"
         description="This wallet does not have a public freelancer profile yet."
       />
     );
@@ -70,7 +75,7 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
         <img
           src={socialProfile.details.coverUrl}
           alt="Profile cover"
-          className="h-40 w-full rounded-xl border border-border object-cover sm:h-56"
+          className="h-40 w-full rounded-hr-lg border border-line object-cover sm:h-56"
         />
       )}
       <FreelancerProfileHeader
@@ -84,7 +89,7 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
         onEdit={() => setIsEditing(true)}
       />
       {socialProfile?.details?.headline && (
-        <p className="text-lg">{socialProfile.details.headline}</p>
+        <p className="text-body text-ink-2">{socialProfile.details.headline}</p>
       )}
 
       {canEdit ? (
@@ -97,10 +102,10 @@ export function FreelancerProfilePage({ walletAddress }: { readonly walletAddres
       <ResponsiveDialog open={isEditing && canEdit} onOpenChange={setIsEditing}>
         <ResponsiveDialogContent className="max-w-3xl">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle className="hr-text-primary text-lg sm:text-xl">
+            <ResponsiveDialogTitle className="text-section-title text-ink">
               Edit Profile
             </ResponsiveDialogTitle>
-            <ResponsiveDialogDescription className="hr-text-secondary text-sm">
+            <ResponsiveDialogDescription className="text-body-sm text-ink-2">
               Keep these fields aligned with your public onboarding identity.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>

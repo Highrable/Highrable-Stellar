@@ -5,10 +5,12 @@ import {
   formatShortDate,
   getClientWorkTypeLabel,
 } from "@/features/client-profile/lib/client-profile-format";
-import { RouteEmptyState, WorkList, WorkListRow, WorkMeta } from "@/features/common";
+import { WorkList, WorkListRow, WorkMeta } from "@/features/common";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { StatusBadge } from "@/features/marketplace/components/status-badge";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -20,7 +22,13 @@ export function RecentFundedEscrowsSection({
   readonly escrows: readonly TClientEscrowActivity[];
 }) {
   if (escrows.length === 0) {
-    return <RouteEmptyState description="This client has no funded payment hold history yet." />;
+    return (
+      <EmptyState
+        icon={Lock}
+        title="No Funded Payment Holds Yet"
+        description="This client has no funded payment hold history yet."
+      />
+    );
   }
 
   return (
@@ -55,9 +63,9 @@ export function RecentFundedEscrowsSection({
                   href={getTxExplorerUrl(escrow.fundTxHash)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hr-mode-text hover:underline"
+                  className="font-medium text-accent-text hover:underline"
                 >
-                  Funding transaction
+                  Funding Transaction
                 </a>
               ) : null}
             </>

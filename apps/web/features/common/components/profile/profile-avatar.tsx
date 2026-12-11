@@ -59,7 +59,7 @@ export function ProfileAvatar({
       )}
     >
       {safeAvatarUrl ? <AvatarImage src={safeAvatarUrl} alt={`${displayName} avatar`} /> : null}
-      <AvatarFallback className="rounded-[inherit] bg-highrable-orange-2 text-base font-semibold text-[var(--mode-on)]">
+      <AvatarFallback className="rounded-[inherit] bg-accent-fill text-base font-semibold text-accent-on">
         {getInitials(displayName, fallbackLabel)}
       </AvatarFallback>
     </Avatar>

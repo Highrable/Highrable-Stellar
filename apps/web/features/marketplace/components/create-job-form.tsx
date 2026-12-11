@@ -44,6 +44,7 @@ import {
 } from "@/features/deadlines";
 import { EscrowActionProgress } from "@/features/marketplace/components/escrow-action-progress";
 import { runAtomicOpenEscrowPosting } from "@/features/marketplace/lib/atomic-escrow-posting";
+import { useCreateJobDraft } from "@/features/marketplace/lib/create-job-draft";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import {
   analyzeJobScamSignals,
@@ -160,6 +161,31 @@ function createClientRequestId(action: "create_escrow", jobId: string): string {
       : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   return `${action}:${jobId}:${uniqueId}`;
+}
+
+function createEmptyFormState(): TCreateJobFormState {
+  return {
+    title: "",
+    description: "",
+    budget: "",
+    asset: DEFAULT_STABLECOIN_ASSET,
+    deadlineAt: "",
+    fundEscrowNow: false,
+    jobType: "micro_gig",
+    revisionPolicy: "fixed",
+    revisionLimit: "2",
+    milestones: [
+      {
+        id: "initial",
+        title: "",
+        description: "",
+        amount: "",
+        deadlineAt: "",
+        revisionPolicy: "fixed",
+        revisionLimit: "2",
+      },
+    ],
+  };
 }
 
 function createDraftMilestone(): TCreateMilestoneFormState {
@@ -388,28 +414,25 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
   const stablecoinValidation = useMemo(() => validateStablecoinConfig(), []);
   const isStablecoinConfigured = useMemo(() => hasStablecoinConfig(), []);
   const supportedEscrowAssets = useMemo(() => getSupportedEscrowAssets(), []);
-  const [formState, setFormState] = useState<TCreateJobFormState>({
-    title: "",
-    description: "",
-    budget: "",
-    asset: DEFAULT_STABLECOIN_ASSET,
-    deadlineAt: "",
-    fundEscrowNow: false,
-    jobType: "micro_gig",
-    revisionPolicy: "fixed",
-    revisionLimit: "2",
-    milestones: [
-      {
-        id: "initial",
-        title: "",
-        description: "",
-        amount: "",
-        deadlineAt: "",
-        revisionPolicy: "fixed",
-        revisionLimit: "2",
-      },
-    ],
+  const [formState, setFormState] = useState<TCreateJobFormState>(createEmptyFormState);
+  const { clearDraft, wasRestored, hasDraft } = useCreateJobDraft({
+    wallet: walletIdentity.walletAddress,
+    formState,
+    setFormState,
+    isAssetAllowed: isSupportedEscrowAsset,
   });
+  /** A job now exists, so its draft must not be offered again. */
+  const finishCreated = (jobId: string) => {
+    clearDraft();
+    onCreated(jobId);
+  };
+  const startOver = () => {
+    clearDraft();
+    setFormState(createEmptyFormState());
+    setDraftAttachments([]);
+    setErrors({});
+    setStepIndex(0);
+  };
   const isSelectedEscrowAssetSupported = isSupportedEscrowAsset(formState.asset);
   const selectedEscrowAssetMeta = useMemo(
     () => getEscrowAssetByContractId(formState.asset),
@@ -709,7 +732,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         submit: nextError,
       });
       showErrorToast(nextError);
-      onCreated(jobId);
+      finishCreated(jobId);
       return false;
     }
   };
@@ -848,7 +871,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         });
         setDraftAttachments([]);
         showSuccessToast(`Job "${payload.title}" created.`);
-        onCreated(createdJobId);
+        finishCreated(createdJobId);
         return;
       }
 
@@ -979,7 +1002,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                   : `Job was posted, but atomic escrow creation and funding failed. No escrow was created by this transaction. You can create and fund escrow from the job page. ${outcome.message}`;
           setErrors({ submit: nextError });
           showErrorToast(nextError);
-          onCreated(createdJobId);
+          finishCreated(createdJobId);
           return;
         }
       }
@@ -998,7 +1021,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
       });
       setDraftAttachments([]);
       showSuccessToast(`Job "${payload.title}" created.`);
-      onCreated(createdJobId);
+      finishCreated(createdJobId);
     } catch (error) {
       const nextError = getReadableErrorMessage(error, "Failed to create job. Please try again.");
       setErrors({ submit: nextError });
@@ -1617,6 +1640,27 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
             </p>
           ) : null}
         </FormStepPanel>
+
+        {hasDraft ? (
+          <p className="text-xs text-muted-foreground">
+            Saved on this device.
+            {draftAttachments.length > 0
+              ? " Files aren't saved, so attach them again if you leave."
+              : null}
+            {wasRestored ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={startOver}
+                  className="font-medium underline underline-offset-2 hover:text-foreground"
+                >
+                  Start Over
+                </button>
+              </>
+            ) : null}
+          </p>
+        ) : null}
 
         <FormStepNav
           activeIndex={stepIndex}

@@ -270,8 +270,9 @@ export function FundPaymentModal({
         </>
       ) : (
         <Notice tone="info">
-          The money waits in a Stellar smart contract, not with Highrable. {freelancerName} gets it
-          only when you approve the work.
+          The money waits in a Stellar smart contract, not with Highrable. It goes to{" "}
+          {freelancerName} when you approve the work, or is returned or split under the cancellation
+          and dispute rules.
         </Notice>
       )}
     </Modal>

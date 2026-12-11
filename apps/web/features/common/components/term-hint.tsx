@@ -27,6 +27,15 @@ export const PLAIN_TERMS = {
   basisPoints: "A way to split money in percentages: 100 points = 1%, 10,000 points = 100%.",
   proof: "A public record showing that the payment was held and released.",
   reputation: "A history of completed jobs that anyone can check.",
+  paymentHold:
+    "The job's money, locked in a Stellar smart contract instead of with Highrable. It goes to the freelancer when the client approves the work, or is returned or split under the cancellation and dispute rules.",
+  usdc: "A stablecoin: a digital dollar worth about one US dollar. Job prices and payments on Highrable use it.",
+  networkFee:
+    "A very small charge the Stellar network takes to process an action. It's paid in XLM, not taken from the job payment. Some passkey setups cover it for you.",
+  walletApproval:
+    "Your wallet asks you to confirm before anything happens. Nothing is sent until you approve, and you can decline.",
+  twoApprovals:
+    "Funding takes two wallet approvals. The first sets up the payment hold for this job. The second moves the money into it.",
 } as const;
 
 export type TPlainTerm = keyof typeof PLAIN_TERMS;

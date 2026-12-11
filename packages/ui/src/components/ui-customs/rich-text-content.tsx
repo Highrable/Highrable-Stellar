@@ -7,6 +7,7 @@ interface IRichTextContentProps {
   className?: string;
 }
 
+/** @deprecated Use `RichText` from `../highrable/forms/rich-text` instead (switch in Step 5). */
 export function RichTextContent({
   html,
   fallbackText,
@@ -17,7 +18,7 @@ export function RichTextContent({
     return (
       <div
         className={cn(
-          "issue-rich-text min-w-0 max-w-full text-sm leading-6 text-foreground",
+          "issue-rich-text max-w-full min-w-0 text-sm leading-6 text-foreground",
           className,
         )}
         dangerouslySetInnerHTML={{ __html: html }}
@@ -29,7 +30,7 @@ export function RichTextContent({
     return (
       <p
         className={cn(
-          "min-w-0 max-w-full whitespace-pre-wrap wrap-break-word text-sm leading-6 text-foreground",
+          "max-w-full min-w-0 text-sm leading-6 wrap-break-word whitespace-pre-wrap text-foreground",
           className,
         )}
       >

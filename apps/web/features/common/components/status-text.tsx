@@ -23,7 +23,10 @@ interface IStatusTextProps {
   readonly className?: string;
 }
 
-/** Compact semantic badge; each state is conveyed by both its label and its colour. */
+/**
+ * Compact semantic badge; each state is conveyed by both its label and its colour.
+ * @deprecated Use `StatusBadge` from `@repo/ui/components/highrable/core/status-badge` instead.
+ */
 export function StatusText({ tone = "neutral", children, className }: IStatusTextProps) {
   return (
     <span

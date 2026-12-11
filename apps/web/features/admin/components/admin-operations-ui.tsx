@@ -67,6 +67,7 @@ function getSortedBreakdownRows(values: Record<string, number>): Array<readonly 
   return Object.entries(values).sort(([left], [right]) => left.localeCompare(right));
 }
 
+/** @deprecated Use `Card` from `@repo/ui/components/highrable/core/card` instead (pages switch in Step 5). */
 export function AdminSection({
   title,
   description,

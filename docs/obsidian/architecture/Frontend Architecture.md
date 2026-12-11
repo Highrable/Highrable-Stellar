@@ -39,7 +39,7 @@ Avoid adding a vault note or architectural abstraction for every React component
 
 ## Shared UI boundary
 
-`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. All design tokens live in `packages/ui/src/styles/tokens.css`, imported by the package `globals.css`, which maps them into Tailwind `@theme inline` (see [[frontend/Frontend Overview]]). Highrable-specific data fetching and workflow rules remain in `apps/web`.
+`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. All design tokens live in `packages/ui/src/styles/tokens.css`, imported by the package `globals.css`, which maps them into Tailwind `@theme inline` (see [[frontend/Frontend Overview]]). The design-system component library lives in `src/components/highrable/{core,forms,modals,social,admin,profile}`. Its components are presentational: they take values and callbacks, and the feature code in `apps/web` keeps every query, mutation, wallet call and permission check. Highrable-specific data fetching and workflow rules remain in `apps/web`.
 
 ## Route gating and server/client split
 

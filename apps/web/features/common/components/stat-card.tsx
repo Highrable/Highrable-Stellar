@@ -10,7 +10,10 @@ interface IStatCardProps {
   readonly className?: string;
 }
 
-/** A single figure with its label. Group several inside a `divide-x` row rather than separate boxes. */
+/**
+ * A single figure with its label. Group several inside a `divide-x` row rather than separate boxes.
+ * @deprecated Use `StatRow` from `@repo/ui/components/highrable/core/stat-row` instead.
+ */
 export function StatCard({ label, value, description, className }: IStatCardProps) {
   return (
     <div className={cn("min-w-0 rounded-lg px-4 py-4", className)}>

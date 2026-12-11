@@ -17,7 +17,10 @@ interface ISectionCardProps {
   readonly id?: string;
 }
 
-/** Bordered container with a plain title row. Use for content that needs its own boundary. */
+/**
+ * Bordered container with a plain title row. Use for content that needs its own boundary.
+ * @deprecated Use `Card` from `@repo/ui/components/highrable/core/card` instead (pages switch in Step 5).
+ */
 export function SectionCard({
   title,
   description,
@@ -58,7 +61,10 @@ interface ISectionHeadingProps {
   readonly className?: string;
 }
 
-/** Heading for a group of items that sits on the page rather than inside a container. */
+/**
+ * Heading for a group of items that sits on the page rather than inside a container.
+ * @deprecated Use `SectionHeading` from `@repo/ui/components/highrable/core/section-heading` instead.
+ */
 export function SectionHeading({
   title,
   description,

@@ -35,10 +35,12 @@ const ROUTE_CALLOUT_CLASSES: Record<TRouteCalloutTone, string> = {
   success: "border-emerald-500 bg-emerald-50/60 text-emerald-900",
 };
 
+/** @deprecated Use `Card` from `@repo/ui/components/highrable/core/card` instead. */
 export function RoutePanel({ className, ...props }: IRoutePanelProps) {
   return <Card className={cn("hr-panel gap-0 rounded-xl py-0", className)} {...props} />;
 }
 
+/** @deprecated Use `Card` (title, description, action) or `CardHead` from `@repo/ui/components/highrable/core/card`. */
 export function RoutePanelHeader({
   title,
   description,
@@ -74,6 +76,7 @@ export function RoutePanelHeader({
   );
 }
 
+/** @deprecated Use `Notice` from `@repo/ui/components/highrable/core/notice` instead. */
 export function RouteCallout({
   tone = "neutral",
   icon,
@@ -96,6 +99,7 @@ export function RouteCallout({
   );
 }
 
+/** @deprecated Use `EmptyState` from `@repo/ui/components/highrable/core/empty-state` instead. */
 export function RouteEmptyState({
   title,
   description,

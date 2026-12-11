@@ -11,6 +11,9 @@ const buttonVariants = cva(
         primary: "hr-v2-button-primary shadow-xs",
         /** @deprecated Same as `primary`; rendered as `primary`. */
         default: "hr-v2-button-primary shadow-xs",
+        /** Removes access or money. White label on `danger-fill`; always behind a ConfirmDialog. */
+        danger:
+          "bg-danger-fill text-white shadow-xs hover:brightness-95 focus-visible:ring-danger-text/30",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:

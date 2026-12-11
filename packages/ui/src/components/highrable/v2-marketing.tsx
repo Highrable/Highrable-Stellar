@@ -60,6 +60,8 @@ export function HighrableV2Badge({
  * Replaces the previous click-to-open Popover pattern.
  * The trigger is a non-interactive `<span>` so it doesn't
  * accidentally submit forms or steal focus from neighbouring controls.
+ * @deprecated Use `TermHint` (apps/web/features/common) for term explanations
+ * and `Notice` from `./core/notice` for notices; merged in Step 5.
  */
 export function HighrableV2IconNotice({
   label,

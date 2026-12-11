@@ -1,13 +1,8 @@
 "use client";
 
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import {
-  ProductPageHero,
-  showErrorToast,
-  showSuccessToast,
-  showWarningToast,
-} from "@/features/common";
-import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
+import { ProductPageHero, showWarningToast } from "@/features/common";
+import { toApplyErrorMessage } from "@/features/marketplace/components/apply-to-job-form";
 import {
   compareJobsBySafetyThenNewest,
   getApplicationTrustSafetyNoticeType,
@@ -161,7 +156,7 @@ export function MarketplacePage() {
 
   const handleApplyFromList = async (proposal: string, showcasedWorkEscrowId: string | null) => {
     if (!walletIdentity.walletAddress || !selectedJobForApply) {
-      return;
+      return false;
     }
 
     setApplyingJobId(selectedJobForApply._id);
@@ -175,18 +170,11 @@ export function MarketplacePage() {
         ...(showcasedWorkEscrowId ? { showcasedWorkEscrowId } : {}),
         proposal,
       });
-      showSuccessToast(`Application submitted for "${selectedJobForApply.title}".`);
-      setSelectedJobForApplyId(null);
+      // The window stays open and shows "Proposal Sent".
+      return true;
     } catch (error) {
-      const readableError = getReadableErrorMessage(
-        error,
-        "Failed to apply to this job. Please try again.",
-      );
-      const nextError = readableError.toLowerCase().includes("already applied")
-        ? "You already applied to this job."
-        : readableError;
-      setApplyError(nextError);
-      showErrorToast(nextError);
+      setApplyError(toApplyErrorMessage(error));
+      return false;
     } finally {
       setApplyingJobId(null);
     }
@@ -309,6 +297,9 @@ export function MarketplacePage() {
           isOpen
           isSubmitting={!!applyingJobId}
           jobTitle={selectedRowForApply.job.title}
+          budget={selectedRowForApply.job.totalBudget ?? selectedRowForApply.job.budget}
+          asset={selectedRowForApply.job.asset}
+          deadlineAt={selectedRowForApply.job.deadlineAt}
           trustSafetyNoticeType={getApplicationTrustSafetyNoticeType(
             getJobSafetyStatus(selectedRowForApply).status,
           )}

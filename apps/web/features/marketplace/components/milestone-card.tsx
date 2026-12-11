@@ -116,7 +116,7 @@ export function MilestoneCard({
           <ModeOnly mode="freelancer">
             <div className="space-y-3">
               <h4 className="hr-text-primary font-sans text-sm font-semibold">
-                Apply for this milestone
+                Apply for This Milestone
               </h4>
               <ApplyToMilestoneForm
                 job={job}

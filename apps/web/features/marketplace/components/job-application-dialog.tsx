@@ -1,149 +1,100 @@
 "use client";
 
-import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import { sanitizeMultilineInput } from "@/features/common";
-import {
-  TrustSafetyNotice,
-  type TTrustSafetyNoticeType,
-} from "@/features/marketplace/components/trust-safety-notice";
-import { useOnboardingState } from "@/features/onboarding";
-import { Button } from "@repo/ui/components/ui/button";
-import { Label } from "@repo/ui/components/ui/label";
-import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@repo/ui/responsive-dialog";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { z } from "zod";
+/**
+ * Apply from the Find Work list. The page owns which job is open and the
+ * sending; this wraps the shared ProposalFlow with the job's facts and the
+ * payment-hold note. If onboarding isn't finished it goes there first, as
+ * before.
+ */
 
-import { ShowcaseWorkSelector } from "./showcase-work-selector";
+import { TermHint } from "@/features/common/components/term-hint";
+import { type TTrustSafetyNoticeType } from "@/features/marketplace/components/trust-safety-notice";
+import { useOnboardingState } from "@/features/onboarding";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { JOB_PROPOSAL_NEXT, JobRecap } from "./apply-to-job-form";
+import { ProposalFlow } from "./proposal-flow";
 
 interface IJobApplicationDialogProps {
   readonly isOpen: boolean;
   readonly isSubmitting: boolean;
   readonly jobTitle: string;
+  readonly budget: number;
+  readonly asset: string;
+  readonly deadlineAt?: number;
   readonly trustSafetyNoticeType: Extract<TTrustSafetyNoticeType, "unfunded" | "verified_funded">;
   readonly errorMessage: string | null;
   readonly onOpenChange: (isOpen: boolean) => void;
-  readonly onSubmit: (proposal: string, showcasedWorkEscrowId: string | null) => Promise<void>;
+  /** Resolves `true` when the application was saved. */
+  readonly onSubmit: (proposal: string, showcasedWorkEscrowId: string | null) => Promise<boolean>;
 }
 
-const APPLY_PROPOSAL_SCHEMA = z
-  .string()
-  .transform(sanitizeMultilineInput)
-  .pipe(z.string().min(10, "Proposal should be at least 10 characters."))
-  .pipe(z.string().max(1000, "Proposal must be under 1000 characters."));
-
-/** Reusable application dialog for list-level job applications. */
 export function JobApplicationDialog({
   isOpen,
   isSubmitting,
   jobTitle,
+  budget,
+  asset,
+  deadlineAt,
   trustSafetyNoticeType,
   errorMessage,
   onOpenChange,
   onSubmit,
 }: IJobApplicationDialogProps) {
-  const walletIdentity = useHighrableWalletIdentity();
   const onboardingState = useOnboardingState();
   const router = useRouter();
   const [proposal, setProposal] = useState("");
   const [showcasedWorkEscrowId, setShowcasedWorkEscrowId] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) {
-      setProposal("");
-      setShowcasedWorkEscrowId(null);
-      setValidationError(null);
-    }
-  }, [isOpen]);
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (onboardingState.isConnected && !onboardingState.isLoading && !onboardingState.isComplete) {
-      router.push("/onboarding");
-      return;
-    }
-
-    const parsed = APPLY_PROPOSAL_SCHEMA.safeParse(proposal);
-    if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? "Proposal is invalid.");
-      return;
-    }
-
-    setValidationError(null);
-    await onSubmit(parsed.data, showcasedWorkEscrowId);
-  };
+  const note =
+    trustSafetyNoticeType === "verified_funded" ? (
+      <>
+        The client already put the money for this job in a{" "}
+        <TermHint term="paymentHold">payment hold</TermHint>.
+      </>
+    ) : (
+      <>
+        The client hasn&apos;t put the money in a{" "}
+        <TermHint term="paymentHold">payment hold</TermHint> yet. You can apply, but don&apos;t
+        start work until they do.
+      </>
+    );
 
   return (
-    <ResponsiveDialog open={isOpen} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-3xl">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle className="hr-text-primary text-lg sm:text-xl">
-            Apply to {jobTitle}
-          </ResponsiveDialogTitle>
-          <ResponsiveDialogDescription className="hr-text-secondary text-sm">
-            Share relevant experience, timeline, and delivery approach.
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
-
-        <ResponsiveDialogBody className="max-h-[70vh] overflow-y-auto">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <TrustSafetyNotice type={trustSafetyNoticeType} compact />
-
-            <div className="space-y-2">
-              <Label htmlFor="job-application-proposal">Proposal</Label>
-              <AppTextarea
-                id="job-application-proposal"
-                rows={6}
-                value={proposal}
-                maxLength={1200}
-                onChange={(event) => {
-                  setProposal(event.target.value);
-                  setValidationError(null);
-                }}
-                placeholder="Highlight your relevant experience and expected delivery timeline."
-                className="rounded-lg"
-              />
-            </div>
-
-            <ShowcaseWorkSelector
-              freelancerWallet={walletIdentity.walletAddress}
-              selectedEscrowId={showcasedWorkEscrowId}
-              onSelectedEscrowIdChange={setShowcasedWorkEscrowId}
-            />
-
-            {validationError ? (
-              <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-                {validationError}
-              </p>
-            ) : null}
-
-            {errorMessage ? (
-              <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-                {errorMessage}
-              </p>
-            ) : null}
-
-            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSubmitting} variant="primary">
-                {isSubmitting ? "Submitting..." : "Submit Application"}
-              </Button>
-            </div>
-          </form>
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+    <ProposalFlow
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      title={`Apply to ${jobTitle}`}
+      recap={<JobRecap budget={budget} asset={asset} deadlineAt={deadlineAt} />}
+      note={note}
+      proposal={proposal}
+      onProposalChange={setProposal}
+      showcasedWorkEscrowId={showcasedWorkEscrowId}
+      onShowcasedWorkChange={setShowcasedWorkEscrowId}
+      isSubmitting={isSubmitting}
+      errorMessage={errorMessage}
+      onBeforeReview={() => {
+        if (
+          onboardingState.isConnected &&
+          !onboardingState.isLoading &&
+          !onboardingState.isComplete
+        ) {
+          router.push("/onboarding");
+          return false;
+        }
+        return true;
+      }}
+      onSend={async (cleaned, showcaseId) => {
+        const saved = await onSubmit(cleaned, showcaseId);
+        if (saved) {
+          setProposal("");
+          setShowcasedWorkEscrowId(null);
+        }
+        return saved;
+      }}
+      sentDescription={`The client can read your proposal for ${jobTitle} now.`}
+      sentNext={JOB_PROPOSAL_NEXT}
+    />
   );
 }

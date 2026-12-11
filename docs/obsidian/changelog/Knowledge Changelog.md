@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Admin dispute detail page fully moved to tokens: `AdminSection` is now the shared admin card, case brief/linked records/assignment (collapsible history)/moderator/progress/timeline restyled, page-level `RouteCallout`s replaced by `Notice` ("Dispute not found" keeps `role="alert"`). Queue filter selects now fill their column. Same handlers and API calls.
+
 - Admin team page (`/admin/admins`) moved to `Card`/`Field`, `StatusBadge` tables for access state and operation status, `Notice`/`EmptyState`, and a "Revoke Dispute Access?" `ConfirmDialog` before a revoke starts. Same membership API and contract calls.
 
 - Admin overview moved to `StatRow` totals, `SectionHeading`s, `Notice`/`EmptyState`, recent disputes above the breakdowns, and breakdown cards with share bars. `AdminMetricRail` removed (no other users). Same metrics call.

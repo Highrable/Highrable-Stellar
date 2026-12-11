@@ -60,7 +60,7 @@ function getSortedBreakdownRows(values: Record<string, number>): Array<readonly 
   return Object.entries(values).sort(([left], [right]) => left.localeCompare(right));
 }
 
-/** @deprecated Use `Card` from `@repo/ui/components/highrable/core/card` instead (pages switch in Step 5). */
+/** A titled admin card: the shared surface for each block of the dispute detail page. */
 export function AdminSection({
   title,
   description,
@@ -69,17 +69,17 @@ export function AdminSection({
   className,
 }: IAdminSectionProps) {
   return (
-    <section className={cn("space-y-3", className)}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="max-w-3xl">
-          <h2 className="hr-text-primary text-base font-semibold">{title}</h2>
-          {description ? (
-            <p className="hr-text-secondary mt-0.5 text-sm leading-relaxed">{description}</p>
-          ) : null}
+    <section
+      className={cn("grid gap-4 rounded-hr-lg border border-line bg-surface p-5", className)}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-3xl min-w-0">
+          <h2 className="m-0 text-card-title text-ink">{title}</h2>
+          {description ? <p className="m-0 mt-0.5 text-body-sm text-ink-2">{description}</p> : null}
         </div>
         {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
       </div>
-      {children}
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }

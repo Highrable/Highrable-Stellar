@@ -177,6 +177,7 @@ vi.mock("lucide-react", () => ({
   CloudUpload: () => createElement("span"),
   ArrowLeft: () => createElement("span"),
   ExternalLink: () => createElement("span"),
+  RefreshCw: () => createElement("span"),
   RotateCcw: () => createElement("span"),
 }));
 vi.mock("next/link", () => ({

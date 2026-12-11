@@ -467,7 +467,7 @@ function QueueFilter({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 gap-1.5 [&>div]:w-full">
       <label htmlFor={id} className="text-label text-ink">
         {label}
       </label>

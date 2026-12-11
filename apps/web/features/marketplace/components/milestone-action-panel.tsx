@@ -135,10 +135,10 @@ export function MilestoneActionPanel({
   };
 
   return (
-    <div className="space-y-4 rounded-2xl bg-muted/40 p-4" aria-busy={isPending}>
+    <div className="space-y-4 rounded-hr-md bg-surface-sunken p-4" aria-busy={isPending}>
       <EscrowActionProgress progress={progress} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="hr-text-primary text-sm font-semibold">Payment</h4>
+        <h4 className="text-sm font-semibold text-ink">Payment</h4>
         <StatusBadge label={milestone.status} />
       </div>
 
@@ -154,7 +154,7 @@ export function MilestoneActionPanel({
       {milestone.status === "funded" || milestone.status === "submitted" ? (
         <div className="space-y-2">
           <TrustSafetyNotice type="verified_funded" compact />
-          <p className="text-sm text-emerald-800">
+          <p className="text-sm text-success-text">
             Milestone {milestone.order} is verified funded. Other milestones may still be unfunded.
           </p>
         </div>
@@ -176,7 +176,7 @@ export function MilestoneActionPanel({
         <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
       ) : null}
       {walletIdentity.walletType ? (
-        <p className="rounded-2xl border border-border/60 bg-muted/50 px-3 py-2 font-sans text-xs text-muted-foreground">
+        <p className="rounded-hr-md border border-line bg-surface-sunken px-3 py-2 text-xs text-ink-2">
           {isPasskeyMode
             ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
             : "Signing with Freighter or WalletConnect."}
@@ -185,7 +185,7 @@ export function MilestoneActionPanel({
       {activeDispute ? <DisputeActionGuardNotice /> : null}
 
       {milestone.status === "open" ? (
-        <p className="hr-text-secondary text-sm">
+        <p className="text-sm text-ink-2">
           {applicationGate.canApply
             ? "Freelancers can apply to this milestone. The client selects one freelancer for this milestone only."
             : applicationGate.message}
@@ -204,7 +204,7 @@ export function MilestoneActionPanel({
               {pendingAction === "create_escrow" ? "Creating Escrow..." : "Create Milestone Escrow"}
             </Button>
           ) : (
-            <p className="text-sm text-amber-800">
+            <p className="text-sm text-warning-text">
               You are assigned. Wait for this milestone payment hold to be funded before starting.
             </p>
           )}
@@ -242,7 +242,7 @@ export function MilestoneActionPanel({
               </div>
             </>
           ) : (
-            <p className="text-sm text-amber-800">
+            <p className="text-sm text-warning-text">
               Payment Hold exists but is not funded. Do not start this milestone yet.
             </p>
           )}
@@ -261,7 +261,7 @@ export function MilestoneActionPanel({
                 parentType="milestone"
                 parentId={milestone._id}
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-danger-line text-danger-text hover:bg-danger-soft"
               />
             </div>
           ) : null}
@@ -272,7 +272,7 @@ export function MilestoneActionPanel({
             </div>
           ) : null}
           {role !== "selectedFreelancer" && role !== "client" ? (
-            <p className="hr-text-secondary text-sm">Waiting for freelancer submission.</p>
+            <p className="text-sm text-ink-2">Waiting for freelancer submission.</p>
           ) : null}
         </div>
       ) : null}
@@ -297,18 +297,18 @@ export function MilestoneActionPanel({
                 parentType="milestone"
                 parentId={milestone._id}
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-danger-line text-danger-text hover:bg-danger-soft"
               />
             </div>
           ) : (
-            <p className="hr-text-secondary text-sm">Waiting for client approval.</p>
+            <p className="text-sm text-ink-2">Waiting for client approval.</p>
           )}
         </div>
       ) : null}
 
       {isReleased && verifiedEscrow ? (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-emerald-800">Milestone paid.</p>
+          <p className="text-sm font-medium text-success-text">Milestone paid.</p>
           {canShowReleasedWorkSubmission ? (
             <WorkProofSubmissionPanel job={job} milestone={milestone} escrow={verifiedEscrow} />
           ) : null}
@@ -343,16 +343,16 @@ export function MilestoneActionPanel({
       ) : null}
 
       {milestone.status === "cancelled" ? (
-        <p className="hr-text-secondary text-sm">Milestone cancelled.</p>
+        <p className="text-sm text-ink-2">Milestone cancelled.</p>
       ) : null}
       {milestone.status === "disputed" ? (
-        <p className="text-sm text-red-700">Milestone disputed and requires manual review.</p>
+        <p className="text-sm text-danger-text">Milestone disputed and requires manual review.</p>
       ) : null}
 
       {escrow ? (
         <div className="border-t border-border/60 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-xs text-ink-3">
               Escrow #{escrow.escrowId} · {formatAssetLabel(escrow.asset)}
             </p>
             <Button
@@ -366,7 +366,9 @@ export function MilestoneActionPanel({
             </Button>
           </div>
           {syncMessage ? (
-            <p className={`mt-2 text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}>
+            <p
+              className={`mt-2 text-xs ${syncResult?.ok ? "text-success-text" : "text-danger-text"}`}
+            >
               {syncMessage}
             </p>
           ) : null}

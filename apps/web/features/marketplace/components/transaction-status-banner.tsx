@@ -22,7 +22,7 @@ export function TransactionStatusBanner({
     >
       {error ? (
         <p
-          className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-800"
+          className="rounded-hr-md border border-danger-line bg-danger-soft px-3 py-2.5 text-body-sm text-danger-text"
           role="alert"
           aria-atomic="true"
         >
@@ -31,7 +31,7 @@ export function TransactionStatusBanner({
       ) : null}
       {success ? (
         <p
-          className="border-l-2 border-emerald-500 bg-emerald-50/60 py-2.5 pr-3 pl-3 text-sm text-emerald-900"
+          className="rounded-hr-md border border-success-line bg-success-soft px-3 py-2.5 text-body-sm text-success-text"
           role="status"
           aria-atomic="true"
         >
@@ -43,7 +43,7 @@ export function TransactionStatusBanner({
           href={txExplorerUrl}
           target="_blank"
           rel="noreferrer"
-          className="hr-mode-text inline-flex text-sm hover:underline"
+          className="inline-flex text-sm font-medium text-accent-text hover:underline"
           aria-label="View transaction in Stellar Testnet Explorer (opens in new window)"
         >
           View transaction on Stellar

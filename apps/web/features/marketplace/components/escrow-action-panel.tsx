@@ -298,9 +298,9 @@ export function EscrowActionPanel({
       <EscrowActionProgress progress={progress} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex-1 space-y-2">
-          <div className="flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-hr-md border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col">
-              <p className="hr-text-primary flex items-center gap-1.5 font-sans text-sm font-medium">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                 {currentStatusMeta.label}
                 {currentStatusMeta.trustWarning ? (
                   <HighrableV2IconNotice
@@ -310,9 +310,7 @@ export function EscrowActionPanel({
                   />
                 ) : null}
               </p>
-              <p className="hr-text-secondary mt-0.5 font-sans text-sm">
-                {currentStatusMeta.description}
-              </p>
+              <p className="mt-0.5 text-sm text-ink-2">{currentStatusMeta.description}</p>
             </div>
 
             {showClientRelease ? (
@@ -396,14 +394,14 @@ export function EscrowActionPanel({
                     variant="outline"
                     className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
                   >
-                    {workflowStep === "work" ? "Work actions" : "Payment steps"}
+                    {workflowStep === "work" ? "Work Actions" : "Payment Steps"}
                   </Button>
                 </ResponsiveDialogTrigger>
 
                 <ResponsiveDialogContent className="max-w-3xl">
                   <ResponsiveDialogHeader>
                     <ResponsiveDialogTitle>
-                      {workflowStep === "work" ? "Work actions" : "Payment steps"}
+                      {workflowStep === "work" ? "Work Actions" : "Payment Steps"}
                     </ResponsiveDialogTitle>
                     <ResponsiveDialogDescription>
                       {currentStatusMeta.description}
@@ -442,7 +440,7 @@ export function EscrowActionPanel({
                           <TrustWarning message={currentStatusMeta.trustWarning} />
                         ) : null}
                         {walletIdentity.walletType ? (
-                          <p className="font-sans text-xs text-muted-foreground">
+                          <p className="text-xs text-ink-2">
                             {isPasskeyMode
                               ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
                               : "Signing with Freighter or WalletConnect."}
@@ -471,7 +469,7 @@ export function EscrowActionPanel({
                           <div className="space-y-2">
                             <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
                             {isPasskeyMode ? (
-                              <p className="text-sm text-muted-foreground">
+                              <p className="text-sm text-ink-2">
                                 XLM escrow will be funded through your passkey smart account using
                                 the native XLM token contract.
                               </p>
@@ -482,7 +480,7 @@ export function EscrowActionPanel({
                     </div>
 
                     {showHiringActions && currentStatus === "open" ? (
-                      <p className="hr-text-secondary font-sans text-sm">
+                      <p className="text-sm text-ink-2">
                         Waiting for client to select a freelancer. Once selected, payment hold setup
                         will begin.
                       </p>
@@ -560,12 +558,12 @@ export function EscrowActionPanel({
                                 <SafetyInfoDisclosure label="View payment hold balance requirement">
                                   <TrustWarning message={createEscrowBalanceWarning} />
                                   {jobEscrowAsset?.kind === "stablecoin" ? (
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-sm text-ink-2">
                                       Use the Stellar path payment panel in this section to convert
                                       XLM into {escrowAssetSymbol}, then refresh the balance.
                                     </p>
                                   ) : (
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-sm text-ink-2">
                                       Buy or receive more {escrowAssetSymbol}, then refresh your
                                       escrow balance.
                                     </p>
@@ -771,7 +769,7 @@ export function EscrowActionPanel({
                         role="region"
                         aria-label="Payment completion and reputation record"
                       >
-                        <p className="text-sm font-medium text-emerald-800">
+                        <p className="text-sm font-medium text-success-text">
                           ✓ Payment released successfully.
                         </p>
 
@@ -793,7 +791,7 @@ export function EscrowActionPanel({
                         ) : null}
 
                         {showPendingVerifiedSync ? (
-                          <div className="space-y-3 border-l-2 border-amber-400 py-1 pl-3 text-sm text-amber-900">
+                          <div className="space-y-3 rounded-hr-md border border-warning-line bg-warning-soft p-3 text-body-sm text-warning-text">
                             <p>
                               Payment released. The verified reputation record is syncing from
                               Stellar blockchain.
@@ -803,14 +801,14 @@ export function EscrowActionPanel({
                               variant="secondary"
                               disabled={isSyncing}
                               onClick={() => void syncReputationRecord()}
-                              className="h-8 rounded-lg border-amber-300 px-3 py-1.5 text-xs hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-70"
+                              className="h-8 rounded-full border-warning-line px-3 py-1.5 text-xs hover:bg-warning-soft disabled:cursor-not-allowed disabled:opacity-70"
                               aria-label="Manually sync reputation record from blockchain"
                             >
                               {isSyncing ? "Syncing..." : "Sync Reputation"}
                             </Button>
                             {syncMessage ? (
                               <p
-                                className={`text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}
+                                className={`text-xs ${syncResult?.ok ? "text-success-text" : "text-danger-text"}`}
                                 role={syncResult?.ok ? "status" : "alert"}
                               >
                                 {syncMessage}
@@ -820,7 +818,7 @@ export function EscrowActionPanel({
                         ) : null}
 
                         {escrow && reputationRecord === undefined ? (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-ink-2">
                             Loading verified reputation record...
                           </p>
                         ) : null}
@@ -828,13 +826,13 @@ export function EscrowActionPanel({
                     ) : null}
 
                     {showWorkActions && currentStatus === "cancelled" ? (
-                      <p className="hr-text-secondary text-sm">
+                      <p className="text-sm text-ink-2">
                         Payment Hold cancelled. No funds were exchanged.
                       </p>
                     ) : null}
 
                     {showWorkActions && currentStatus === "disputed" ? (
-                      <p className="text-sm text-red-700" role="alert">
+                      <p className="text-sm text-danger-text" role="alert">
                         This payment hold is disputed. A moderator will review the case.
                       </p>
                     ) : null}

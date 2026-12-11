@@ -24,8 +24,8 @@ export function FreelancerSafetyChecklist({
   if (!isSelectedFreelancer) {
     return (
       <div className="space-y-2">
-        <h2 className="hr-text-primary font-sans text-sm font-semibold">Before you start work</h2>
-        <p className="hr-text-secondary font-sans text-sm">
+        <h2 className="text-sm font-semibold text-ink">Before You Start Work</h2>
+        <p className="text-sm text-ink-2">
           Only start once the payment is on hold and the amount matches the agreement.
         </p>
       </div>
@@ -57,21 +57,21 @@ export function FreelancerSafetyChecklist({
 
   return (
     <div className="space-y-3">
-      <h2 className="hr-text-primary font-sans text-sm font-semibold">Before you start work</h2>
-      <ul className="space-y-2 font-sans text-sm">
+      <h2 className="text-sm font-semibold text-ink">Before You Start Work</h2>
+      <ul className="space-y-2 text-sm">
         {checklist.map((item) => {
           const Icon = item.isComplete ? CheckCircle2 : Circle;
 
           return (
-            <li key={item.label} className="flex items-start gap-2 text-muted-foreground">
+            <li key={item.label} className="flex items-start gap-2 text-ink-2">
               <Icon
                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                  item.isComplete ? "text-emerald-600" : "text-zinc-300"
+                  item.isComplete ? "text-success-text" : "text-line-strong"
                 }`}
                 aria-hidden="true"
               />
               <span className="sr-only">{item.isComplete ? "Done:" : "Not yet:"}</span>
-              <span className={item.isComplete ? "hr-text-primary" : undefined}>{item.label}</span>
+              <span className={item.isComplete ? "text-ink" : undefined}>{item.label}</span>
             </li>
           );
         })}

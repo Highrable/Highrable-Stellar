@@ -106,7 +106,7 @@ export function ReportJobDialog({
     <ResponsiveDialog open={isOpen} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-3xl">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle className="hr-text-primary text-xl">
+          <ResponsiveDialogTitle className="text-xl text-ink">
             Report Suspicious Job
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -117,10 +117,7 @@ export function ReportJobDialog({
         <ResponsiveDialogBody>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label
-                htmlFor="report-job-reason"
-                className="hr-text-primary block text-sm font-medium"
-              >
+              <label htmlFor="report-job-reason" className="block text-sm font-medium text-ink">
                 Reason
               </label>
               <Select value={reason} onValueChange={(value) => setReason(value as TReportReason)}>
@@ -138,10 +135,7 @@ export function ReportJobDialog({
             </div>
 
             <div className="space-y-2">
-              <label
-                htmlFor="report-job-details"
-                className="hr-text-primary block text-sm font-medium"
-              >
+              <label htmlFor="report-job-details" className="block text-sm font-medium text-ink">
                 Details
               </label>
               <AppTextarea
@@ -158,7 +152,10 @@ export function ReportJobDialog({
             </div>
 
             {error ? (
-              <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-700">
+              <Alert
+                variant="destructive"
+                className="border-danger-line bg-danger-soft text-danger-text"
+              >
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : null}
@@ -175,7 +172,7 @@ export function ReportJobDialog({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="hr-v2-button-primary rounded-lg disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-full disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Submitting..." : "Submit Report"}
               </Button>

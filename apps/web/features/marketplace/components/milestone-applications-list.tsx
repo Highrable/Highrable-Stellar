@@ -64,14 +64,12 @@ export function MilestoneApplicationsList({
   };
 
   if (isLoading) {
-    return (
-      <p className="font-sans text-sm text-muted-foreground">Loading milestone applications...</p>
-    );
+    return <p className="text-sm text-ink-2">Loading milestone applications...</p>;
   }
 
   if (!applications || applications.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-border bg-muted/30 p-4 font-sans text-sm text-muted-foreground">
+      <p className="rounded-hr-md border border-dashed border-line-strong bg-surface-sunken p-4 text-sm text-ink-2">
         No applications for this milestone yet.
       </p>
     );
@@ -91,11 +89,11 @@ export function MilestoneApplicationsList({
               <div className="space-y-1">
                 <Link
                   href={`/freelancers/${encodeURIComponent(application.freelancerWallet)}`}
-                  className="hr-text-primary font-mono text-sm hover:underline"
+                  className="font-mono text-sm text-ink hover:underline"
                 >
                   {shortenWalletAddress(application.freelancerWallet)}
                 </Link>
-                <p className="hr-text-muted text-xs">
+                <p className="text-xs text-ink-3">
                   Applied {new Date(application.createdAt).toLocaleString()}
                 </p>
               </div>
@@ -112,7 +110,7 @@ export function MilestoneApplicationsList({
                     type="button"
                     disabled={selectingWallet === application.freelancerWallet || isAssigned}
                     onClick={() => void handleAssign(application.freelancerWallet)}
-                    className="hr-v2-button-primary h-8 rounded-md px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-8 rounded-full px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isAssigned
                       ? "Assigned"
@@ -123,13 +121,13 @@ export function MilestoneApplicationsList({
                 ) : null}
               </div>
             </div>
-            <p className="hr-text-secondary mt-2 font-sans text-sm">{application.proposal}</p>
+            <p className="mt-2 text-sm text-ink-2">{application.proposal}</p>
           </article>
         );
       })}
 
       {selectionError ? (
-        <p role="alert" className="px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="px-3 py-2 text-sm text-danger-text">
           {selectionError}
         </p>
       ) : null}

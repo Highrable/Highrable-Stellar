@@ -24,13 +24,13 @@ export function ReportJobButton({ jobId }: IReportJobButtonProps) {
       <button
         type="button"
         onClick={() => setIsDialogOpen(true)}
-        className="hr-text-secondary text-sm hover:text-destructive hover:underline"
+        className="text-sm text-ink-2 hover:text-destructive hover:underline"
       >
-        Report this job
+        Report This Job
       </button>
 
       {(reportCount ?? 0) >= 3 ? (
-        <p role="note" className="text-sm text-amber-800">
+        <p role="note" className="text-sm text-warning-text">
           This job has multiple reports. Proceed carefully.
         </p>
       ) : null}

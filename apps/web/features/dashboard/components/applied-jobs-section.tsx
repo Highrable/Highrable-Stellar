@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteEmptyState } from "@/features/common";
 import {
   LoadMoreButton,
   WorkList,
@@ -11,6 +10,9 @@ import {
 import { StatusPill } from "@/features/dashboard/components/status-pill";
 import { useFreelancerAppliedJobs } from "@/features/dashboard/hooks/use-freelancer-applied-jobs";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Button } from "@repo/ui/components/ui/button";
+import { Send } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -28,13 +30,15 @@ export function AppliedJobsSection() {
 
   if (items.length === 0) {
     return (
-      <RouteEmptyState
-        title="No applications yet"
+      <EmptyState
+        icon={Send}
+        tone="accent"
+        title="No Applications Yet"
         description="Jobs you apply for will be listed here with their status."
         action={
-          <Link href="/marketplace" className="hr-mode-text text-sm font-medium hover:underline">
-            Browse open jobs
-          </Link>
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href="/marketplace">Browse Open Jobs</Link>
+          </Button>
         }
       />
     );
@@ -53,11 +57,11 @@ export function AppliedJobsSection() {
             status={
               <>
                 <StatusPill label={item.derivedApplicationStatus} />
-                <span className="hr-text-muted text-xs">Job</span>
+                <span className="text-caption text-ink-3">Job</span>
                 <StatusPill label={item.jobStatus} />
                 {item.escrowStatus ? (
                   <>
-                    <span className="hr-text-muted text-xs">Payment hold</span>
+                    <span className="text-caption text-ink-3">Payment Hold</span>
                     <StatusPill label={item.escrowStatus} />
                   </>
                 ) : null}
@@ -66,9 +70,7 @@ export function AppliedJobsSection() {
             meta={<WorkMeta label="Applied">{formatDate(item.applicationCreatedAt)}</WorkMeta>}
           >
             {item.proposalPreview ? (
-              <p className="hr-text-secondary mt-2 line-clamp-2 text-sm leading-relaxed">
-                {item.proposalPreview}
-              </p>
+              <p className="mt-2 line-clamp-2 text-body-sm text-ink-2">{item.proposalPreview}</p>
             ) : null}
           </WorkListRow>
         ))}

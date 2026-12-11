@@ -66,9 +66,31 @@ vi.mock("@/features/common/components/layout/route-surface", () => ({
   RouteCallout: ({ children }: { children: ReactNode }) =>
     createElement("div", { role: "status" }, children),
 }));
-vi.mock("@/features/common/components/stat-card", () => ({
-  StatCard: ({ label, value }: { label: string; value: ReactNode }) =>
-    createElement("div", { "data-testid": `stat-${label}` }, label, ": ", value),
+vi.mock("@repo/ui/components/highrable/core/stat-row", () => ({
+  StatRow: ({
+    items,
+    className,
+  }: {
+    items: { label: string; value: ReactNode }[];
+    className?: string;
+  }) =>
+    createElement(
+      "div",
+      { className },
+      items.map((item) =>
+        createElement(
+          "div",
+          { key: item.label, "data-testid": `stat-${item.label}` },
+          item.label,
+          ": ",
+          item.value,
+        ),
+      ),
+    ),
+}));
+vi.mock("@repo/ui/components/highrable/core/skeleton", () => ({
+  StatsSkeleton: ({ count }: { count: number }) =>
+    createElement("div", { "data-testid": "stats-skeleton", "data-count": count }),
 }));
 vi.mock("@/features/dashboard/components/applied-jobs-section", () => ({
   AppliedJobsSection: () => createElement("p", null, "Applications list"),
@@ -154,14 +176,14 @@ describe("DashboardPage", () => {
   it("shows freelancer amounts, counts, reminders, and keyboard-operable work tabs", async () => {
     render(<DashboardPage />);
 
-    expect(screen.getByRole("heading", { name: "My work" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Find work" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("heading", { name: "My Work" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Find Work" }).getAttribute("href")).toBe(
       "/marketplace",
     );
-    expect(screen.getByTestId("stat-Total earned").textContent).toContain("125 USDC");
-    expect(screen.getByTestId("stat-On hold for you").textContent).toContain("75 USDC");
-    expect(screen.getByTestId("stat-In progress").textContent).toContain("2");
-    expect(screen.getByTestId("stat-Awaiting funding").textContent).toContain("3");
+    expect(screen.getByTestId("stat-Total Earned").textContent).toContain("125 USDC");
+    expect(screen.getByTestId("stat-On Hold for You").textContent).toContain("75 USDC");
+    expect(screen.getByTestId("stat-In Progress").textContent).toContain("2");
+    expect(screen.getByTestId("stat-Awaiting Funding").textContent).toContain("3");
     expect(screen.getByTestId("stat-Finished").textContent).toContain("4");
     expect(screen.getByRole("region", { name: "Deadline reminders" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Your work" }).parentElement?.className).toContain(
@@ -169,7 +191,7 @@ describe("DashboardPage", () => {
     );
 
     const applicationsTab = screen.getByRole("tab", { name: "Applications" });
-    const inProgressTab = screen.getByRole("tab", { name: "In progress" });
+    const inProgressTab = screen.getByRole("tab", { name: "In Progress" });
     expect(applicationsTab.getAttribute("aria-selected")).toBe("true");
     expect(applicationsTab.tagName).toBe("BUTTON");
     expect(inProgressTab.tagName).toBe("BUTTON");
@@ -177,7 +199,7 @@ describe("DashboardPage", () => {
     applicationsTab.focus();
     fireEvent.keyDown(applicationsTab, { key: "ArrowRight" });
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: "In progress" }).getAttribute("aria-selected")).toBe(
+      expect(screen.getByRole("tab", { name: "In Progress" }).getAttribute("aria-selected")).toBe(
         "true",
       );
     });
@@ -190,8 +212,8 @@ describe("DashboardPage", () => {
 
     render(<DashboardPage />);
 
-    expect(screen.getByRole("heading", { name: "My jobs" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Post a job" }).getAttribute("href")).toBe("/post-job");
+    expect(screen.getByRole("heading", { name: "My Jobs" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Post a Job" }).getAttribute("href")).toBe("/post-job");
     expect(screen.getByRole("region", { name: "Deadline reminders" })).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Posted jobs surface" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Earnings summary" })).toBeNull();
@@ -208,9 +230,9 @@ describe("DashboardPage", () => {
     render(<DashboardPage />);
 
     expect(screen.queryByRole("region", { name: "Deadline reminders" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Earnings summary" }).className).toContain(
-      "xl:grid-cols-5",
-    );
+    expect(
+      screen.getByRole("region", { name: "Earnings summary" }).firstElementChild?.className,
+    ).toContain("xl:grid-cols-5");
     expect(screen.getByRole("region", { name: "Your work" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Your work" }).parentElement?.className).toContain(
       "grid-cols-1",
@@ -220,10 +242,9 @@ describe("DashboardPage", () => {
   it("keeps the five-card layout while the freelancer summary is loading", () => {
     runtime.isLoading = true;
 
-    const { container } = render(<DashboardPage />);
-    const summarySkeleton = container.querySelector('[aria-hidden="true"]');
+    render(<DashboardPage />);
 
-    expect(summarySkeleton?.children).toHaveLength(5);
+    expect(screen.getByTestId("stats-skeleton").getAttribute("data-count")).toBe("5");
     expect(screen.queryByRole("region", { name: "Earnings summary" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Applications" })).toBeTruthy();
   });

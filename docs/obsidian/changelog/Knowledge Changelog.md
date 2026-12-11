@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Feature Slices: Find Work restyled; `StatusText` forwards to library `StatusBadge`.
+
 - Feature Slices: client and freelancer profiles restyled; new shared `StatGrid`.
 
 - Wallet and Stellar Client Layer: wallet connect picker and passkey card restyled with design-system parts (no behaviour change).

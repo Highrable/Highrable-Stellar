@@ -1,4 +1,7 @@
-import { RouteEmptyState } from "@/features/common";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { JobCardSkeleton } from "@repo/ui/components/highrable/core/skeleton";
+import { Button } from "@repo/ui/components/ui/button";
+import { SearchX } from "lucide-react";
 import React from "react";
 
 import type { TMarketplaceJobRow } from "@/features/marketplace/types";
@@ -12,6 +15,8 @@ interface IJobListProps {
   readonly onApply: (jobId: string) => void;
   readonly applyingJobId: string | null;
   readonly appliedJobIds: ReadonlySet<string> | undefined;
+  /** Shown when filters hide every job. */
+  readonly onClearFilters?: () => void;
 }
 
 export function JobList({
@@ -20,29 +25,29 @@ export function JobList({
   onApply,
   applyingJobId,
   appliedJobIds,
+  onClearFilters,
 }: IJobListProps) {
   if (jobs === undefined) {
-    return (
-      <div className="flex flex-col gap-3" aria-hidden="true">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className="hr-card-surface space-y-3 rounded-3xl px-5 py-5 sm:px-7 sm:py-6"
-          >
-            <div className="h-5 w-1/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/4 animate-pulse rounded bg-muted" />
-          </div>
-        ))}
-      </div>
-    );
+    return <JobCardSkeleton count={3} />;
   }
 
   if (jobs.length === 0) {
-    return (
-      <RouteEmptyState
-        title="No jobs match"
+    return onClearFilters ? (
+      <EmptyState
+        icon={SearchX}
+        title="No Jobs Match These Filters"
         description="Try a different search, or show all jobs instead of verified only."
+        action={
+          <Button type="button" variant="outline" className="rounded-full" onClick={onClearFilters}>
+            Clear Filters
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        icon={SearchX}
+        title="No Open Jobs Yet"
+        description="New jobs from clients will be listed here."
       />
     );
   }

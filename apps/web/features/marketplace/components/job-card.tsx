@@ -51,21 +51,21 @@ export function JobCard({
     getJobSafetyLabel(safetyStatus.status) !== getMarketplaceStatusMeta(marketplaceStatus).label;
 
   return (
-    <li className="hr-clickable-card hr-card-surface flex flex-col gap-4 rounded-3xl px-5 py-5 transition-[border-color,box-shadow,transform] hover:border-(--mode-border) hover:shadow-lg motion-safe:hover:-translate-y-0.5 sm:flex-row sm:items-start sm:gap-6 sm:px-7 sm:py-6">
+    <li className="flex flex-col gap-4 rounded-hr-lg border border-line bg-surface px-4 py-4 transition-colors hover:border-line-strong sm:flex-row sm:items-start sm:gap-6 sm:px-6 sm:py-5">
       <div className="min-w-0 flex-1 space-y-1.5">
         <Link
           href={`/marketplace/jobs/${job._id}`}
-          className="hr-card-link hr-text-primary block text-xl leading-snug font-bold tracking-tight sm:text-2xl"
+          className="block text-[18px] leading-snug font-semibold text-ink hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {job.title}
         </Link>
-        <p className="hr-text-secondary line-clamp-2 text-sm leading-relaxed">{job.description}</p>
+        <p className="line-clamp-2 text-body-sm text-ink-2">{job.description}</p>
 
-        <div className="flex w-fit flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+        <div className="flex w-fit flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <JobSafetyBadge status={safetyStatus.status} />
           {shouldShowMarketplaceStatusBadge && <StatusBadge label={marketplaceStatus} />}
           {isMilestoneProject ? (
-            <span className="hr-text-secondary text-xs">Milestone project</span>
+            <span className="text-caption text-ink-2">Milestone Project</span>
           ) : (
             <DeadlineBadge
               deadlineAt={job.deadlineAt}
@@ -79,20 +79,20 @@ export function JobCard({
           )}
         </div>
 
-        <div className="hr-text-secondary flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-2">
           <span>
-            <span className="hr-text-muted">Client </span>
+            <span className="text-ink-3">Client </span>
             <Link
               href={`/clients/${encodeURIComponent(job.clientWallet)}`}
-              className="hr-text-primary font-mono hover:text-(--mode-text)"
+              className="font-mono text-ink hover:text-accent-text hover:underline"
             >
               {shortenWalletAddress(job.clientWallet)}
             </Link>
           </span>
           {job.selectedFreelancerWallet ? (
             <span>
-              <span className="hr-text-muted">Freelancer </span>
-              <span className="hr-text-primary font-mono">
+              <span className="text-ink-3">Freelancer </span>
+              <span className="font-mono text-ink">
                 {shortenWalletAddress(job.selectedFreelancerWallet)}
               </span>
             </span>
@@ -103,7 +103,7 @@ export function JobCard({
 
       <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-3">
         <div className="sm:text-right">
-          <p className="hr-text-primary hr-num flex items-center gap-1 text-xl font-bold sm:justify-end">
+          <p className="flex items-center gap-1 text-[18px] font-bold text-ink tabular-nums sm:justify-end">
             {formatAmount(job.totalBudget ?? job.budget)} {formatAssetLabel(job.asset)}
             {isNativeXlmJob ? (
               <span className="relative z-[1] inline-flex">
@@ -115,7 +115,9 @@ export function JobCard({
               </span>
             ) : null}
           </p>
-          <p className="hr-text-muted text-xs">{isMilestoneProject ? "Total budget" : "Budget"}</p>
+          <p className="text-caption text-ink-3">
+            {isMilestoneProject ? "Total Budget" : "Budget"}
+          </p>
         </div>
 
         {canApply ? (
@@ -123,7 +125,7 @@ export function JobCard({
             type="button"
             disabled={isApplying}
             onClick={() => onApply(job._id)}
-            className="hr-v2-button-primary h-10 rounded-xl px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 rounded-full px-5 font-semibold"
           >
             {isApplying ? "Applying…" : "Apply"}
           </Button>

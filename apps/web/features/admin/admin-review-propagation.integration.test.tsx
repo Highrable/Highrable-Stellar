@@ -92,6 +92,8 @@ vi.mock("@/core/wallet/config", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "https://rpc.test",
     network: "testnet",

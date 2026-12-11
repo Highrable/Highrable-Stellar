@@ -95,6 +95,8 @@ vi.mock("@/core/wallet/config", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "https://rpc.test",
     network: "testnet",
@@ -308,11 +310,13 @@ vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
     title,
     description,
     children,
+    footer,
   }: {
     readonly open: boolean;
     readonly title?: ReactNode;
     readonly description?: ReactNode;
     readonly children?: ReactNode;
+    readonly footer?: ReactNode;
   }) =>
     open
       ? createElement(
@@ -321,6 +325,7 @@ vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
           createElement("h2", undefined, title),
           createElement("p", undefined, description),
           children,
+          footer,
         )
       : null,
 }));
@@ -1274,13 +1279,19 @@ function seedSettlementCase(fixture: TParentFixture, suffix: string): string {
   return String(disputeId);
 }
 
+async function settleFromPanel(scope: HTMLElement): Promise<void> {
+  fireEvent.click(within(scope).getByRole("button", { name: "Review Settlement" }));
+  fireEvent.click(await within(scope).findByRole("button", { name: "Settle Dispute" }));
+}
+
 function setAdminResolution(
   scope: HTMLElement,
   status: TAdminResolutionSucceededResult["status"],
   freelancerShareBps: number,
 ): void {
-  const resolution = within(scope).getByLabelText("Resolution");
-  fireEvent.change(resolution, { target: { value: status } });
+  const resolution = scope.querySelector(`input[name="resolution-status"][value="${status}"]`);
+  if (!(resolution instanceof HTMLInputElement)) throw new Error("Expected a resolution choice.");
+  fireEvent.click(resolution);
   if (status === "split_resolution") {
     fireEvent.change(within(scope).getByLabelText("Freelancer share in basis points"), {
       target: { value: String(freelancerShareBps) },
@@ -1784,9 +1795,9 @@ describe("C23 administrator resolution-result contract", () => {
       );
 
       const admin = renderAdminDetail(disputeId);
-      await within(admin.container).findByRole("button", { name: "Resolve On-Chain" });
+      await within(admin.container).findByRole("button", { name: "Review Settlement" });
       setAdminResolution(admin.container, status, freelancerShareBps);
-      fireEvent.click(within(admin.container).getByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel(admin.container);
       expect(
         await within(admin.container).findByText(
           "Dispute settlement was verified on Stellar and recorded.",
@@ -1866,8 +1877,8 @@ describe("C23 administrator resolution-result contract", () => {
       );
 
       const admin = renderAdminDetail(disputeId);
-      await within(admin.container).findByRole("button", { name: "Resolve On-Chain" });
-      fireEvent.click(within(admin.container).getByRole("button", { name: "Resolve On-Chain" }));
+      await within(admin.container).findByRole("button", { name: "Review Settlement" });
+      await settleFromPanel(admin.container);
       await waitFor(() => expect(httpRuntime.resolutionRequests.length).toBeGreaterThan(0));
       await waitFor(() => expect(getCase(disputeId).status).toBe("under_review"));
 

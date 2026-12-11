@@ -1,9 +1,11 @@
 "use client";
 
 import { getRequiredAdminContractConfig } from "@/core/config/stellar-contracts";
+import { formatAssetLabel } from "@/core/stellar/assets";
 import { markDisputedOnChain } from "@/core/stellar/escrow-contract";
 import { getTxExplorerUrl } from "@/core/stellar/explorer";
 import { getPasskeyEscrowExecutionReadiness } from "@/core/stellar/passkeySmartAccountExecutor";
+import { stablecoinConfig } from "@/core/stellar/stablecoin-config";
 import {
   isPendingStellarTransactionError,
   normalizeStellarError,
@@ -42,6 +44,7 @@ import {
   isDisputeParticipant,
   normalizeAdminWallet,
 } from "@/features/admin/lib/assignment-validation";
+import { getSettlementPreview } from "@/features/admin/lib/settlement-preview";
 import {
   deriveSettlementEligibility,
   getResolutionShareDisplayValue,
@@ -56,6 +59,7 @@ import {
   showWarningToast,
 } from "@/features/common";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
+import { formatAmount } from "@/features/dashboard/lib/format";
 import { DisputeOnChainStatusBadge, DisputeStatusBadge } from "@/features/disputes";
 import {
   formatDisputeDate,
@@ -65,6 +69,10 @@ import {
   isTerminalDisputeStatus,
 } from "@/features/disputes/lib";
 import { api } from "@repo/convex-client";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { ChoiceCard } from "@repo/ui/components/highrable/forms/choice-card";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/ui/native-select";
@@ -150,7 +158,10 @@ interface IAdminResolutionWorkspaceProps {
   readonly resolutionStatus: TAdminResolutionStatus;
   readonly resolutionShareInput: string;
   readonly resolutionShareError: string | null;
+  readonly freelancerShareBps: number | null;
   readonly resolutionNote: string;
+  readonly escrowAmount: number | null;
+  readonly escrowAssetLabel: string;
   readonly settlementBlockingReason: string | null;
   readonly canSettle: boolean;
   readonly isSubmitting: boolean;
@@ -627,11 +638,64 @@ function AdminModeratorWorkspace({
   );
 }
 
+const RESOLUTION_CHOICES: Record<
+  TAdminResolutionStatus,
+  { readonly title: string; readonly description: string }
+> = {
+  resolved_client: {
+    title: "Refund Client",
+    description: "The client gets the full amount back.",
+  },
+  resolved_freelancer: {
+    title: "Pay Freelancer",
+    description: "The freelancer gets the full amount.",
+  },
+  split_resolution: {
+    title: "Split",
+    description: "Each side gets a share you set.",
+  },
+};
+
+function formatPercent(value: number): string {
+  return `${Number.isInteger(value) ? value : value.toFixed(2)}%`;
+}
+
+function SettlementShareTile({
+  label,
+  amount,
+  percent,
+  assetLabel,
+}: {
+  readonly label: string;
+  readonly amount: number | null;
+  readonly percent: number | null;
+  readonly assetLabel: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-hr-md bg-surface-sunken px-4 py-3">
+      <p className="text-caption text-ink-2">{label}</p>
+      <p className="text-[20px] leading-7 font-bold text-ink tabular-nums">
+        {amount === null
+          ? percent === null
+            ? "—"
+            : formatPercent(percent)
+          : `${formatAmount(amount)} ${assetLabel}`}
+      </p>
+      {amount !== null && percent !== null ? (
+        <p className="text-caption text-ink-3 tabular-nums">{formatPercent(percent)}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function AdminResolutionWorkspace({
   resolutionStatus,
   resolutionShareInput,
   resolutionShareError,
+  freelancerShareBps,
   resolutionNote,
+  escrowAmount,
+  escrowAssetLabel,
   settlementBlockingReason,
   canSettle,
   isSubmitting,
@@ -640,93 +704,171 @@ function AdminResolutionWorkspace({
   onResolutionNoteChange,
   onResolveOnChain,
 }: IAdminResolutionWorkspaceProps) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const preview =
+    freelancerShareBps === null ? null : getSettlementPreview(escrowAmount, freelancerShareBps);
+  const isSplit = resolutionStatus === "split_resolution";
+  const canReview = !isSubmitting && canSettle && resolutionShareError === null;
+  const choice = RESOLUTION_CHOICES[resolutionStatus];
+  const trimmedNote = resolutionNote.trim();
+
   return (
     <AdminSection
-      title="Resolve Dispute On-chain"
-      description="Settlement calls resolve_dispute with the assigned, active dispute admin wallet."
+      title="Settle Dispute"
+      description="Choose who gets the money on hold. Nothing moves until you confirm and sign with the assigned dispute admin wallet."
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,260px)_minmax(0,220px)_minmax(0,1fr)]">
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-status">
-          <span className="text-xs text-[#7f7f7f]">Resolution</span>
-          <NativeSelect
-            id="resolution-status"
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+        <div className="grid min-w-0 gap-5">
+          <ChoiceCard
+            name="resolution-status"
+            legend="Resolution"
             value={resolutionStatus}
-            onChange={(event) =>
-              onResolutionStatusChange(event.target.value as TAdminResolutionStatus)
-            }
-            className="h-11 w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            disabled={isSubmitting}
-          >
-            {RESOLUTION_STATUS_OPTIONS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </label>
-
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-share-bps">
-          <span className="text-xs text-[#7f7f7f]">Freelancer share</span>
-          <AppInput
-            id="resolution-share-bps"
-            aria-label="Freelancer share in basis points"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={getResolutionShareDisplayValue(resolutionStatus, resolutionShareInput)}
-            onChange={(event) => onResolutionShareInputChange(event.target.value)}
-            disabled={isSubmitting || resolutionStatus !== "split_resolution"}
-            aria-invalid={resolutionShareError !== null}
-            aria-describedby={resolutionShareError ? "resolution-share-bps-error" : undefined}
-            className="h-11 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30 disabled:opacity-60"
+            onChange={onResolutionStatusChange}
+            options={RESOLUTION_STATUS_OPTIONS.map((option) => ({
+              value: option.value,
+              title: RESOLUTION_CHOICES[option.value].title,
+              description: RESOLUTION_CHOICES[option.value].description,
+              disabled: isSubmitting,
+            }))}
           />
-          {resolutionShareError ? (
-            <p
-              id="resolution-share-bps-error"
-              className="text-xs leading-relaxed text-red-700"
-              role="alert"
-            >
-              {resolutionShareError}
-            </p>
+
+          {isSplit ? (
+            <div className="grid gap-1.5">
+              <label htmlFor="resolution-share-bps" className="text-label text-ink">
+                Freelancer Share (Basis Points)
+              </label>
+              <p id="resolution-share-bps-hint" className="text-body-sm text-ink-2">
+                100 basis points = 1%. Enter a whole number from 1 to 9999.
+              </p>
+              <AppInput
+                id="resolution-share-bps"
+                aria-label="Freelancer share in basis points"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={getResolutionShareDisplayValue(resolutionStatus, resolutionShareInput)}
+                onChange={(event) => onResolutionShareInputChange(event.target.value)}
+                disabled={isSubmitting}
+                aria-invalid={resolutionShareError !== null}
+                aria-describedby={
+                  resolutionShareError
+                    ? "resolution-share-bps-hint resolution-share-bps-error"
+                    : "resolution-share-bps-hint"
+                }
+                className="h-11 max-w-56 tabular-nums max-sm:text-base"
+              />
+              {resolutionShareError ? (
+                <p
+                  id="resolution-share-bps-error"
+                  className="text-body-sm text-danger-text"
+                  role="alert"
+                >
+                  {resolutionShareError}
+                </p>
+              ) : null}
+            </div>
           ) : null}
-        </label>
 
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-note">
-          <span className="text-xs text-[#7f7f7f]">Resolution note</span>
-          <Textarea
-            id="resolution-note"
-            aria-label="Resolution note"
-            value={resolutionNote}
-            onChange={(event) => onResolutionNoteChange(event.target.value)}
-            className="min-h-24 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            disabled={isSubmitting}
-            placeholder="Optional internal context for this resolution."
-            maxLength={MAX_RESOLUTION_NOTE_LENGTH}
+          <div className="grid gap-1.5">
+            <label htmlFor="resolution-note" className="text-label text-ink">
+              Resolution Note <span className="font-normal text-ink-3">(optional)</span>
+            </label>
+            <Textarea
+              id="resolution-note"
+              aria-label="Resolution note"
+              value={resolutionNote}
+              onChange={(event) => onResolutionNoteChange(event.target.value)}
+              className="min-h-24 max-sm:text-base"
+              disabled={isSubmitting}
+              placeholder="Why you settled it this way."
+              maxLength={MAX_RESOLUTION_NOTE_LENGTH}
+            />
+            <p className="text-caption text-ink-3 tabular-nums">
+              {resolutionNote.length}/{MAX_RESOLUTION_NOTE_LENGTH}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid content-start gap-3" aria-live="polite">
+          <p className="text-label text-ink">Who Gets What</p>
+          <SettlementShareTile
+            label="Freelancer Gets"
+            amount={preview?.freelancerAmount ?? null}
+            percent={preview?.freelancerPercent ?? null}
+            assetLabel={escrowAssetLabel}
           />
-        </label>
+          <SettlementShareTile
+            label="Client Gets"
+            amount={preview?.clientAmount ?? null}
+            percent={preview?.clientPercent ?? null}
+            assetLabel={escrowAssetLabel}
+          />
+          <p className="text-caption text-ink-3">
+            {escrowAmount === null
+              ? "The amount on hold isn't recorded here, so shares are shown as percentages."
+              : `${formatAmount(escrowAmount)} ${escrowAssetLabel} on hold. The contract does the final rounding.`}
+          </p>
+        </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e8e8] pt-5">
-        <div className="max-w-2xl space-y-1 text-sm leading-relaxed text-[#5f5f5f]">
-          <p>
-            Split values are validated as basis points. Client and freelancer resolutions are locked
-            to 0 and 10000 respectively.
-          </p>
+      <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 sm:max-w-2xl">
           {settlementBlockingReason ? (
-            <p className="text-amber-800" role="status" aria-live="polite">
+            <Notice tone="warning" role="status" aria-live="polite">
               {settlementBlockingReason}
+            </Notice>
+          ) : (
+            <p className="text-body-sm text-ink-2">
+              You&apos;ll see both amounts again before your wallet signs.
             </p>
-          ) : null}
+          )}
         </div>
         <Button
           type="button"
-          onClick={onResolveOnChain}
-          disabled={isSubmitting || !canSettle || resolutionShareError !== null}
-          className="rounded-none disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={() => setIsConfirming(true)}
+          disabled={!canReview}
+          className="w-full sm:w-auto"
         >
-          {isSubmitting ? "Resolving..." : "Resolve On-Chain"}
+          {isSubmitting ? "Settling..." : "Review Settlement"}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={isConfirming && canReview}
+        onOpenChange={setIsConfirming}
+        title="Settle This Dispute?"
+        description="The money moves on Stellar as shown. This can't be undone."
+        confirmLabel="Settle Dispute"
+        onConfirm={() => {
+          setIsConfirming(false);
+          onResolveOnChain();
+        }}
+      >
+        <DetailList
+          items={[
+            { label: "Decision", value: choice.title },
+            {
+              label: "Freelancer Gets",
+              value:
+                preview?.freelancerAmount != null
+                  ? `${formatAmount(preview.freelancerAmount)} ${escrowAssetLabel} (${formatPercent(preview.freelancerPercent)})`
+                  : preview
+                    ? formatPercent(preview.freelancerPercent)
+                    : "—",
+            },
+            {
+              label: "Client Gets",
+              value:
+                preview?.clientAmount != null
+                  ? `${formatAmount(preview.clientAmount)} ${escrowAssetLabel} (${formatPercent(preview.clientPercent)})`
+                  : preview
+                    ? formatPercent(preview.clientPercent)
+                    : "—",
+            },
+            ...(trimmedNote ? [{ label: "Note", value: trimmedNote }] : []),
+          ]}
+        />
+      </ConfirmDialog>
     </AdminSection>
   );
 }
@@ -1664,7 +1806,14 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           resolutionStatus={resolutionStatus}
           resolutionShareInput={resolutionShareInput}
           resolutionShareError={resolutionShareValidation.error}
+          freelancerShareBps={resolutionShareValidation.freelancerShareBps}
           resolutionNote={resolutionNote}
+          escrowAmount={typeof detail.escrow?.amount === "number" ? detail.escrow.amount : null}
+          escrowAssetLabel={
+            typeof detail.escrow?.asset === "string"
+              ? formatAssetLabel(detail.escrow.asset)
+              : stablecoinConfig.symbol
+          }
           settlementBlockingReason={settlementBlockingReason}
           canSettle={canSettle}
           isSubmitting={isAnyActionRunning}

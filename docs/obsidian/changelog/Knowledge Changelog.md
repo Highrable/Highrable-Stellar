@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Admin settlement moved to `ChoiceCard` outcomes (Refund Client / Pay Freelancer / Split), a "Who Gets What" preview (`features/admin/lib/settlement-preview.ts`, same floor rounding as the contract) and a "Settle This Dispute?" confirm before `settlement.resolve()`. Same request data (basis points, optional note). No backend change.
+
 - Admin access screens and admin route loading/error states moved to library components. No change to session or capability checks.
 
 - Participant dispute screens (open window, list, detail, composers, marking status, timeline) moved to shared library components and tokens. No change to dispute or Stellar logic; two admin integration tests got extra icon and `Modal` stand-ins.

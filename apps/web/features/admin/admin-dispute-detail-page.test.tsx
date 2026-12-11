@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { cloneElement, createElement, isValidElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -87,6 +87,8 @@ vi.mock("@/core/wallet/hooks/use-wallet", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "http://localhost",
     network: "testnet",
@@ -166,6 +168,12 @@ vi.mock("@repo/ui/components/ui/textarea", () => ({
 }));
 
 vi.mock("lucide-react", () => ({
+  AlertTriangle: () => createElement("span"),
+  CheckCircle2: () => createElement("span"),
+  Info: () => createElement("span"),
+  Loader2: () => createElement("span"),
+  OctagonAlert: () => createElement("span"),
+  XIcon: () => createElement("span"),
   CloudUpload: () => createElement("span"),
   ArrowLeft: () => createElement("span"),
   ExternalLink: () => createElement("span"),
@@ -183,6 +191,17 @@ vi.mock("next/link", () => ({
 }));
 
 import { AdminDisputeDetailPage } from "./admin-dispute-detail-page";
+
+async function settleFromPanel(): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: "Review Settlement" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Settle Dispute" }));
+}
+
+function chooseResolution(status: string): void {
+  const choice = document.querySelector(`input[name="resolution-status"][value="${status}"]`);
+  if (!(choice instanceof HTMLInputElement)) throw new Error("Expected a resolution choice.");
+  fireEvent.click(choice);
+}
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -470,7 +489,7 @@ describe("AdminDisputeDetailPage", () => {
 
       expect(await screen.findByText("No timeline events yet.")).toBeTruthy();
       expect(screen.queryByText("Moderator Workflow")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Resolve On-Chain" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     },
   );
 
@@ -1010,7 +1029,7 @@ describe("AdminDisputeDetailPage", () => {
 
     expect(await screen.findByText("No timeline events yet.")).toBeTruthy();
     expect(screen.queryByText("Moderator Workflow")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Resolve On-Chain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     expect(screen.getByText(/Status: Resolved: Client/)).toBeTruthy();
   });
 
@@ -1311,10 +1330,8 @@ describe("AdminDisputeDetailPage", () => {
       vi.stubGlobal("fetch", fetchMock);
 
       renderDetail();
-      await screen.findByText("Resolve Dispute On-chain");
-      fireEvent.change(screen.getByLabelText("Resolution"), {
-        target: { value: "split_resolution" },
-      });
+      await screen.findByText("Who Gets What");
+      chooseResolution("split_resolution");
 
       const shareInput = screen.getByLabelText("Freelancer share in basis points");
       if (!(shareInput instanceof HTMLInputElement)) {
@@ -1326,7 +1343,7 @@ describe("AdminDisputeDetailPage", () => {
       expect(shareInput.getAttribute("aria-invalid")).toBe("true");
       expect(screen.getByText(/whole-number freelancer share|whole-number digits/)).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Resolve On-Chain" }).getAttribute("disabled"),
+        screen.getByRole("button", { name: "Review Settlement" }).getAttribute("disabled"),
       ).not.toBeNull();
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(runtime.stellar.resolveDisputeOnChain).not.toHaveBeenCalled();
@@ -1343,7 +1360,7 @@ describe("AdminDisputeDetailPage", () => {
 
       renderDetail();
 
-      const resolveButton = await screen.findByRole("button", { name: "Resolve On-Chain" });
+      const resolveButton = await screen.findByRole("button", { name: "Review Settlement" });
       expect(resolveButton.getAttribute("disabled")).toBeNull();
     },
   );
@@ -1360,7 +1377,7 @@ describe("AdminDisputeDetailPage", () => {
 
     renderDetail();
 
-    const resolveButton = await screen.findByRole("button", { name: "Resolve On-Chain" });
+    const resolveButton = await screen.findByRole("button", { name: "Review Settlement" });
     expect(resolveButton.getAttribute("disabled")).not.toBeNull();
     expect(screen.getByText(new RegExp(explanation))).toBeTruthy();
     fireEvent.click(resolveButton);
@@ -1388,7 +1405,7 @@ describe("AdminDisputeDetailPage", () => {
 
     expect(await screen.findByRole("button", { name: "Reconcile" })).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Resolve On-Chain" }).getAttribute("disabled"),
+      screen.getByRole("button", { name: "Review Settlement" }).getAttribute("disabled"),
     ).not.toBeNull();
     expect(screen.getByText(/pending reconciliation/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -1464,7 +1481,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/Settlement failed on Stellar/)).toBeTruthy();
     expect(
@@ -1492,7 +1509,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/Transaction simulation failed/)).toBeTruthy();
     expect(fetchMock.mock.calls[2]?.[1]).toEqual(
@@ -1554,11 +1571,10 @@ describe("AdminDisputeDetailPage", () => {
       );
 
     renderDetail();
-    const resolveButton = await screen.findByRole("button", { name: "Resolve On-Chain" });
-    fireEvent.click(resolveButton);
+    await settleFromPanel();
     expect(await screen.findByText(/Transaction simulation failed/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(
       await screen.findByText("Dispute settlement was verified on Stellar and recorded."),
@@ -1624,13 +1640,13 @@ describe("AdminDisputeDetailPage", () => {
       );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     expect(await screen.findByText(/User rejected the wallet signature/)).toBeTruthy();
     expect(fetchMock.mock.calls[2]?.[1]).toEqual(
       expect.objectContaining({ body: expect.stringContaining('"phase":"failed"') }),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(
       await screen.findByText("Dispute settlement was verified on Stellar and recorded."),
@@ -1714,9 +1730,9 @@ describe("AdminDisputeDetailPage", () => {
       );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     expect(await screen.findByText(/Settlement failed on Stellar/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(
       await screen.findByText("Dispute settlement was verified on Stellar and recorded."),
@@ -1764,13 +1780,12 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    const resolveButton = await screen.findByRole("button", { name: "Resolve On-Chain" });
-    fireEvent.click(resolveButton);
+    await settleFromPanel();
     expect(await screen.findByText("Preparing settlement")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "Resolving..." }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Settling..." }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Resolving..." }));
+    fireEvent.click(screen.getByRole("button", { name: "Settling..." }));
     expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledTimes(0);
     startedRecording.resolve(
       response({
@@ -1859,7 +1874,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/Settlement is unresolved/)).toBeTruthy();
     expect(
@@ -1870,7 +1885,7 @@ describe("AdminDisputeDetailPage", () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/resolve"))).toHaveLength(
       4,
     );
-    expect(screen.getByRole("button", { name: "Resolve On-Chain" }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "Review Settlement" }).hasAttribute("disabled")).toBe(
       true,
     );
   });
@@ -1986,7 +2001,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/settlement will not be repeated/)).toBeTruthy();
     expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledTimes(1);
@@ -2070,7 +2085,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/Settlement is unresolved/)).toBeTruthy();
     expect(
@@ -2129,7 +2144,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail("dispute-1");
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitForSuccessfulResolutionRecording(fetchMock);
     rendered.rerender(
       createElement(
@@ -2255,7 +2270,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitForSuccessfulResolutionRecording(fetchMock);
     rendered.unmount();
     await act(async () => {
@@ -2309,7 +2324,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitForSuccessfulResolutionRecording(fetchMock);
     runtime.wallet.walletState.isTestnet = false;
     rendered.rerender(
@@ -2376,7 +2391,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitForSuccessfulResolutionRecording(fetchMock);
     rendered.rerender(
       createElement(
@@ -2477,9 +2492,10 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    const resolveButton = await screen.findByRole("button", { name: "Resolve On-Chain" });
-    fireEvent.click(resolveButton);
-    fireEvent.click(resolveButton);
+    fireEvent.click(await screen.findByRole("button", { name: "Review Settlement" }));
+    const confirmButton = await screen.findByRole("button", { name: "Settle Dispute" });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
     await waitForSuccessfulResolutionRecording(fetchMock);
     expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/resolve"))).toHaveLength(
@@ -2603,7 +2619,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/Settlement is unresolved/)).toBeTruthy();
     expect(screen.getByText(transactionHash)).toBeTruthy();
@@ -2662,7 +2678,7 @@ describe("AdminDisputeDetailPage", () => {
       );
 
       renderDetail();
-      fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
 
       expect(await screen.findByText(/Settlement is unresolved/)).toBeTruthy();
       expect(screen.getByText(transactionHash)).toBeTruthy();
@@ -2718,7 +2734,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText("No timeline events yet.")).toBeTruthy();
     expect(
@@ -2813,16 +2829,16 @@ describe("AdminDisputeDetailPage", () => {
       );
 
       renderDetail();
-      await screen.findByText("Resolve Dispute On-chain");
+      await screen.findByText("Who Gets What");
       if (status !== "resolved_client") {
-        fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: status } });
+        chooseResolution(status);
       }
       if (status === "split_resolution") {
         fireEvent.change(screen.getByLabelText("Freelancer share in basis points"), {
           target: { value: input },
         });
       }
-      fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
 
       await waitFor(() => {
         expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledWith(
@@ -2882,14 +2898,12 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    await screen.findByText("Resolve Dispute On-chain");
-    fireEvent.change(screen.getByLabelText("Resolution"), {
-      target: { value: "split_resolution" },
-    });
+    await screen.findByText("Who Gets What");
+    chooseResolution("split_resolution");
     fireEvent.change(screen.getByLabelText("Freelancer share in basis points"), {
       target: { value: "4321" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     await waitFor(() => {
       expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledWith(
@@ -2947,7 +2961,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(await screen.findByText(/settlement will not be repeated/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(7);
@@ -2993,7 +3007,7 @@ describe("AdminDisputeDetailPage", () => {
       runtime.stellar.isDisputeAdminOnChain.mockReturnValueOnce(membership.promise);
 
       const rendered = renderDetail();
-      fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
       await waitFor(() => {
         expect(runtime.stellar.isDisputeAdminOnChain).toHaveBeenCalledTimes(1);
       });
@@ -3021,7 +3035,7 @@ describe("AdminDisputeDetailPage", () => {
     runtime.stellar.isDisputeAdminOnChain.mockReturnValueOnce(membership.promise);
 
     const rendered = renderDetail("dispute-1");
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitFor(() => {
       expect(runtime.stellar.isDisputeAdminOnChain).toHaveBeenCalledTimes(1);
     });
@@ -3030,7 +3044,7 @@ describe("AdminDisputeDetailPage", () => {
     membership.resolve(true);
 
     await waitFor(() => {
-      expect(screen.getByText("Resolve Dispute On-chain")).toBeTruthy();
+      expect(screen.getByText("Who Gets What")).toBeTruthy();
     });
     expect(runtime.stellar.resolveDisputeOnChain).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -3046,7 +3060,7 @@ describe("AdminDisputeDetailPage", () => {
     vi.stubGlobal("fetch", withSettlementAcknowledgments(fetchMock));
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
@@ -3093,7 +3107,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitFor(() => {
       expect(runtime.wallet.signTransaction).toHaveBeenCalledTimes(1);
     });
@@ -3138,7 +3152,7 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
@@ -3167,7 +3181,7 @@ describe("AdminDisputeDetailPage", () => {
     runtime.stellar.isDisputeAdminOnChain.mockReturnValueOnce(membership.promise);
 
     const rendered = renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     await waitFor(() => {
       expect(runtime.stellar.isDisputeAdminOnChain).toHaveBeenCalledTimes(1);
     });
@@ -3189,10 +3203,8 @@ describe("AdminDisputeDetailPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const rendered = renderDetail("dispute-1");
-    await screen.findByText("Resolve Dispute On-chain");
-    fireEvent.change(screen.getByLabelText("Resolution"), {
-      target: { value: "split_resolution" },
-    });
+    await screen.findByText("Who Gets What");
+    chooseResolution("split_resolution");
     fireEvent.change(screen.getByLabelText("Freelancer share in basis points"), {
       target: { value: "4321" },
     });
@@ -3213,19 +3225,43 @@ describe("AdminDisputeDetailPage", () => {
     );
 
     await waitFor(() => {
-      const resolution = screen.getByLabelText("Resolution");
-      const share = screen.getByLabelText("Freelancer share in basis points");
+      const resolution = document.querySelector('input[name="resolution-status"]:checked');
       const note = screen.getByLabelText("Resolution note");
-      if (
-        !(resolution instanceof HTMLSelectElement) ||
-        !(share instanceof HTMLInputElement) ||
-        !(note instanceof HTMLTextAreaElement)
-      ) {
+      if (!(resolution instanceof HTMLInputElement) || !(note instanceof HTMLTextAreaElement)) {
         throw new Error("Expected resolution controls.");
       }
       expect(resolution.value).toBe("resolved_client");
-      expect(share.value).toBe("0");
+      expect(screen.queryByLabelText("Freelancer share in basis points")).toBeNull();
       expect(note.value).toBe("");
     });
+  });
+
+  it("shows both amounts and waits for confirmation before settling", async () => {
+    const detail = createActiveDetail();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        response({ ...detail, escrow: { ...detail.escrow, amount: 200, asset: "" } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderDetail();
+    await screen.findByText("Who Gets What");
+    chooseResolution("split_resolution");
+    fireEvent.change(screen.getByLabelText("Freelancer share in basis points"), {
+      target: { value: "2500" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Review Settlement" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Settle This Dispute?")).toBeTruthy();
+    expect(within(dialog).getByText(/^50 .*\(25%\)$/)).toBeTruthy();
+    expect(within(dialog).getByText(/^150 .*\(75%\)$/)).toBeTruthy();
+    expect(runtime.stellar.resolveDisputeOnChain).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(runtime.stellar.resolveDisputeOnChain).not.toHaveBeenCalled();
   });
 });

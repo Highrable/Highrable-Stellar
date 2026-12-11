@@ -2,7 +2,7 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 source_of_truth: repository
 ---
 
@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- UI consistency pass, Step 2: design tokens centralised in `packages/ui/src/styles/tokens.css` (design tokens, `data-mode` accents, legacy aliases, legacy `--mode-*` moved from `apps/web/app/globals.css`) and mapped into Tailwind; Plus Jakarta Sans and JetBrains Mono now load app-wide from `app/layout.tsx`. Legacy tokens whose values differ are listed as not yet migrated (see [[frontend/Frontend Overview]], [[architecture/Frontend Architecture]]).
 - Landing-v3: how it works and the final invitation joined the pinned stage as full-screen panels, so every step above the footer crossfades instead of scrolling (see [[frontend/Frontend Overview]]).
 - Landing-v3: the hero joined the pinned stage as step 0 (`components/v3-stage.tsx`), so the phone stays still from the hero through all five strengths; text hand-off is staggered and the hero waves pause once hidden (see [[frontend/Frontend Overview]]).
 

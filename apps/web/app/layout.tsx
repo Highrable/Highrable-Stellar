@@ -10,9 +10,26 @@ import {
 import { AppShell } from "@/features/common/components/layout/app-shell";
 import { Analytics } from "@vercel/analytics/next";
 import "@repo/ui/globals.css";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+
 import type { Metadata } from "next";
 
 import "./globals.css";
+
+// App-wide fonts. The variables feed --hr-font-sans / --hr-font-mono in @repo/ui tokens.css.
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-jakarta",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400"],
+  display: "swap",
+  variable: "--font-jetbrains",
+});
 
 export const metadata: Metadata = {
   metadataBase: SEO_CONFIG.siteUrl,
@@ -52,7 +69,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
+    >
       <body>
         <AppProviders>
           <SeoJsonLd id="website-json-ld" data={buildWebsiteJsonLd()} />

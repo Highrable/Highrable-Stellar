@@ -2,7 +2,7 @@
 type: architecture
 area: frontend
 status: current
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 source_of_truth: repository
 ---
 
@@ -39,7 +39,7 @@ Avoid adding a vault note or architectural abstraction for every React component
 
 ## Shared UI boundary
 
-`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. Highrable-specific data fetching and workflow rules remain in `apps/web`.
+`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. All design tokens live in `packages/ui/src/styles/tokens.css`, imported by the package `globals.css`, which maps them into Tailwind `@theme inline` (see [[frontend/Frontend Overview]]). Highrable-specific data fetching and workflow rules remain in `apps/web`.
 
 ## Route gating and server/client split
 

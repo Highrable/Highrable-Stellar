@@ -96,7 +96,7 @@ export function validateResolutionShare(
     return {
       isValid: false,
       freelancerShareBps: null,
-      error: "Enter a whole-number freelancer share from 1 to 9999 bps.",
+      error: "Enter a whole number from 1 to 9999 basis points.",
     };
   }
 
@@ -117,7 +117,7 @@ export function validateResolutionShare(
     return {
       isValid: false,
       freelancerShareBps: null,
-      error: "Enter a whole-number freelancer share from 1 to 9999 bps.",
+      error: "Enter a whole number from 1 to 9999 basis points.",
     };
   }
 
@@ -329,14 +329,14 @@ export function deriveSettlementEligibility(
   if (!args.detail.escrow) {
     return {
       canSettle: false,
-      blockingReason: "Settlement is unavailable because the escrow mirror is missing.",
+      blockingReason: "Can't settle: Highrable has no saved copy of this escrow.",
     };
   }
 
   if (args.detail.escrow.status !== "disputed") {
     return {
       canSettle: false,
-      blockingReason: "Settlement is unavailable until the escrow mirror is disputed.",
+      blockingReason: "Can't settle until Highrable's copy of this escrow shows Disputed.",
     };
   }
 

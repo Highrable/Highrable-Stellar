@@ -165,7 +165,7 @@ function AdminAdminsContent() {
         const recovered = await recoverAdminMembershipOperation(operation.operationId);
         if (recovered.status === "pending") {
           setActionSuccess(
-            "The chain operation is pending confirmation. Use Reconcile to check its saved transaction.",
+            "Waiting for Stellar to confirm. Use Reconcile to check the saved transaction.",
           );
         } else {
           setActionSuccess(
@@ -273,7 +273,7 @@ function AdminAdminsContent() {
       <ProductPageHero
         meta={<AdminMark />}
         title="Dispute Admins"
-        description="Wallets that can review disputes. Grants take effect after the contract transaction is verified; revocations remove app access as soon as the request starts."
+        description="Wallets that can review disputes. A grant works once Stellar confirms the contract change. A revoke removes app access right away."
       />
 
       {actionError ? <Notice tone="danger">{actionError}</Notice> : null}

@@ -722,7 +722,7 @@ describe("administrator review-state propagation", () => {
     const adminView = renderAdmin();
     const admin = adminView.container;
 
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     expect(getReviewStatusControl(admin).value).toBe(
       scenario.initialStatus === "open" ? "under_review" : scenario.initialStatus,
     );
@@ -795,7 +795,7 @@ describe("administrator review-state propagation", () => {
     installHttpMock();
     const adminView = renderAdmin();
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_client_response" },
     });
@@ -839,7 +839,7 @@ describe("administrator review-state propagation", () => {
     installHttpMock();
     const adminView = renderAdmin();
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_freelancer_response" },
     });
@@ -870,7 +870,7 @@ describe("administrator review-state propagation", () => {
 
   it.each([
     { mode: "unauthorized" as const, heading: "Authentication Required" },
-    { mode: "forbidden" as const, heading: "Admin Access Forbidden" },
+    { mode: "forbidden" as const, heading: "No Admin Access" },
   ])(
     "closes protected administrator content after a %s status mutation",
     async ({ mode, heading }) => {
@@ -883,14 +883,14 @@ describe("administrator review-state propagation", () => {
       installHttpMock();
       const adminView = renderAdmin();
       const admin = adminView.container;
-      await within(admin).findByText("Moderator Workflow");
+      await within(admin).findByText("Case Actions");
       fireEvent.change(getReviewStatusControl(admin), {
         target: { value: "awaiting_client_response" },
       });
       fireEvent.click(within(admin).getByRole("button", { name: "Update Status" }));
 
       expect(await within(admin).findByRole("heading", { name: heading })).toBeTruthy();
-      expect(within(admin).queryByText("Moderator Workflow")).toBeNull();
+      expect(within(admin).queryByText("Case Actions")).toBeNull();
       expect(currentCase.status).toBe("under_review");
       expect(currentTimeline).toHaveLength(1);
 
@@ -924,7 +924,7 @@ describe("administrator review-state propagation", () => {
     const queryClient = createQueryClient();
     const adminView = renderAdmin(queryClient);
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_freelancer_response" },
     });
@@ -937,7 +937,7 @@ describe("administrator review-state propagation", () => {
     publishParticipantSubscriptions();
     expect(currentCase.status).toBe("awaiting_freelancer_response");
     expect(currentTimeline).toHaveLength(2);
-    expect((await within(admin).findByRole("alert")).textContent).toContain("status was saved");
+    expect((await within(admin).findByRole("alert")).textContent).toContain("Status saved");
 
     const participant = renderParticipant("client");
     expect(

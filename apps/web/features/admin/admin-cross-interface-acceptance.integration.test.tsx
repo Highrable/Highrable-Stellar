@@ -1570,9 +1570,9 @@ describe("C19 participant-to-administrator acceptance", () => {
     });
     fireEvent.click(within(admin.container).getByRole("button", { name: "Update Status" }));
     expect(
-      await within(admin.container).findByRole("heading", { name: "Admin Access Forbidden" }),
+      await within(admin.container).findByRole("heading", { name: "No Admin Access" }),
     ).toBeTruthy();
-    expect(within(admin.container).queryByText("Moderator Workflow")).toBeNull();
+    expect(within(admin.container).queryByText("Case Actions")).toBeNull();
     expect(getCase(opened.disputeId)).toEqual(beforeCase);
     expect(store.events.get(opened.disputeId)).toEqual(beforeEvents);
     expect(JSON.stringify(Array.from(runtime.convex.subscriptions.entries()))).toBe(
@@ -1592,7 +1592,7 @@ describe("C19 participant-to-administrator acceptance", () => {
 
   it.each([
     ["unauthorized", 401, "Authentication Required"],
-    ["forbidden", 403, "Admin Access Forbidden"],
+    ["forbidden", 403, "No Admin Access"],
   ] as const)("prevents protected queue reads for a %s session", async (mode, status, heading) => {
     httpRuntime.sessionMode = mode;
     const fetchMock = installHttpMock();

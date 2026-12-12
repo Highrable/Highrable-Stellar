@@ -255,7 +255,7 @@ function AdminDisputeDetailActions({
       {canRetryMarkDisputed ? (
         <Button type="button" size="sm" onClick={onRetryMarkDisputed} disabled={isSubmitting}>
           <RotateCcw className="size-4" aria-hidden="true" />
-          {isSubmitting ? "Retrying..." : "Retry mark_disputed"}
+          {isSubmitting ? "Retrying…" : "Retry Marking on Stellar"}
         </Button>
       ) : null}
     </div>
@@ -508,7 +508,7 @@ function AdminAssignmentWorkspace({
       </div>
       {isOwner && isMembershipLoading ? (
         <Notice tone="info" role="status" className="mt-4">
-          Loading eligible dispute admins. Assignment remains disabled until membership is verified.
+          Loading admins. You can assign once the list is checked.
         </Notice>
       ) : null}
       {isOwner && isMembershipError ? (
@@ -561,20 +561,20 @@ function AdminModeratorWorkspace({
 }: IAdminModeratorWorkspaceProps) {
   return (
     <AdminSection
-      title="Moderator Workflow"
-      description="Add internal context or request a party response without leaving the case record."
+      title="Case Actions"
+      description="Add an internal note or ask one side to respond."
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           <label htmlFor="moderator-note" className="text-label text-ink">
-            Moderator note
+            Admin Note
           </label>
           <Textarea
             id="moderator-note"
             value={moderatorNote}
             onChange={(event) => onModeratorNoteChange(event.target.value)}
             className="min-h-36"
-            placeholder="Add context for the dispute timeline."
+            placeholder="Add context. It appears in the dispute timeline."
             disabled={isSubmitting}
             maxLength={MAX_MODERATOR_NOTE_LENGTH}
           />
@@ -1179,7 +1179,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
 
     if (!detail || !canClaimCurrentDispute) {
       const nextWarning =
-        "Claim requires an unassigned, nonterminal case and a verified nonparticipant admin wallet.";
+        "You can claim a case only if it's open and unassigned, and you're a verified admin who isn't part of it.";
       setActionError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1204,7 +1204,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
         }
         setAssignmentRefreshFailed(true);
         setActionError(
-          "The case was claimed, but the detail could not be refreshed. Retry the read; the claim will not be repeated.",
+          "Case claimed, but the page didn't refresh. Refresh it. The claim won't run twice.",
         );
       } else {
         setActionError(error instanceof Error ? error.message : "Could not claim the case.");
@@ -1246,8 +1246,8 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           : isSettlementAttemptActive
             ? "Reassignment is unavailable while a settlement attempt is active."
             : !canAssignCurrentDispute
-              ? "Only a verified nonparticipant owner can assign this case after membership is loaded."
-              : "Select an active, nonparticipant dispute admin.";
+              ? "Only the verified owner, who isn't part of this case, can assign it."
+              : "Choose an active admin who isn't part of this case.";
         setActionError(nextWarning);
         showWarningToast(nextWarning);
         return;
@@ -1274,7 +1274,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           }
           setAssignmentRefreshFailed(true);
           setActionError(
-            "The case assignment was saved, but the detail could not be refreshed. Retry the read; the assignment will not be repeated.",
+            "Assignment saved, but the page didn't refresh. Refresh it. The assignment won't run twice.",
           );
         } else {
           setActionError(
@@ -1315,7 +1315,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     );
 
     if (!sanitizedModeratorNote) {
-      const nextWarning = "Write a moderator note before submitting.";
+      const nextWarning = "Write a note first.";
       setActionError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1327,11 +1327,13 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     try {
       await postAdminModeratorNote(disputeId, sanitizedModeratorNote);
       setModeratorNote("");
-      setActionSuccess("Moderator note added.");
+      setActionSuccess("Note added.");
       await loadDetail();
     } catch (nextError) {
       handleProtectedApiError(nextError);
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to add note.");
+      setActionError(
+        nextError instanceof Error ? nextError.message : "Note wasn't added. Try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1376,10 +1378,12 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       if (statusWriteSucceeded) {
         setReviewStatusRefreshFailed(true);
         setActionError(
-          "Review status was saved, but the detail could not be refreshed. Retry the read; the status mutation will not be repeated.",
+          "Status saved, but the page didn't refresh. Refresh it. The status change won't run twice.",
         );
       } else {
-        setActionError(nextError instanceof Error ? nextError.message : "Failed to update status.");
+        setActionError(
+          nextError instanceof Error ? nextError.message : "Status wasn't updated. Try again.",
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -1497,7 +1501,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
         stellarExpertUrl: getTxExplorerUrl(txResult.txHash),
       });
 
-      setActionSuccess("On-chain mark_disputed retry succeeded.");
+      setActionSuccess("Marked as disputed on Stellar.");
       await loadDetail();
     } catch (nextError) {
       handleProtectedApiError(nextError);
@@ -1641,19 +1645,18 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     return (
       <Notice tone="danger">
         {detailError.status === 401
-          ? "Admin authentication is required before this dispute can be read."
+          ? "Sign in as an admin to view this dispute."
           : detailError.status === 403
-            ? "Admin access is forbidden for this dispute request."
+            ? "This wallet can't view this dispute."
             : assignmentRefreshFailed
-              ? "The assignment was saved, but the detail refresh failed. Retry the read; the assignment mutation will not be repeated."
+              ? "Assignment saved, but the page didn't refresh. Refresh it. The assignment won't run twice."
               : reviewStatusRefreshFailed
-                ? "Review status was saved, but the detail refresh failed. Retry the read; the status mutation will not be repeated."
+                ? "Status saved, but the page didn't refresh. Refresh it. The status change won't run twice."
                 : settlement.refreshError
                   ? settlement.refreshError
                   : isAdminNetworkError(detailError)
-                    ? "The dispute detail could not be reached. Check your connection and retry."
-                    : getAdminApiErrorMessage(detailError) ||
-                      "Dispute detail could not be loaded."}{" "}
+                    ? "Couldn't reach the dispute. Check your connection and try again."
+                    : getAdminApiErrorMessage(detailError) || "Couldn't load the dispute."}{" "}
         <Button
           type="button"
           variant="outline"
@@ -1729,9 +1732,9 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
 
       {canShowRetryMarkDisputed ? (
         <Notice tone="danger">
-          The previous on-chain dispute mark failed. Retry will attempt mark_disputed again and sync
-          escrow status. This starts a new chain operation; the failure label alone does not
-          establish transaction retry safety.
+          Marking this dispute on Stellar failed. Retry sends a new Stellar transaction, then
+          refreshes the escrow status. Check Stellar first: a failed label alone doesn't prove the
+          old transaction didn't go through.
         </Notice>
       ) : null}
 
@@ -1804,8 +1807,8 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
 
       {!isReadOnlyDispute && !isAssignedAdmin ? (
         <Notice tone="warning">
-          Assign this case to your wallet before adding moderator notes, changing review status, or
-          starting settlement.
+          Assign this case to your wallet before adding notes, changing review status, or starting
+          settlement.
         </Notice>
       ) : null}
 

@@ -779,7 +779,7 @@ describe("protected administrator pages", () => {
     const detail = renderPage("detail", queue.queryClient);
     expect(await screen.findByRole("link", { name: "Open case-proof.pdf" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Update Status" }));
-    expect(await screen.findByRole("heading", { name: "Admin Access Forbidden" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No Admin Access" })).toBeTruthy();
     expect(screen.queryByText("case-proof.pdf")).toBeNull();
     expect(vi.mocked(resolveDisputeOnChain)).not.toHaveBeenCalled();
     expect(resolutionRequests).toHaveLength(0);
@@ -897,7 +897,7 @@ describe("protected administrator pages", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       expect(screen.queryByText("Protected detail record")).toBeNull();
@@ -1361,7 +1361,7 @@ describe("protected administrator pages", () => {
 
   it.each([
     ["queue", 401, "Authentication Required"],
-    ["detail", 403, "Admin Access Forbidden"],
+    ["detail", 403, "No Admin Access"],
   ] as const)(
     "removes cached protected %s data after a page-level %s",
     async (page, status, heading) => {
@@ -1430,7 +1430,7 @@ describe("protected administrator pages", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       await waitFor(() => {
@@ -1663,7 +1663,7 @@ describe("protected administrator pages", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       expect(screen.queryByText("Protected queue record")).toBeNull();
@@ -1711,7 +1711,7 @@ describe("protected administrator pages", () => {
     await waitFor(() => expect(membershipReads).toBe(3));
     expect(screen.getByText("Protected queue record")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Authentication Required" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Admin Access Forbidden" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "No Admin Access" })).toBeNull();
   });
 
   it("retries only retryable queue reads and performs no writes", async () => {

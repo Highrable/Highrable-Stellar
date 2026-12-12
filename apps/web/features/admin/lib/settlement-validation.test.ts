@@ -186,14 +186,14 @@ describe("settlement eligibility", () => {
         ...baseInput,
         detail: { ...baseDetail, escrow: null },
       }).blockingReason,
-    ).toContain("mirror is missing");
+    ).toContain("no saved copy");
 
     expect(
       deriveSettlementEligibility({
         ...baseInput,
         detail: { ...baseDetail, escrow: { status: "funded" } },
       }).blockingReason,
-    ).toContain("mirror is disputed");
+    ).toContain("shows Disputed");
   });
 
   it.each(["started", "signed", "submission_unknown", "submitted"] as const)(

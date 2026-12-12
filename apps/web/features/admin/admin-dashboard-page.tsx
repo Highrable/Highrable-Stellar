@@ -63,7 +63,7 @@ export function AdminDashboardContent() {
     return [
       { label: "Users", value: metrics.users.total, note: "Known wallets" },
       { label: "Jobs", value: metrics.jobs.total, note: "Posted, any status" },
-      { label: "Payment Holds", value: metrics.escrows.total, note: "Escrow records" },
+      { label: "Payment Holds", value: metrics.escrows.total, note: "All payment holds" },
       { label: "Disputes", value: metrics.disputes.total, note: "All review cases" },
     ];
   }, [metrics]);
@@ -215,7 +215,7 @@ export function AdminDashboardContent() {
           <section aria-labelledby="lifecycle" className="grid gap-3">
             <SectionHeading
               id="lifecycle"
-              title="Lifecycle Breakdown"
+              title="By Status"
               description="How users, jobs, payment holds and disputes are spread across states."
             />
             <AdminBreakdownMatrix groups={lifecycleGroups} />

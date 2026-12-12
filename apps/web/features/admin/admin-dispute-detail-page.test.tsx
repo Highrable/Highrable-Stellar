@@ -464,8 +464,8 @@ describe("AdminDisputeDetailPage", () => {
 
   it.each([
     [400, "This dispute request is invalid."],
-    [401, "Admin authentication is required before this dispute can be read."],
-    [403, "Admin access is forbidden for this dispute request."],
+    [401, "Sign in as an admin to view this dispute."],
+    [403, "This wallet can't view this dispute."],
     [404, "Dispute not found."],
   ])("distinguishes HTTP %s detail failures", async (status, message) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ error: message }, status)));
@@ -489,7 +489,7 @@ describe("AdminDisputeDetailPage", () => {
       renderDetail();
 
       expect(await screen.findByText("No timeline events yet.")).toBeTruthy();
-      expect(screen.queryByText("Moderator Workflow")).toBeNull();
+      expect(screen.queryByText("Case Actions")).toBeNull();
       expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     },
   );
@@ -529,7 +529,7 @@ describe("AdminDisputeDetailPage", () => {
     renderDetail();
 
     await screen.findByText("No timeline events yet.");
-    expect(screen.queryByText("Moderator Workflow")).toBeNull();
+    expect(screen.queryByText("Case Actions")).toBeNull();
   });
 
   it("does not render claim for participant or terminal cases", async () => {
@@ -607,9 +607,7 @@ describe("AdminDisputeDetailPage", () => {
 
     const assignment = await screen.findByLabelText("Assign case to dispute admin");
     expect(assignment).toHaveProperty("disabled", true);
-    expect(
-      screen.getByText(/Assignment remains disabled until membership is verified/),
-    ).toBeTruthy();
+    expect(screen.getByText(/You can assign once the list is checked/)).toBeTruthy();
 
     resolveMembership(response({ error: "Membership read failed." }, 500));
     await waitFor(() => {
@@ -738,7 +736,7 @@ describe("AdminDisputeDetailPage", () => {
     const assignment = await screen.findByLabelText("Assign case to dispute admin");
     fireEvent.change(assignment, { target: { value: secondAdminWallet } });
 
-    expect(await screen.findByText(/assignment was saved/)).toBeTruthy();
+    expect(await screen.findByText(/Assignment saved/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(
       ((await screen.findByLabelText("Assign case to dispute admin")) as HTMLSelectElement).value,
@@ -859,7 +857,7 @@ describe("AdminDisputeDetailPage", () => {
     }
     const invalidateQueueSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-    await screen.findByText("Moderator Workflow");
+    await screen.findByText("Case Actions");
     fireEvent.change(screen.getByLabelText("Review status"), {
       target: { value: "awaiting_client_response" },
     });
@@ -908,7 +906,7 @@ describe("AdminDisputeDetailPage", () => {
       vi.stubGlobal("fetch", withSettlementAcknowledgments(fetchMock));
 
       renderDetail();
-      await screen.findByText("Moderator Workflow");
+      await screen.findByText("Case Actions");
       fireEvent.click(screen.getByRole("button", { name: "Update Status" }));
 
       await waitFor(() => {
@@ -942,7 +940,7 @@ describe("AdminDisputeDetailPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderDetail();
-    await screen.findByText("Moderator Workflow");
+    await screen.findByText("Case Actions");
     fireEvent.click(screen.getByRole("button", { name: "Update Status" }));
 
     await waitFor(() => {
@@ -965,7 +963,7 @@ describe("AdminDisputeDetailPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderDetail();
-    await screen.findByText("Moderator Workflow");
+    await screen.findByText("Case Actions");
     fireEvent.change(screen.getByLabelText("Review status"), {
       target: { value: "awaiting_freelancer_response" },
     });
@@ -1006,14 +1004,14 @@ describe("AdminDisputeDetailPage", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderDetail();
-    await screen.findByText("Moderator Workflow");
+    await screen.findByText("Case Actions");
     fireEvent.change(screen.getByLabelText("Review status"), {
       target: { value: "awaiting_freelancer_response" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Update Status" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("status was saved");
+      expect(screen.getByRole("alert").textContent).toContain("Status saved");
     });
     expect(fetchMock).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -1029,7 +1027,7 @@ describe("AdminDisputeDetailPage", () => {
     renderDetail();
 
     expect(await screen.findByText("No timeline events yet.")).toBeTruthy();
-    expect(screen.queryByText("Moderator Workflow")).toBeNull();
+    expect(screen.queryByText("Case Actions")).toBeNull();
     expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     expect(screen.getByText(/Status: Resolved: Client/)).toBeTruthy();
   });
@@ -1134,8 +1132,8 @@ describe("AdminDisputeDetailPage", () => {
     expect(screen.getByText("Deleted")).toBeTruthy();
     expect(screen.getByText("Blocked")).toBeTruthy();
     expect(screen.getByText("Unsupported state.pdf")).toBeTruthy();
-    expect(screen.getByText(/does not indicate deletion/)).toBeTruthy();
-    expect(screen.getByText(/Refreshing the detail may recover it/)).toBeTruthy();
+    expect(screen.getByText(/doesn't mean it was deleted/)).toBeTruthy();
+    expect(screen.getByText(/Refreshing the page may bring it back/)).toBeTruthy();
     expect(screen.queryByText("No evidence attached.")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open No storage URL.pdf" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Open Unsafe reference" })).toBeNull();
@@ -1268,7 +1266,7 @@ describe("AdminDisputeDetailPage", () => {
 
   it.each([
     [404, "Dispute not found."],
-    [403, "Admin access is forbidden for this dispute request."],
+    [403, "This wallet can't view this dispute."],
   ] as const)(
     "removes loaded evidence after a detail refresh returns %s",
     async (status, message) => {
@@ -1342,7 +1340,7 @@ describe("AdminDisputeDetailPage", () => {
 
       expect(shareInput.value).toBe(input);
       expect(shareInput.getAttribute("aria-invalid")).toBe("true");
-      expect(screen.getByText(/whole-number freelancer share|whole-number digits/)).toBeTruthy();
+      expect(screen.getByText(/from 1 to 9999 basis points|whole-number digits/)).toBeTruthy();
       expect(
         screen.getByRole("button", { name: "Review Settlement" }).getAttribute("disabled"),
       ).not.toBeNull();
@@ -2004,7 +2002,7 @@ describe("AdminDisputeDetailPage", () => {
     renderDetail();
     await settleFromPanel();
 
-    expect(await screen.findByText(/settlement will not be repeated/)).toBeTruthy();
+    expect(await screen.findByText(/Settlement won't run twice/)).toBeTruthy();
     expect(runtime.stellar.resolveDisputeOnChain).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/resolve"))).toHaveLength(
       3,
@@ -2964,7 +2962,7 @@ describe("AdminDisputeDetailPage", () => {
     renderDetail();
     await settleFromPanel();
 
-    expect(await screen.findByText(/settlement will not be repeated/)).toBeTruthy();
+    expect(await screen.findByText(/Settlement won't run twice/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(7);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 

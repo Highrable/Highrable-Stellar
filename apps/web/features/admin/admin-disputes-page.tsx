@@ -166,7 +166,7 @@ function AdminDisputesContent() {
       if (assignmentWriteSucceeded) {
         setAssignmentRefreshFailed(true);
         setAssignmentError(
-          "The case assignment was saved, but the queue could not be refreshed. Retry the read; the assignment will not be repeated.",
+          "Assignment saved, but the queue didn't refresh. Refresh it. The assignment won't run twice.",
         );
       } else {
         setAssignmentError(error instanceof Error ? error.message : "Case assignment failed.");

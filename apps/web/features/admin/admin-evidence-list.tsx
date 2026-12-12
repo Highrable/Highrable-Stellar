@@ -85,23 +85,22 @@ function EvidenceStateMessage({
       <p className="text-body-sm font-semibold text-danger-text">{stateLabel}</p>
       {state === "missing" ? (
         <p className="text-caption leading-relaxed text-ink-2">
-          The referenced attachment was not returned. This does not indicate deletion.
+          This file wasn't returned. That doesn't mean it was deleted.
         </p>
       ) : null}
       {state === "blocked" || state === "deleted" ? (
         <p className="text-caption leading-relaxed text-ink-2">
-          The returned attachment is {state} and cannot be opened from this view.
+          This file is {state} and can't be opened here.
         </p>
       ) : null}
       {state === "invalid" ? (
         <p className="text-caption leading-relaxed text-ink-2">
-          The attachment has a malformed or unsafe opening URL, or an unsupported status.
+          This file's link is broken or unsafe, or its status isn't supported.
         </p>
       ) : null}
       {state === "url_unavailable" ? (
         <p className="text-caption leading-relaxed text-ink-2">
-          No opening URL is available. Refreshing the detail may recover it, but recovery is not
-          guaranteed.
+          No link to open this file. Refreshing the page may bring it back.
         </p>
       ) : null}
       {referenceId ? (

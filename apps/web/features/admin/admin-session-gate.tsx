@@ -237,9 +237,9 @@ export function AdminSessionGate({
 
     return (
       <AdminSessionPanel
-        title="Admin Access Forbidden"
+        title="No Admin Access"
         kind="blocked"
-        description="This wallet is not authorized for the protected admin page."
+        description="This wallet isn't an admin."
       >
         <Notice tone="danger" className="w-full">
           {forcedAccessError.message}
@@ -260,7 +260,7 @@ export function AdminSessionGate({
     return (
       <AdminSessionPanel
         title="Checking Admin Access"
-        description="Verifying the signed session and admin capabilities."
+        description="Checking that this wallet is an admin."
       />
     );
   }
@@ -299,11 +299,11 @@ export function AdminSessionGate({
       <AdminSessionPanel
         title="Authenticate Connected Admin Wallet"
         kind="sign-in"
-        description="The current session belongs to a different wallet. Verify the connected external wallet before continuing."
+        description="You're signed in with a different wallet. Sign in with the connected wallet to continue."
       >
         <Notice tone="danger" className="w-full">
-          The signed session belongs to a different wallet. Authenticate the connected external
-          wallet to check its admin access.
+          You're signed in with a different wallet. Sign in with the connected wallet to check its
+          admin access.
         </Notice>
         <Button
           type="button"
@@ -320,7 +320,7 @@ export function AdminSessionGate({
   if (sessionQuery.error?.status === 403 || (sessionQuery.data && !isAuthorized)) {
     return (
       <AdminSessionPanel
-        title="Admin Access Forbidden"
+        title="No Admin Access"
         kind="blocked"
         description="The verified wallet does not have the capability required for this page."
       >

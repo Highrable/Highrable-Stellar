@@ -445,7 +445,7 @@ describe("AdminDisputesPage", () => {
     const assignment = await screen.findByLabelText("Assign DSP-001");
     fireEvent.change(assignment, { target: { value: secondAdminWallet } });
 
-    expect(await screen.findByText(/assignment was saved/)).toBeTruthy();
+    expect(await screen.findByText(/Assignment saved/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry read" }));
     expect(await screen.findByTitle(secondAdminWallet)).toBeTruthy();
     expect(

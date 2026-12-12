@@ -264,7 +264,9 @@ export function useAdminSettlement(params: IUseAdminSettlementParams): IUseAdmin
   const assertExecutionCurrent = useCallback(
     (token: TSettlementExecutionToken): void => {
       if (!isExecutionCurrent(token)) {
-        throw new Error("Settlement execution context changed; stopping the obsolete attempt.");
+        throw new Error(
+          "The case changed during settlement, so it stopped. Reconcile, then try again.",
+        );
       }
     },
     [isExecutionCurrent],
@@ -309,11 +311,11 @@ export function useAdminSettlement(params: IUseAdminSettlementParams): IUseAdmin
 
       if (detailResult.status === "rejected") {
         setRefreshError(
-          "Settlement state changed, but the dispute detail could not be refreshed. Retry the read; settlement will not be repeated.",
+          "Settlement saved, but the page didn't refresh. Refresh it. Settlement won't run twice.",
         );
       } else if (queueResult.status === "rejected") {
         setRefreshError(
-          "Settlement state changed, but the dispute queue could not be refreshed. Retry the read; settlement will not be repeated.",
+          "Settlement saved, but the queue didn't refresh. Refresh it. Settlement won't run twice.",
         );
       } else {
         setRefreshError(null);

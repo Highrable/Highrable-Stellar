@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-11
 
+- Frontend Overview: added `docs/ui/UI-GUIDE.md` (Step 7).
 - Feature Slices: Admin wording (Step 6 done).
 - Feature Slices: Dashboard and small shared pieces wording.
 - Feature Slices: Cancellations and Work Submissions wording.

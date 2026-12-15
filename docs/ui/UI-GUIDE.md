@@ -13,11 +13,11 @@ Source code wins over this guide. If they disagree, check the code, then fix thi
 
 Every screen runs in one of three modes, set by `data-mode` on the page.
 
-| Mode | Who | Accent |
-| --- | --- | --- |
-| `freelancer` | Finds work and gets paid | Orange |
-| `client` | Posts jobs and pays | Yellow, with dark text on filled buttons |
-| `admin` | Reviews disputes and manages admins | Same as freelancer |
+| Mode         | Who                                 | Accent                                   |
+| ------------ | ----------------------------------- | ---------------------------------------- |
+| `freelancer` | Finds work and gets paid            | Orange                                   |
+| `client`     | Posts jobs and pays                 | Yellow, with dark text on filled buttons |
+| `admin`      | Reviews disputes and manages admins | Same as freelancer                       |
 
 Rules:
 
@@ -28,13 +28,13 @@ Rules:
 
 ## 2. Where things live
 
-| What | Where |
-| --- | --- |
-| Shared component library | `packages/ui/src/components/highrable/` (`core`, `forms`, `modals`, `profile`, `social`, `admin`) |
-| shadcn base controls (`Button`, `Select`, `Dialog`, `Checkbox`…) | `packages/ui/src/components/ui/` |
-| Tokens | `packages/ui/src/styles/tokens.css` (values) and `globals.css` (Tailwind names) |
-| App-level shared pieces | `apps/web/features/common` (page header, toasts, `TermHint`, `toFriendlyError`, `MONEY_WORDS`) |
-| Feature screens | `apps/web/features/<feature>/` |
+| What                                                             | Where                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Shared component library                                         | `packages/ui/src/components/highrable/` (`core`, `forms`, `modals`, `profile`, `social`, `admin`) |
+| shadcn base controls (`Button`, `Select`, `Dialog`, `Checkbox`…) | `packages/ui/src/components/ui/`                                                                  |
+| Tokens                                                           | `packages/ui/src/styles/tokens.css` (values) and `globals.css` (Tailwind names)                   |
+| App-level shared pieces                                          | `apps/web/features/common` (page header, toasts, `TermHint`, `toFriendlyError`, `MONEY_WORDS`)    |
+| Feature screens                                                  | `apps/web/features/<feature>/`                                                                    |
 
 Import library components by path, for example:
 
@@ -51,29 +51,29 @@ Use tokens for every colour, radius and text size. No hex values, no `gray-500`,
 
 ### Colour
 
-| Use | Classes |
-| --- | --- |
-| Text | `text-ink` (main), `text-ink-2` (secondary), `text-ink-3` (hints, meta) |
-| Backgrounds | `bg-canvas` (page), `bg-surface` (cards), `bg-surface-sunken` (wells, table heads, inner panels) |
-| Borders | `border-line`, `border-line-strong` |
+| Use         | Classes                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Text        | `text-ink` (main), `text-ink-2` (secondary), `text-ink-3` (hints, meta)                              |
+| Backgrounds | `bg-canvas` (page), `bg-surface` (cards), `bg-surface-sunken` (wells, table heads, inner panels)     |
+| Borders     | `border-line`, `border-line-strong`                                                                  |
 | Mode accent | `bg-accent-fill text-accent-on` (filled), `text-accent-text`, `bg-accent-soft`, `border-accent-line` |
-| Status | `{success,warning,danger,info}-{text,soft,line}`, plus `bg-danger-fill` for danger buttons |
-| Focus | `outline-focus` |
+| Status      | `{success,warning,danger,info}-{text,soft,line}`, plus `bg-danger-fill` for danger buttons           |
+| Focus       | `outline-focus`                                                                                      |
 
 Some older `--mode-*` and `--primary` tokens still exist for pages that weren't restyled. Don't use them in new code.
 
 ### Text sizes
 
-| Class | Size | Use |
-| --- | --- | --- |
-| `text-page-title` | 28px bold | The one `h1` on a page |
-| `text-section-title` | 18px semibold | Section and dialog titles |
-| `text-card-title` | 16px semibold | Card and panel titles |
-| `text-body` | 15px | Main reading text |
-| `text-body-sm` | 14px | Most UI text, notices, table cells |
-| `text-label` | 14px medium | Form labels |
-| `text-caption` | 13px | Hints, meta lines, timestamps |
-| `text-amount-lg`, `text-amount` | 32px, 16px | Money figures |
+| Class                           | Size          | Use                                |
+| ------------------------------- | ------------- | ---------------------------------- |
+| `text-page-title`               | 28px bold     | The one `h1` on a page             |
+| `text-section-title`            | 18px semibold | Section and dialog titles          |
+| `text-card-title`               | 16px semibold | Card and panel titles              |
+| `text-body`                     | 15px          | Main reading text                  |
+| `text-body-sm`                  | 14px          | Most UI text, notices, table cells |
+| `text-label`                    | 14px medium   | Form labels                        |
+| `text-caption`                  | 13px          | Hints, meta lines, timestamps      |
+| `text-amount-lg`, `text-amount` | 32px, 16px    | Money figures                      |
 
 Monospace (`font-mono`) is only for wallet addresses, transaction IDs and hashes.
 
@@ -85,28 +85,28 @@ Monospace (`font-mono`) is only for wallet addresses, transaction IDs and hashes
 
 ## 4. Components to reach for
 
-| Need | Use | Notes |
-| --- | --- | --- |
-| Page title, description, actions | `ProductPageHero` (`features/common`) | One per page |
-| Card or panel | `Card` (`highrable/core/card`) | `variant="product"` for work pages, `"social"` for community pages |
-| Section title inside a page | `SectionHeading` | Has `action` for a button on the right |
-| Message on the page | `Notice` | `tone`: `info`, `success`, `warning`, `danger`, `neutral`. Optional `title` and `action` |
-| Status chip | `StatusBadge` | `tone`: `neutral`, `info`, `success`, `warning`, `danger`. Text in Title Case |
-| Empty list or page | `EmptyState` | Needs `icon`, `title`, one-line `description`, and usually one `action`. `size="page"` for a whole page |
-| Loading | `PageLoadingState` (whole page), `SkeletonGroup` + `Skeleton` (sections) | Skeletons match the shape of what's coming |
-| Label and value pairs | `DetailList` | Job facts, payment details |
-| Row of numbers | `StatRow` | Each item can have a `note` |
-| Form field | `Field` with `TextInput` / `TextArea` (`highrable/forms/text-input`) or `Select` | `Field` handles label, hint, error and "(Optional)" |
-| Pick one of a few | `ChoiceCard`, `SegmentedControl` | |
-| Confirm an action | `ConfirmDialog` | `tone="danger"` when money or access is removed. Use `pending` and `pendingLabel` while it runs |
-| General dialog / side sheet | `Modal`, `SidePanel` | |
-| Wallet approval progress | `TransactionProgress` | One line per approval |
-| Money totals | `MoneySummary` | |
-| Result of an important action | `Outcome` | Past tense title, what changed, what's next |
-| Small icon box | `IconTile` | `tone="accent"` follows the mode |
-| Explain a crypto or money word | `TermHint` (`features/common`) | Terms live in `PLAIN_TERMS` |
-| Fold-away explanation | `SafetyInfoDisclosure` | |
-| Toasts | `showSuccessToast`, `showWarningToast`, `showErrorToast` (`features/common`) | Short, one sentence |
+| Need                             | Use                                                                              | Notes                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Page title, description, actions | `ProductPageHero` (`features/common`)                                            | One per page                                                                                            |
+| Card or panel                    | `Card` (`highrable/core/card`)                                                   | `variant="product"` for work pages, `"social"` for community pages                                      |
+| Section title inside a page      | `SectionHeading`                                                                 | Has `action` for a button on the right                                                                  |
+| Message on the page              | `Notice`                                                                         | `tone`: `info`, `success`, `warning`, `danger`, `neutral`. Optional `title` and `action`                |
+| Status chip                      | `StatusBadge`                                                                    | `tone`: `neutral`, `info`, `success`, `warning`, `danger`. Text in Title Case                           |
+| Empty list or page               | `EmptyState`                                                                     | Needs `icon`, `title`, one-line `description`, and usually one `action`. `size="page"` for a whole page |
+| Loading                          | `PageLoadingState` (whole page), `SkeletonGroup` + `Skeleton` (sections)         | Skeletons match the shape of what's coming                                                              |
+| Label and value pairs            | `DetailList`                                                                     | Job facts, payment details                                                                              |
+| Row of numbers                   | `StatRow`                                                                        | Each item can have a `note`                                                                             |
+| Form field                       | `Field` with `TextInput` / `TextArea` (`highrable/forms/text-input`) or `Select` | `Field` handles label, hint, error and "(Optional)"                                                     |
+| Pick one of a few                | `ChoiceCard`, `SegmentedControl`                                                 |                                                                                                         |
+| Confirm an action                | `ConfirmDialog`                                                                  | `tone="danger"` when money or access is removed. Use `pending` and `pendingLabel` while it runs         |
+| General dialog / side sheet      | `Modal`, `SidePanel`                                                             |                                                                                                         |
+| Wallet approval progress         | `TransactionProgress`                                                            | One line per approval                                                                                   |
+| Money totals                     | `MoneySummary`                                                                   |                                                                                                         |
+| Result of an important action    | `Outcome`                                                                        | Past tense title, what changed, what's next                                                             |
+| Small icon box                   | `IconTile`                                                                       | `tone="accent"` follows the mode                                                                        |
+| Explain a crypto or money word   | `TermHint` (`features/common`)                                                   | Terms live in `PLAIN_TERMS`                                                                             |
+| Fold-away explanation            | `SafetyInfoDisclosure`                                                           |                                                                                                         |
+| Toasts                           | `showSuccessToast`, `showWarningToast`, `showErrorToast` (`features/common`)     | Short, one sentence                                                                                     |
 
 Buttons come from `packages/ui/src/components/ui/button.tsx`:
 
@@ -158,18 +158,18 @@ Buttons come from `packages/ui/src/components/ui/button.tsx`:
 
 Use one name for each thing. The constants are in `apps/web/features/common/lib/money-words.ts` (`MONEY_WORDS`).
 
-| Say | For | Don't say |
-| --- | --- | --- |
-| payment hold | The job's money locked in the Stellar contract | escrow, set aside, secured payment |
-| Fund Payment | Client puts money in | Secure Payment, Set Aside Payment |
-| Create Payment Hold / Lock the Money | The two wallet approvals when funding | Funding Payment Hold… |
-| Payment Secured | Status after funding | Verified Funded, Funds Protected |
-| Release Payment / Payment Released | Client pays the freelancer | Complete Escrow |
-| USDC | The stablecoin, in labels, amounts and messages | digital dollar (only allowed as the explainer next to the USDC choice and in `TermHint`) |
-| Quick Job | A one-payment job | Micro Gig, Gig |
-| Milestone Project | A job paid in milestones | |
-| View on Stellar | Link to a transaction | View on Stellar Expert, Explorer |
-| Highrable Reviewer | The admin, as participants see them | Dispute admin, Moderator |
+| Say                                  | For                                             | Don't say                                                                                |
+| ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| payment hold                         | The job's money locked in the Stellar contract  | escrow, set aside, secured payment                                                       |
+| Fund Payment                         | Client puts money in                            | Secure Payment, Set Aside Payment                                                        |
+| Create Payment Hold / Lock the Money | The two wallet approvals when funding           | Funding Payment Hold…                                                                    |
+| Payment Secured                      | Status after funding                            | Verified Funded, Funds Protected                                                         |
+| Release Payment / Payment Released   | Client pays the freelancer                      | Complete Escrow                                                                          |
+| USDC                                 | The stablecoin, in labels, amounts and messages | digital dollar (only allowed as the explainer next to the USDC choice and in `TermHint`) |
+| Quick Job                            | A one-payment job                               | Micro Gig, Gig                                                                           |
+| Milestone Project                    | A job paid in milestones                        |                                                                                          |
+| View on Stellar                      | Link to a transaction                           | View on Stellar Expert, Explorer                                                         |
+| Highrable Reviewer                   | The admin, as participants see them             | Dispute admin, Moderator                                                                 |
 
 Admin screens can say "escrow" when they mean the Stellar contract itself or Highrable's saved copy of it. Everywhere else it's "payment hold".
 

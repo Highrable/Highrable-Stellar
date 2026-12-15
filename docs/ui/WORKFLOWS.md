@@ -21,18 +21,18 @@ Applies to all three modes: **Freelancer** (orange accent), **Client** (yellow a
 
 One name per thing. Constants in `apps/web/features/common/lib/money-words.ts`; hints in `PLAIN_TERMS` (`apps/web/features/common/components/term-hint.tsx`).
 
-| Use | For | Replaces |
-| --- | --- | --- |
-| payment hold | The job's money locked in a Stellar smart contract | escrow, set aside payment, secured payment, payment steps |
-| Fund Payment | Client button that puts money into the hold | Set Aside Payment, Secure Payment |
-| Create Payment Hold | First wallet approval (sets up the hold) | Setting Aside Payment… |
-| Lock the Money | Second wallet approval (moves the money in) | Funding Payment Hold… |
-| Payment Secured | Success after both approvals | — |
-| Release Payment | Client button that pays the freelancer | Confirm & Release |
-| Payment Released | Success after release | — |
-| USDC | The digital dollar jobs are paid in | stablecoin (keep as the hint's explanation only) |
-| network fee | Stellar's small charge, paid in XLM | gas, transaction fee |
-| wallet approval | Confirming a request in your wallet | signature, signing |
+| Use                 | For                                                | Replaces                                                  |
+| ------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| payment hold        | The job's money locked in a Stellar smart contract | escrow, set aside payment, secured payment, payment steps |
+| Fund Payment        | Client button that puts money into the hold        | Set Aside Payment, Secure Payment                         |
+| Create Payment Hold | First wallet approval (sets up the hold)           | Setting Aside Payment…                                    |
+| Lock the Money      | Second wallet approval (moves the money in)        | Funding Payment Hold…                                     |
+| Payment Secured     | Success after both approvals                       | —                                                         |
+| Release Payment     | Client button that pays the freelancer             | Confirm & Release                                         |
+| Payment Released    | Success after release                              | —                                                         |
+| USDC                | The digital dollar jobs are paid in                | stablecoin (keep as the hint's explanation only)          |
+| network fee         | Stellar's small charge, paid in XLM                | gas, transaction fee                                      |
+| wallet approval     | Confirming a request in your wallet                | signature, signing                                        |
 
 Why two approvals (one line, shown before funding): "You'll approve twice in your wallet: once to set up the payment hold, once to move the money into it."
 
@@ -42,20 +42,20 @@ New hint terms: `paymentHold`, `usdc`, `networkFee`, `walletApproval`, `twoAppro
 
 `toFriendlyError(error, fallback)` returns `{ kind, title, description, fix, moneyMoved, action }`.
 
-| Kind | Title | Money moved | Main button |
-| --- | --- | --- | --- |
-| declined | Declined in Your Wallet | no | Try Again |
-| not-enough-usdc | Not Enough USDC | no | Convert XLM to USDC |
-| not-enough-xlm | Not Enough XLM for Fees | no | Try Again |
-| no-usdc-trustline | Wallet Not Set Up for USDC | no | Turn On USDC |
-| account-not-funded | Wallet Not Set Up Yet | no | Try Again |
-| wrong-wallet | Wrong Wallet Connected | no | Connect Wallet |
-| wrong-network | Wallet on the Wrong Network | no | Try Again |
-| uncertain | Still Confirming | unknown | Check Status |
-| already-done | Already Done | no | Refresh |
-| network | Couldn't Reach Stellar | not claimed | Refresh |
-| failed-on-chain | Stellar Didn't Accept This | no (fee may be used) | Try Again |
-| unknown | Something Went Wrong | not claimed | — (today's message is kept) |
+| Kind               | Title                       | Money moved          | Main button                 |
+| ------------------ | --------------------------- | -------------------- | --------------------------- |
+| declined           | Declined in Your Wallet     | no                   | Try Again                   |
+| not-enough-usdc    | Not Enough USDC             | no                   | Convert XLM to USDC         |
+| not-enough-xlm     | Not Enough XLM for Fees     | no                   | Try Again                   |
+| no-usdc-trustline  | Wallet Not Set Up for USDC  | no                   | Turn On USDC                |
+| account-not-funded | Wallet Not Set Up Yet       | no                   | Try Again                   |
+| wrong-wallet       | Wrong Wallet Connected      | no                   | Connect Wallet              |
+| wrong-network      | Wallet on the Wrong Network | no                   | Try Again                   |
+| uncertain          | Still Confirming            | unknown              | Check Status                |
+| already-done       | Already Done                | no                   | Refresh                     |
+| network            | Couldn't Reach Stellar      | not claimed          | Refresh                     |
+| failed-on-chain    | Stellar Didn't Accept This  | no (fee may be used) | Try Again                   |
+| unknown            | Something Went Wrong        | not claimed          | — (today's message is kept) |
 
 Form errors stay next to the field they belong to, in sentence case, and say how to fix it ("Add a budget of at least 1 USDC.").
 
@@ -67,12 +67,12 @@ Form errors stay next to the field they belong to, in sentence case, and say how
 
 Steps: **Choose Your Role → Set Up Your Profile → Connect Your Wallet → Register on Stellar**
 
-| Step | Shows | Main button | Hints |
-| --- | --- | --- | --- |
-| 1 Choose Your Role | Two `ChoiceCard`s: Freelancer, Client | Continue as Freelancer | — |
-| 2 Set Up Your Profile | Name, headline, skills (`SkillsInput`) | Save Profile | — |
-| 3 Connect Your Wallet | Passkey (recommended) or external wallet | Create Passkey Wallet | wallet, passkey, testnet |
-| 4 Register on Stellar | One line on why; the network fee note | Register Wallet | walletApproval, networkFee |
+| Step                  | Shows                                    | Main button            | Hints                      |
+| --------------------- | ---------------------------------------- | ---------------------- | -------------------------- |
+| 1 Choose Your Role    | Two `ChoiceCard`s: Freelancer, Client    | Continue as Freelancer | —                          |
+| 2 Set Up Your Profile | Name, headline, skills (`SkillsInput`)   | Save Profile           | —                          |
+| 3 Connect Your Wallet | Passkey (recommended) or external wallet | Create Passkey Wallet  | wallet, passkey, testnet   |
+| 4 Register on Stellar | One line on why; the network fee note    | Register Wallet        | walletApproval, networkFee |
 
 - Back keeps the role and profile fields.
 - Success: `Outcome` "You're Set Up". Next: "Add work to your portfolio and browse open jobs." Buttons: Browse Jobs (main), Finish Profile.
@@ -123,12 +123,12 @@ Same as freelancer, with **Continue as Client** and step 2 asking for a name and
 
 Steps (already in the form): **Job Type → Describe the Work → Budget & Payment → Review & Post**
 
-| Step | Shows | Main button | Hints |
-| --- | --- | --- | --- |
-| 1 Job Type | Quick job or milestone project (`ChoiceCard`) | Next | milestone |
-| 2 Describe the Work | Title, description, files, deadline | Next | — |
-| 3 Budget & Payment | Budget in USDC, revisions; option to fund now | Next | usdc, paymentHold, twoApprovals |
-| 4 Review & Post | Everything in a summary; edit links per section | Post Job (or Post & Fund Payment) | networkFee |
+| Step                | Shows                                           | Main button                       | Hints                           |
+| ------------------- | ----------------------------------------------- | --------------------------------- | ------------------------------- |
+| 1 Job Type          | Quick job or milestone project (`ChoiceCard`)   | Next                              | milestone                       |
+| 2 Describe the Work | Title, description, files, deadline             | Next                              | —                               |
+| 3 Budget & Payment  | Budget in USDC, revisions; option to fund now   | Next                              | usdc, paymentHold, twoApprovals |
+| 4 Review & Post     | Everything in a summary; edit links per section | Post Job (or Post & Fund Payment) | networkFee                      |
 
 - **Drafts (built in Step 4):** saved on this device after every change, one per wallet, and restored when the form is opened again empty. A small line under the form says "Saved on this device." with a **Start Over** link after a restore. Attached files can't be saved, so it says so when files are attached. The "fund now" choice is never restored. The draft is deleted once the job is posted. Code: `apps/web/features/marketplace/lib/create-job-draft.ts`.
 - If "fund now" is on, step 4 uses the Fund Payment confirm summary below before the wallet opens.
@@ -215,6 +215,7 @@ Component: `SettlementPanel` with `CaseHeader`, `PartiesPanel`, `CaseTimeline`, 
 2. Review evidence. Split with a slider and amounts in USDC (not basis points; basis points are converted in code).
 3. Decision note (required): "Explain the decision to both sides."
 4. Confirm "Settle This Dispute?": freelancer gets X USDC, client gets Y USDC, "This runs on Stellar and can't be undone." Button: **Settle Dispute**.
+
 - Success: "Dispute Settled". Next: "Both sides are notified with your note."
 - Uncertain outcome: "Check Status" only. Recovery checks the saved transaction and never resubmits.
 

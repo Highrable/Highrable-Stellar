@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-15
+
+- Gave the landing-v3 How it works tabs and panels stable IDs so their ARIA links match across hydration. See [[frontend/Frontend Overview]].
 
 ## 2026-12-14
 

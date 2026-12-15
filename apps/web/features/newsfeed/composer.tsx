@@ -105,7 +105,7 @@ function PostDraftPreview({
                     src={file.preview}
                     controls
                     preload="metadata"
-                    aria-label={`Video preview ${index + 1}`}
+                    aria-label={`Preview video ${index + 1}`}
                     className="max-h-[min(70vh,42rem)] w-full"
                   >
                     <track kind="captions" />

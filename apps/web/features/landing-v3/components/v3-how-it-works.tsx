@@ -52,18 +52,39 @@ export function HowItWorksContent() {
 
       <Tabs defaultValue="freelancers" className="mt-6 w-full items-center">
         <TabsList className="h-auto gap-1 rounded-2xl bg-muted p-1">
-          <TabsTrigger value="freelancers" className={TRIGGER_CLASS}>
+          {/* Keep the landing panel's ARIA links stable across server and client renders. */}
+          <TabsTrigger
+            value="freelancers"
+            id="how-it-works-freelancers-tab"
+            aria-controls="how-it-works-freelancers-panel"
+            className={TRIGGER_CLASS}
+          >
             I'm a freelancer
           </TabsTrigger>
-          <TabsTrigger value="clients" className={TRIGGER_CLASS}>
+          <TabsTrigger
+            value="clients"
+            id="how-it-works-clients-tab"
+            aria-controls="how-it-works-clients-panel"
+            className={TRIGGER_CLASS}
+          >
             I'm hiring
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="freelancers" className="mt-6 w-full">
+        <TabsContent
+          value="freelancers"
+          id="how-it-works-freelancers-panel"
+          aria-labelledby="how-it-works-freelancers-tab"
+          className="mt-6 w-full"
+        >
           <h3 className="sr-only">Steps for freelancers</h3>
           <Steps steps={FREELANCER_STEPS} />
         </TabsContent>
-        <TabsContent value="clients" className="mt-6 w-full">
+        <TabsContent
+          value="clients"
+          id="how-it-works-clients-panel"
+          aria-labelledby="how-it-works-clients-tab"
+          className="mt-6 w-full"
+        >
           <h3 className="sr-only">Steps for clients</h3>
           <Steps steps={CLIENT_STEPS} />
         </TabsContent>

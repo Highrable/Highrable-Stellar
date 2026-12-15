@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 source_of_truth: repository
 ---
 
@@ -39,6 +39,7 @@ Landing-v3 behavior:
 - The stage track is eight screens tall with an invisible snap point per step (these carry the section ids and `data-deck-section`), plus a `sticky top-0 h-svh` layer. While the page snaps between those points the stage does not move: the phone keeps one position from the hero through the last strength, and only the copy, the phone screen, the notification chip and the background change. For the last two steps the phone fades down and away and a full-screen panel (`StagePanel`, `inert` while hidden) fades in. Outgoing copy fades out in 0.2s before incoming copy fades in, so they never overlap. The waves fade out after the hero and are then set to `display: none`, so `GradientWaves` pauses its WebGL loop. All copy blocks stay in the DOM, stacked in one grid cell, so screen readers read every strength. The hero copy holds the Join button, so it is `inert` while hidden.
 - Below `sm` the hero is pared back: only `HERO_LINE` shows (`HERO_LINE_DETAIL` is hidden), Find Work and Post a Job share one row, and the notification chip is hidden until the first strength. A minimum height on the copy grid keeps the phone low enough to leave space around the shorter copy.
 - Native CSS scroll-snap moves one section per scroll gesture, forwards and backwards: `landing-v3.module.css` sets `scroll-snap-type: y mandatory` on `html` through `html:has(.deck)` (only while the page is mounted) and each section uses `snap-start snap-always`. Below 36rem of viewport height it drops to `proximity` so tall content stays reachable. Touch and keyboard (arrows, Page Up/Down, Space) work natively. The wheel and trackpad go through `hooks/use-wheel-steps.ts`, which moves one section per gesture, because Chrome's native snapping slides back to the same section unless one wheel gesture covers more than half the screen.
+- The How it works panel uses page-scoped IDs for the links between each Radix tab and its panel. The IDs are identical in server HTML and during hydration on both landing routes.
 - `V3Deck` tracks the active section or stage step with an `IntersectionObserver` (threshold 0.55) and shares it through `useActiveDeckSection()`. It drives the feature stage and `V3SectionRail` (labelled dots from `sm` up; a segmented progress bar under the navbar on phones).
 - The hero and stage phones rise in with framer `whileInView` (`once: false`, `amount: 0.1`, because the section crops most of the phone), so they replay when scrolling back.
 - `MotionConfig reducedMotion="user"` drops transforms under reduced motion; hero text is static and visible in the first render.

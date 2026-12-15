@@ -11,7 +11,7 @@ import { V3Stage } from "./components/v3-stage";
 export function LandingPageV3() {
   return (
     <div
-      className={`landing-v2-page min-h-screen bg-background text-foreground antialiased font-sans`}
+      className={`landing-v2-page min-h-screen bg-background font-sans text-foreground antialiased`}
     >
       <a
         href="#main-content"

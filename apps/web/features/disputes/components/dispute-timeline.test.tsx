@@ -212,20 +212,20 @@ const events: TParticipantDisputeTimelineQueryResult = [
 ];
 
 const eventLabels = {
-  dispute_opened: "Dispute opened",
-  evidence_added: "Evidence added",
-  on_chain_mark_started: "On-chain marking started",
-  on_chain_mark_succeeded: "Escrow marked disputed",
-  on_chain_mark_failed: "On-chain marking failed",
-  status_changed: "Status changed",
-  client_response_added: "Client response added",
-  freelancer_response_added: "Freelancer response added",
-  moderator_note_added: "Dispute admin note added",
-  resolution_proposed: "Resolution proposed",
-  resolved_client: "Resolved for client",
-  resolved_freelancer: "Resolved for freelancer",
-  split_resolution: "Split resolution",
-  cancelled: "Dispute cancelled",
+  dispute_opened: "Dispute Opened",
+  evidence_added: "Evidence Added",
+  on_chain_mark_started: "Marking on Stellar Started",
+  on_chain_mark_succeeded: "Payment Hold Marked Disputed",
+  on_chain_mark_failed: "Marking on Stellar Failed",
+  status_changed: "Status Changed",
+  client_response_added: "Client Response Added",
+  freelancer_response_added: "Freelancer Response Added",
+  moderator_note_added: "Reviewer Note Added",
+  resolution_proposed: "Resolution Proposed",
+  resolved_client: "Resolved for Client",
+  resolved_freelancer: "Resolved for Freelancer",
+  split_resolution: "Resolved with a Split",
+  cancelled: "Dispute Cancelled",
 } satisfies Record<TTimelineEvent["type"], string>;
 
 vi.mock("@repo/convex-client", () => ({
@@ -279,7 +279,7 @@ describe("participant dispute timeline", () => {
     }
     expect(screen.getAllByText(/Client.*GCLIENT/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Freelancer.*GFREELANCER/)).toBeTruthy();
-    expect(screen.getAllByText(/Dispute admin.*GADMIN/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Highrable Reviewer.*GADMIN/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("System")).toHaveLength(4);
     expect(screen.getByText(/Status: Open.*Under Review/)).toBeTruthy();
     expect(screen.getByText("Status: Awaiting Client")).toBeTruthy();
@@ -302,12 +302,12 @@ describe("participant dispute timeline", () => {
     expect(screen.getByRole("alert").textContent).toContain("Unable to load the dispute timeline");
     expect(screen.queryByText(rawError.message)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry timeline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Timeline" }));
     expect(screen.getByRole("alert").textContent).toContain("Unable to load the dispute timeline");
     expect(screen.queryByText(rawError.message)).toBeNull();
 
     setQueryResult("timeline", { disputeId, viewerWallet: "GCLIENT" }, events.slice(0, 1));
-    fireEvent.click(screen.getByRole("button", { name: "Retry timeline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Timeline" }));
     expect(screen.getByText("The client opened a dispute.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(queryCalls.at(-1)).toEqual([

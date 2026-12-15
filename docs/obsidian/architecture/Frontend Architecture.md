@@ -2,7 +2,7 @@
 type: architecture
 area: frontend
 status: current
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 source_of_truth: repository
 ---
 
@@ -23,7 +23,7 @@ The shared providers render route content in the initial HTML using a disconnect
 
 `/onboarding` keeps wallet/passkey connection first, then presents two accessible dialogs: initial role choice and profile completion. The profile step preserves restored draft fields when returning to role choice, uses the shared verified wallet/passkey session for private email, and retains registry registration progress and recovery controls. Initial role selection is applied through `AppModeProvider`; completed freelancers route to `/marketplace?mode=freelancer` and clients to `/dashboard?mode=client`. Already completed accounts bypass both dialogs.
 
-The root page and `/home` render the landing-v2 surface. Route files are thin: they select metadata, parse route parameters, and render a feature page.
+The root page and `/home` render the landing-v3 surface. Route files are thin: they select metadata, parse route parameters, and render a feature page.
 
 Guests arriving at `/marketplace`, its job details, or `/post-job` see the page in a full-width shell with the wallet-connect header. The sidebar, its toggle and keyboard shortcut are hidden until the app recognizes a connected external wallet or passkey smart account. The marketplace keeps its page mounted when the guest header changes to connected navigation. Messages remain available from the sidebar after connecting. Page-level onboarding and action guards still apply.
 
@@ -39,7 +39,7 @@ Avoid adding a vault note or architectural abstraction for every React component
 
 ## Shared UI boundary
 
-`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. Highrable-specific data fetching and workflow rules remain in `apps/web`.
+`@repo/ui` is consumed through workspace subpath exports. `src/components/ui` contains generic primitives; `src/components/ui-customs`, `src/components/sidebar`, and `src/components/highrable` contain progressively more product-aware components. Email templates and UI providers also live there. All design tokens live in `packages/ui/src/styles/tokens.css`, imported by the package `globals.css`, which maps them into Tailwind `@theme inline` (see [[frontend/Frontend Overview]]). The design-system component library lives in `src/components/highrable/{core,forms,modals,social,admin,profile}`. Its components are presentational: they take values and callbacks, and the feature code in `apps/web` keeps every query, mutation, wallet call and permission check. Highrable-specific data fetching and workflow rules remain in `apps/web`.
 
 ## Route gating and server/client split
 

@@ -101,6 +101,6 @@ describe("quick job escrow action guards", () => {
     });
 
     expect(otherViewer.canAct).toBe(false);
-    expect(otherViewer.reason).toMatch(/only the client or selected freelancer/i);
+    expect(otherViewer.reason).toMatch(/only the client or the chosen freelancer/i);
   });
 });

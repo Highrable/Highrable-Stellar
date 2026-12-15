@@ -7,11 +7,7 @@ import {
   useAdminSessionAccess,
 } from "@/features/admin/admin-session-gate";
 import { AdminMark } from "@/features/admin/components/admin-mark";
-import {
-  AdminDisputeQueue,
-  AdminMetricRail,
-  AdminSection,
-} from "@/features/admin/components/admin-operations-ui";
+import { AdminDisputeQueue } from "@/features/admin/components/admin-operations-ui";
 import {
   AdminApiError,
   fetchAdminMembershipManagement,
@@ -25,7 +21,7 @@ import {
 } from "@/features/admin/lib/admin-api";
 import { invalidateAdminDisputeCaches } from "@/features/admin/lib/admin-query-cache";
 import { dedupeAdminWallets } from "@/features/admin/lib/assignment-validation";
-import { ProductPageHero, RouteCallout, RouteEmptyState } from "@/features/common";
+import { ProductPageHero } from "@/features/common";
 import {
   DISPUTE_ON_CHAIN_STATUS_OPTIONS,
   DISPUTE_STATUS_OPTIONS,
@@ -33,9 +29,14 @@ import {
   isDisputeStatus,
   isTerminalDisputeStatus,
 } from "@/features/disputes/lib";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { StatRow } from "@repo/ui/components/highrable/core/stat-row";
+import { Button } from "@repo/ui/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/ui/native-select";
+import { cn } from "@repo/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw, Scale } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
 import type { TAdminAssignmentFilter } from "@/features/admin/lib/admin-api";
@@ -43,6 +44,7 @@ import type { IAdminDisputesResponse } from "@/features/admin/types";
 import type { TDisputeOnChainStatus, TDisputeStatus } from "@/features/disputes/types";
 
 const ADMIN_DISPUTE_LIMIT = 120;
+const FILTER_CONTROL = "h-11 w-full rounded-hr-md border-line-strong bg-surface max-sm:text-base";
 
 type TStatusFilter = "" | TDisputeStatus;
 type TOnChainFilter = "" | TDisputeOnChainStatus;
@@ -58,7 +60,7 @@ const STATUS_FILTER_OPTIONS = [
 ] satisfies readonly IFilterOption<TStatusFilter>[];
 
 const ON_CHAIN_FILTER_OPTIONS = [
-  { value: "", label: "All On-chain States" },
+  { value: "", label: "All Stellar States" },
   ...DISPUTE_ON_CHAIN_STATUS_OPTIONS,
 ] satisfies readonly IFilterOption<TOnChainFilter>[];
 
@@ -164,7 +166,7 @@ function AdminDisputesContent() {
       if (assignmentWriteSucceeded) {
         setAssignmentRefreshFailed(true);
         setAssignmentError(
-          "The case assignment was saved, but the queue could not be refreshed. Retry the read; the assignment will not be repeated.",
+          "Assignment saved, but the queue didn't refresh. Refresh it. The assignment won't run twice.",
         );
       } else {
         setAssignmentError(error instanceof Error ? error.message : "Case assignment failed.");
@@ -186,27 +188,33 @@ function AdminDisputesContent() {
     setAssignmentRefreshFailed(false);
     setAssignmentError(null);
   };
+  const filtersAreSet = statusFilter !== "" || onChainFilter !== "" || assignmentFilter !== "all";
+  const clearFilters = (): void => {
+    setStatusFilter("");
+    setOnChainFilter("");
+    setAssignmentFilter("all");
+  };
   const queueMetrics = useMemo(
     () => [
       {
-        label: "Visible Disputes",
+        label: "Shown",
         value: disputes.length,
-        description: `Showing up to ${ADMIN_DISPUTE_LIMIT} cases for the selected filters.`,
+        note: `Up to ${ADMIN_DISPUTE_LIMIT} cases`,
       },
       {
         label: "Open",
         value: disputes.filter((dispute) => dispute.status === "open").length,
-        description: "New cases waiting for admin triage.",
+        note: "Waiting for a first look",
       },
       {
         label: "Mark Failed",
         value: disputes.filter((dispute) => dispute.onChainStatus === "mark_failed").length,
-        description: "Cases requiring on-chain retry attention.",
+        note: "Need a Stellar retry",
       },
       {
         label: "Resolved",
         value: disputes.filter((dispute) => isTerminalDisputeStatus(dispute.status)).length,
-        description: "Cases already moved into a terminal resolution state.",
+        note: "Closed cases",
       },
     ],
     [disputes],
@@ -221,28 +229,35 @@ function AdminDisputesContent() {
           description="Filter cases by review state and open one to review evidence and settle it."
         />
         <div className="shrink-0">
-          <AppButton
+          <Button
             variant="outline"
             size="sm"
             onClick={() => void handleQueueReadRetry()}
             disabled={disputeQuery.isFetching}
           >
+            <RefreshCw
+              className={cn(
+                "size-4",
+                disputeQuery.isFetching && "animate-spin motion-reduce:animate-none",
+              )}
+              aria-hidden="true"
+            />
             {disputeQuery.isFetching ? "Refreshing..." : "Refresh"}
-          </AppButton>
+          </Button>
         </div>
       </div>
 
-      <AdminSection title="Filters">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,260px)_minmax(0,260px)_1fr] md:items-end">
-          <label className="grid gap-1.5 text-sm text-[#5f5f5f]">
-            <span className="text-xs text-[#7f7f7f]">Status</span>
+      <section aria-label="Filters" className="grid gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <QueueFilter id="status-filter" label="Status">
             <NativeSelect
+              id="status-filter"
               value={statusFilter}
               onChange={(event) => {
                 const nextValue = event.target.value;
                 setStatusFilter(isStatusFilter(nextValue) ? nextValue : "");
               }}
-              className="h-11 w-[260px] max-w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
+              className={FILTER_CONTROL}
             >
               {STATUS_FILTER_OPTIONS.map((option) => (
                 <NativeSelectOption key={option.value} value={option.value}>
@@ -250,10 +265,9 @@ function AdminDisputesContent() {
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-          </label>
+          </QueueFilter>
 
-          <label htmlFor="assignment-filter" className="grid gap-1.5 text-sm text-[#5f5f5f]">
-            <span className="text-xs text-[#7f7f7f]">Assignment</span>
+          <QueueFilter id="assignment-filter" label="Assigned To">
             <NativeSelect
               id="assignment-filter"
               value={assignmentFilter}
@@ -263,23 +277,23 @@ function AdminDisputesContent() {
                   setAssignmentFilter(nextValue);
                 }
               }}
-              className="h-11 w-[260px] max-w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
+              className={FILTER_CONTROL}
             >
               <NativeSelectOption value="unassigned">Unassigned</NativeSelectOption>
-              <NativeSelectOption value="mine">My cases</NativeSelectOption>
-              <NativeSelectOption value="all">All cases</NativeSelectOption>
+              <NativeSelectOption value="mine">My Cases</NativeSelectOption>
+              <NativeSelectOption value="all">All Cases</NativeSelectOption>
             </NativeSelect>
-          </label>
+          </QueueFilter>
 
-          <label className="grid gap-1.5 text-sm text-[#5f5f5f]">
-            <span className="text-xs text-[#7f7f7f]">On-chain status</span>
+          <QueueFilter id="on-chain-filter" label="Stellar Status">
             <NativeSelect
+              id="on-chain-filter"
               value={onChainFilter}
               onChange={(event) => {
                 const nextValue = event.target.value;
                 setOnChainFilter(isOnChainFilter(nextValue) ? nextValue : "");
               }}
-              className="h-11 w-[260px] max-w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
+              className={FILTER_CONTROL}
             >
               {ON_CHAIN_FILTER_OPTIONS.map((option) => (
                 <NativeSelectOption key={option.value} value={option.value}>
@@ -287,63 +301,94 @@ function AdminDisputesContent() {
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-          </label>
-
-          <p className="text-sm leading-relaxed text-[#5f5f5f]">
-            Use the filters to isolate active review states, failed on-chain marks, or completed
-            settlement outcomes.
-          </p>
+          </QueueFilter>
         </div>
-      </AdminSection>
+        <p className="text-caption text-ink-2" aria-live="polite">
+          {disputeQuery.data
+            ? `${disputes.length} ${disputes.length === 1 ? "case" : "cases"} shown.`
+            : null}
+          {filtersAreSet ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="font-medium text-accent-text underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Clear Filters
+              </button>
+            </>
+          ) : null}
+        </p>
+      </section>
 
       {isOwner && adminsQuery.isPending ? (
-        <RouteCallout tone="warning" role="status">
+        <Notice tone="info" role="status">
           Loading eligible dispute admins. Assignment controls remain disabled until membership is
           verified.
-        </RouteCallout>
+        </Notice>
       ) : null}
 
       {isOwner && adminsQuery.isError && !isAdminAccessError(adminsQuery.error) ? (
-        <RouteCallout tone="danger">
+        <Notice
+          tone="danger"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void adminsQuery.refetch()}
+              disabled={adminsQuery.isFetching}
+            >
+              {adminsQuery.isFetching ? "Retrying..." : "Retry membership"}
+            </Button>
+          }
+        >
           Could not load eligible dispute admins. Assignment controls remain disabled until the
           membership read succeeds.{" "}
           {adminsQuery.error instanceof AdminApiError
             ? getAdminApiErrorMessage(adminsQuery.error)
             : "Retry the membership read."}
-          <AppButton
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="ml-3"
-            onClick={() => void adminsQuery.refetch()}
-            disabled={adminsQuery.isFetching}
-          >
-            {adminsQuery.isFetching ? "Retrying..." : "Retry membership"}
-          </AppButton>
-        </RouteCallout>
+        </Notice>
       ) : null}
 
       {assignmentError ? (
-        <RouteCallout tone="danger">
+        <Notice
+          tone="danger"
+          action={
+            assignmentRefreshFailed ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleQueueReadRetry()}
+                disabled={disputeQuery.isFetching}
+              >
+                {disputeQuery.isFetching ? "Retrying..." : "Retry read"}
+              </Button>
+            ) : undefined
+          }
+        >
           {assignmentError}
-          {assignmentRefreshFailed ? (
-            <AppButton
+        </Notice>
+      ) : null}
+      {assignmentSuccess ? <Notice tone="success">{assignmentSuccess}</Notice> : null}
+
+      {disputeQuery.isError && !assignmentRefreshFailed ? (
+        <Notice
+          tone="danger"
+          action={
+            <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
-              className="ml-3"
               onClick={() => void handleQueueReadRetry()}
               disabled={disputeQuery.isFetching}
             >
-              {disputeQuery.isFetching ? "Retrying..." : "Retry read"}
-            </AppButton>
-          ) : null}
-        </RouteCallout>
-      ) : null}
-      {assignmentSuccess ? <RouteCallout tone="success">{assignmentSuccess}</RouteCallout> : null}
-
-      {disputeQuery.isError && !assignmentRefreshFailed ? (
-        <RouteCallout tone="danger">
+              Retry
+            </Button>
+          }
+        >
           {disputeQuery.error.status === 400
             ? "The dispute queue request was invalid. Check the selected filters and retry."
             : disputeQuery.error.status === 401
@@ -353,34 +398,17 @@ function AdminDisputesContent() {
                 : isAdminNetworkError(disputeQuery.error)
                   ? "The dispute queue could not be reached. Check your connection and retry."
                   : getAdminApiErrorMessage(disputeQuery.error)}
-          <AppButton
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="ml-3"
-            onClick={() => void handleQueueReadRetry()}
-            disabled={disputeQuery.isFetching}
-          >
-            Retry
-          </AppButton>
-        </RouteCallout>
+        </Notice>
       ) : null}
 
       {!disputeQuery.isError ? (
         <>
-          {disputeQuery.data ? (
-            <AdminSection
-              title="Visible Workload"
-              description="Counts are computed from the currently loaded dispute set."
-            >
-              <AdminMetricRail items={queueMetrics} />
-            </AdminSection>
-          ) : null}
+          {disputeQuery.data && disputes.length > 0 ? <StatRow items={queueMetrics} /> : null}
 
-          <AdminSection
-            title="Review Cases"
-            description="Open a case to inspect evidence, update review status, or record settlement."
-          >
+          <section aria-labelledby="review-cases-heading" className="grid gap-3">
+            <h2 id="review-cases-heading" className="text-section-title text-ink">
+              Cases
+            </h2>
             {disputeQuery.isPending ? (
               <AdminRouteLoadingState label="disputes" />
             ) : (
@@ -407,13 +435,43 @@ function AdminDisputesContent() {
                   )
                 }
                 emptyState={
-                  <RouteEmptyState description="No disputes match the selected filters." />
+                  <EmptyState
+                    icon={Scale}
+                    title={filtersAreSet ? "No Matching Cases" : "No Disputes Yet"}
+                    description="No disputes match the selected filters."
+                    action={
+                      filtersAreSet ? (
+                        <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                          Clear Filters
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 }
               />
             )}
-          </AdminSection>
+          </section>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function QueueFilter({
+  id,
+  label,
+  children,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <div className="grid min-w-0 gap-1.5 [&>div]:w-full">
+      <label htmlFor={id} className="text-label text-ink">
+        {label}
+      </label>
+      {children}
     </div>
   );
 }

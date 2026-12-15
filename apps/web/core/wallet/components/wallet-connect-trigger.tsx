@@ -4,6 +4,8 @@ import { WALLETCONNECT_ENABLED } from "@/core/wallet/config";
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { usePasskeySmartAccount } from "@/core/wallet/passkey-smart-account-context";
 import { api } from "@repo/convex-client";
+import { IconTile } from "@repo/ui/components/highrable/core/icon-tile";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -12,10 +14,10 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from "@repo/ui/components/ui-customs/responsive-dialog";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { useMutation } from "convex/react";
-import { Wallet } from "lucide-react";
+import { Loader2, Wallet } from "lucide-react";
 import dynamic from "next/dynamic";
 import React from "react";
 import { useState } from "react";
@@ -112,93 +114,87 @@ export function WalletConnectTrigger({
       }}
     >
       <ResponsiveDialogTrigger asChild>
-        <AppButton
+        <Button
           type="button"
           variant="highrableGradient"
           disabled={walletState.isConnecting}
           aria-busy={walletState.isConnecting}
-          className={cn("rounded-lg font-mono text-xs tracking-[0.08em] uppercase", className)}
+          className={cn("rounded-full font-sans text-sm font-semibold", className)}
         >
-          <span aria-live="polite">
-            {walletState.isConnecting ? "Connecting wallet..." : label}
-          </span>
-        </AppButton>
+          <span aria-live="polite">{walletState.isConnecting ? "Connecting Wallet…" : label}</span>
+        </Button>
       </ResponsiveDialogTrigger>
 
-      <ResponsiveDialogContent className="max-w-3xl">
-        <ResponsiveDialogHeader className="shrink-0 space-y-2">
+      <ResponsiveDialogContent className="max-w-2xl">
+        <ResponsiveDialogHeader className="shrink-0 space-y-2 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <ResponsiveDialogTitle>Connect Your Account</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             Connect your wallet and approve the sign-in request to access your Highrable account.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
           {walletState.isConnecting ? (
-            <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+            <Notice tone="info">
               Waiting for wallet approval. Return to Highrable after approving in your wallet.
-            </p>
+            </Notice>
           ) : null}
 
-          {errorMessage ? (
-            <p
-              className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-              role="alert"
-            >
-              {errorMessage}
-            </p>
-          ) : null}
+          {errorMessage ? <Notice tone="danger">{errorMessage}</Notice> : null}
 
-          <div className="flex flex-col gap-5">
-            <section className="w-full rounded-2xl border border-border p-6 shadow-md transition-shadow hover:shadow-lg">
-              <div className="flex h-full flex-col gap-4">
-                <div className="flex items-start gap-4">
-                  <div className="shrink-0 rounded-xl bg-highrable-orange-2/10 p-3 text-highrable-orange-2">
-                    <Wallet className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-sans text-lg font-bold text-foreground">External Wallet</p>
-                    <p className="font-sans text-xs text-muted-foreground/80">
-                      {WALLETCONNECT_ENABLED
-                        ? "Freighter or WalletConnect"
-                        : "Freighter or another supported Stellar wallet"}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="font-sans text-sm leading-relaxed text-muted-foreground">
-                  Connect your external wallet for transaction signing. This is required for payment
-                  hold operations and will work alongside your passkey account.
+          <section
+            aria-labelledby="external-wallet-title"
+            className="grid gap-4 rounded-hr-lg border border-line bg-surface p-5"
+          >
+            <div className="flex items-start gap-3">
+              <IconTile icon={Wallet} tone="accent" />
+              <div className="min-w-0 flex-1">
+                <h3 id="external-wallet-title" className="text-card-title text-ink">
+                  External Wallet
+                </h3>
+                <p className="text-caption text-ink-3">
+                  {WALLETCONNECT_ENABLED
+                    ? "Freighter or WalletConnect"
+                    : "Freighter or another supported Stellar wallet"}
                 </p>
-
-                {WALLETCONNECT_ENABLED ? (
-                  <p className="font-sans text-sm leading-relaxed text-muted-foreground">
-                    On a phone, approve the WalletConnect request in Freighter Mobile. On desktop,
-                    scan the QR code with Freighter Mobile, approve, then return here.
-                  </p>
-                ) : null}
-
-                <AppButton
-                  type="button"
-                  className="mt-2 bg-highrable-orange-2 font-medium shadow-sm transition-all hover:bg-highrable-orange-3 hover:shadow-md"
-                  onClick={() => void handleExternalWalletConnect()}
-                  disabled={walletState.isConnecting}
-                  aria-busy={walletState.isConnecting}
-                >
-                  <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {walletState.isConnecting
-                    ? "Opening wallet..."
-                    : pendingIdentityAddress
-                      ? "Retry saving wallet"
-                      : connectionFeedback || walletState.error
-                        ? "Try wallet picker again"
-                        : "Connect External Wallet"}
-                </AppButton>
               </div>
-            </section>
+            </div>
 
-            {isOpen ? <PasskeySmartAccountCard /> : null}
-          </div>
+            <p className="text-body-sm text-ink-2">
+              Connect an external wallet to approve payments. You need it for payment hold actions.
+              It works alongside your passkey account.
+            </p>
+
+            {WALLETCONNECT_ENABLED ? (
+              <p className="text-body-sm text-ink-2">
+                On a phone, approve the WalletConnect request in Freighter Mobile. On desktop, scan
+                the QR code with Freighter Mobile, approve, then return here.
+              </p>
+            ) : null}
+
+            <Button
+              type="button"
+              className="h-11 w-full rounded-full font-semibold"
+              onClick={() => void handleExternalWalletConnect()}
+              disabled={walletState.isConnecting}
+              aria-busy={walletState.isConnecting}
+            >
+              {walletState.isConnecting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              )}
+              {walletState.isConnecting
+                ? "Opening Wallet…"
+                : pendingIdentityAddress
+                  ? "Retry Saving Wallet"
+                  : connectionFeedback || walletState.error
+                    ? "Choose a Wallet Again"
+                    : "Connect External Wallet"}
+            </Button>
+          </section>
+
+          {isOpen ? <PasskeySmartAccountCard /> : null}
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

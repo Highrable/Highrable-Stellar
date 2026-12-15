@@ -44,14 +44,12 @@ export function MilestoneCard({
     <article className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="hr-text-primary font-sans text-lg font-semibold">
-            <span className="hr-text-muted mr-2 font-normal">{milestone.order}.</span>
+          <h3 className="text-lg font-semibold text-ink">
+            <span className="mr-2 font-normal text-ink-3">{milestone.order}.</span>
             {milestone.title}
           </h3>
           {milestone.description ? (
-            <p className="hr-text-secondary font-sans text-sm leading-relaxed">
-              {milestone.description}
-            </p>
+            <p className="text-sm leading-relaxed text-ink-2">{milestone.description}</p>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -59,7 +57,7 @@ export function MilestoneCard({
           {milestone.escrowId ? (
             <Link
               href={`/proof/${encodeURIComponent(milestone.escrowId)}`}
-              className="hr-mode-text text-xs hover:underline"
+              className="text-xs font-medium text-accent-text hover:underline"
             >
               Payment proof
             </Link>
@@ -68,15 +66,15 @@ export function MilestoneCard({
       </div>
 
       <dl className="grid gap-2 text-sm sm:grid-cols-3">
-        <div className="rounded-2xl bg-muted/60 px-3 py-2">
-          <dt className="hr-text-secondary text-xs">Amount</dt>
-          <dd className="hr-text-primary font-sans font-medium">
+        <div className="rounded-hr-md bg-surface-sunken px-3 py-2">
+          <dt className="text-xs text-ink-2">Amount</dt>
+          <dd className="font-medium text-ink">
             {formatAmount(milestone.amount)} {formatAssetLabel(milestone.asset)}
           </dd>
         </div>
-        <div className="rounded-2xl bg-muted/60 px-3 py-2">
-          <dt className="hr-text-secondary text-xs">Assigned freelancer</dt>
-          <dd className="hr-text-primary font-sans font-medium">
+        <div className="rounded-hr-md bg-surface-sunken px-3 py-2">
+          <dt className="text-xs text-ink-2">Assigned freelancer</dt>
+          <dd className="font-medium text-ink">
             {milestone.assignedFreelancerWallet ? (
               <Link
                 href={`/freelancers/${encodeURIComponent(milestone.assignedFreelancerWallet)}`}
@@ -89,9 +87,9 @@ export function MilestoneCard({
             )}
           </dd>
         </div>
-        <div className="rounded-2xl bg-muted/60 px-3 py-2">
-          <dt className="hr-text-secondary text-xs">Applications</dt>
-          <dd className="hr-text-primary font-sans font-medium">{safeApplications.length}</dd>
+        <div className="rounded-hr-md bg-surface-sunken px-3 py-2">
+          <dt className="text-xs text-ink-2">Applications</dt>
+          <dd className="font-medium text-ink">{safeApplications.length}</dd>
         </div>
       </dl>
 
@@ -115,9 +113,7 @@ export function MilestoneCard({
           />
           <ModeOnly mode="freelancer">
             <div className="space-y-3">
-              <h4 className="hr-text-primary font-sans text-sm font-semibold">
-                Apply for this milestone
-              </h4>
+              <h4 className="text-sm font-semibold text-ink">Apply for This Milestone</h4>
               <ApplyToMilestoneForm
                 job={job}
                 milestone={milestone}
@@ -128,9 +124,7 @@ export function MilestoneCard({
           </ModeOnly>
           <ModeOnly mode="client">
             <div className="space-y-3">
-              <h4 className="hr-text-primary font-sans text-sm font-semibold">
-                People who applied
-              </h4>
+              <h4 className="text-sm font-semibold text-ink">People who applied</h4>
               <MilestoneApplicationsList
                 job={job}
                 milestone={milestone}

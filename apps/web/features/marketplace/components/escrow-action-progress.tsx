@@ -5,14 +5,14 @@ import React from "react";
 
 import type { TMarketplaceEscrowProgress } from "../types";
 
-const PROGRESS_LABELS: Record<TMarketplaceEscrowProgress, string> = {
+export const PROGRESS_LABELS: Record<TMarketplaceEscrowProgress, string> = {
   preparing: "Preparing transaction…",
   simulating: "Checking the transaction…",
   awaiting_signature: "Waiting for your wallet signature…",
   submitting: "Submitting to Stellar…",
   confirming: "Waiting for Stellar confirmation…",
-  recovering_escrow_id: "Recovering the payment hold ID…",
-  recording: "Recording the confirmed payment hold…",
+  recovering_escrow_id: "Finding the payment hold on Stellar…",
+  recording: "Saving the payment hold…",
 };
 
 export function EscrowActionProgress({
@@ -26,7 +26,7 @@ export function EscrowActionProgress({
 
   return (
     <p
-      className="flex items-center gap-2 text-sm text-muted-foreground"
+      className="flex items-center gap-2 text-body-sm text-ink-2"
       role="status"
       aria-live="polite"
       aria-atomic="true"

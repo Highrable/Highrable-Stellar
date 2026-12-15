@@ -87,20 +87,28 @@ export function computeDeadlineStatus(input: {
 }
 
 export function getRemainingTimeLabel(deadlineAt?: number, now = Date.now()): string {
-  if (!deadlineAt) return "No deadline";
+  if (!deadlineAt) return "No Deadline";
 
   const diff = deadlineAt - now;
   const absoluteMs = Math.abs(diff);
   const hours = Math.floor(absoluteMs / HOUR_MS);
   const minutes = Math.max(1, Math.round((absoluteMs % HOUR_MS) / (60 * 1000)));
 
+  const days = Math.floor(hours / 24);
+
   if (diff <= 0) {
-    if (hours >= 24) return `${Math.floor(hours / 24)}d overdue`;
-    return hours > 0 ? `${hours}h overdue` : `${minutes}m overdue`;
+    if (hours >= 24) return `${plural(days, "day")} overdue`;
+    return hours > 0 ? `${plural(hours, "hour")} overdue` : `${plural(minutes, "minute")} overdue`;
   }
 
-  if (hours >= 24) return `${Math.floor(hours / 24)}d remaining`;
-  return hours > 0 ? `${hours}h ${minutes}m remaining` : `${minutes}m remaining`;
+  if (hours >= 24) return `${plural(days, "day")} left`;
+  return hours > 0
+    ? `${plural(hours, "hour")} ${plural(minutes, "minute")} left`
+    : `${plural(minutes, "minute")} left`;
+}
+
+function plural(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 
 export function formatDeadline(timestamp?: number): string {
@@ -111,6 +119,21 @@ export function formatDeadline(timestamp?: number): string {
   });
 }
 
+const DEADLINE_STATUS_LABELS = {
+  no_deadline: "No Deadline",
+  upcoming: "Upcoming",
+  due_soon: "Due Soon",
+  due_very_soon: "Due Very Soon",
+  overdue: "Overdue",
+  submitted_on_time: "Submitted on Time",
+  submitted_late: "Submitted Late",
+  completed_on_time: "Completed on Time",
+  completed_late: "Completed Late",
+  cancelled: "Cancelled",
+  disputed: "Disputed",
+  released: "Payment Released",
+} as const satisfies Record<TDeadlineStatus, string>;
+
 export function getDeadlineStatusLabel(status: TDeadlineStatus): string {
-  return status.replace(/_/g, " ");
+  return DEADLINE_STATUS_LABELS[status];
 }

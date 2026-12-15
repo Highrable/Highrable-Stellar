@@ -156,7 +156,7 @@ describe("AdminDashboardEntry", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /Authentication Required|Admin Access Forbidden/,
+        name: /Authentication Required|No Admin Access/,
       }),
     ).toBeTruthy();
     expect(runtime.router.replace).not.toHaveBeenCalled();

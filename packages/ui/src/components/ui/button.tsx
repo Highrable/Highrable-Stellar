@@ -8,8 +8,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "hr-v2-button-primary shadow-xs",
         primary: "hr-v2-button-primary shadow-xs",
+        /** @deprecated Same as `primary`; rendered as `primary`. */
+        default: "hr-v2-button-primary shadow-xs",
+        /** Removes access or money. White label on `danger-fill`; always behind a ConfirmDialog. */
+        danger:
+          "bg-danger-fill text-white shadow-xs hover:brightness-95 focus-visible:ring-danger-text/30",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
@@ -32,7 +36,7 @@ const buttonVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "primary",
       size: "default",
     },
   },
@@ -40,7 +44,7 @@ const buttonVariants = cva(
 
 function Button({
   className,
-  variant = "default",
+  variant: variantProp = "primary",
   size = "default",
   asChild = false,
   ...props
@@ -49,6 +53,8 @@ function Button({
     asChild?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
+  // `default` is kept for older call sites and always renders as `primary`.
+  const variant = variantProp === "default" ? "primary" : variantProp;
 
   return (
     <Comp

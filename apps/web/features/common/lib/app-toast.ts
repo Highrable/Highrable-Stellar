@@ -4,7 +4,7 @@ import { sanitizeSingleLineInput } from "./sanitize";
 
 const MAX_TOAST_MESSAGE_LENGTH = 240;
 const DEFAULT_SUCCESS_MESSAGE = "Action completed.";
-const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again.";
+const DEFAULT_ERROR_MESSAGE = "Something went wrong. Try again.";
 const DEFAULT_WARNING_MESSAGE = "Check this before continuing.";
 
 export interface IAppToastOptions {

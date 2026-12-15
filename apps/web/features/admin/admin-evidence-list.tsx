@@ -82,30 +82,29 @@ function EvidenceStateMessage({
 
   return (
     <div className="space-y-1">
-      <p className="text-sm font-semibold text-[#7f1d1d]">{stateLabel}</p>
+      <p className="text-body-sm font-semibold text-danger-text">{stateLabel}</p>
       {state === "missing" ? (
-        <p className="text-xs leading-relaxed text-[#5f5f5f]">
-          The referenced attachment was not returned. This does not indicate deletion.
+        <p className="text-caption leading-relaxed text-ink-2">
+          This file wasn't returned. That doesn't mean it was deleted.
         </p>
       ) : null}
       {state === "blocked" || state === "deleted" ? (
-        <p className="text-xs leading-relaxed text-[#5f5f5f]">
-          The returned attachment is {state} and cannot be opened from this view.
+        <p className="text-caption leading-relaxed text-ink-2">
+          This file is {state} and can't be opened here.
         </p>
       ) : null}
       {state === "invalid" ? (
-        <p className="text-xs leading-relaxed text-[#5f5f5f]">
-          The attachment has a malformed or unsafe opening URL, or an unsupported status.
+        <p className="text-caption leading-relaxed text-ink-2">
+          This file's link is broken or unsafe, or its status isn't supported.
         </p>
       ) : null}
       {state === "url_unavailable" ? (
-        <p className="text-xs leading-relaxed text-[#5f5f5f]">
-          No opening URL is available. Refreshing the detail may recover it, but recovery is not
-          guaranteed.
+        <p className="text-caption leading-relaxed text-ink-2">
+          No link to open this file. Refreshing the page may bring it back.
         </p>
       ) : null}
       {referenceId ? (
-        <p className="font-mono text-xs break-all text-[#7f7f7f]">
+        <p className="font-mono text-caption break-all text-ink-3">
           Referenced record: {referenceId}
         </p>
       ) : null}
@@ -115,7 +114,10 @@ function EvidenceStateMessage({
 
 function AvailableEvidenceState() {
   return (
-    <p className="text-xs font-semibold text-emerald-700" aria-label="Evidence state: Available">
+    <p
+      className="text-caption font-semibold text-success-text"
+      aria-label="Evidence state: Available"
+    >
       Available
     </p>
   );
@@ -130,7 +132,7 @@ function AdminEvidenceItem({
 }) {
   if (!attachment) {
     return (
-      <li className="border border-dashed border-[#e8e8e8] bg-[#fafafa] px-3 py-3">
+      <li className="border border-dashed border-line bg-surface-sunken px-3 py-3">
         <EvidenceStateMessage state="missing" referenceId={referenceId} />
       </li>
     );
@@ -139,10 +141,10 @@ function AdminEvidenceItem({
   const presentation = getAttachmentPresentation(attachment);
 
   return (
-    <li className="flex min-w-0 flex-wrap items-start justify-between gap-4 border border-[#e8e8e8] bg-[#fafafa] px-3 py-3">
+    <li className="flex min-w-0 flex-wrap items-start justify-between gap-4 border border-line bg-surface-sunken px-3 py-3">
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-sm font-semibold text-[#0a0a0a]">{attachment.name}</p>
-        <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#5f5f5f]">
+        <p className="truncate text-body-sm font-semibold text-ink">{attachment.name}</p>
+        <dl className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-ink-2">
           <div>
             <dt className="sr-only">Type</dt>
             <dd>Type: {formatAttachmentType(attachment.type)}</dd>
@@ -174,7 +176,7 @@ function AdminEvidenceItem({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Open ${attachment.name}`}
-          className="shrink-0 text-[0.7rem] text-[#B94A00] hover:text-[#E85D00]"
+          className="shrink-0 text-caption font-medium text-accent-text hover:underline"
         >
           Open {attachment.name}
         </a>
@@ -193,7 +195,7 @@ export function AdminEvidenceList({
   const references = getEvidenceReferences(attachmentIds, attachments);
 
   if (references.length === 0) {
-    return <p className="text-sm text-[#5f5f5f]">No evidence attached.</p>;
+    return <p className="text-body-sm text-ink-2">No evidence attached.</p>;
   }
 
   return (

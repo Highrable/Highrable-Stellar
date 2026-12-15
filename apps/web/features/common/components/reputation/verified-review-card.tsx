@@ -51,7 +51,7 @@ function RatingStars({ rating }: IRatingStarsProps) {
           strokeWidth={1.5}
         />
       ))}
-      <span className="hr-text-secondary ml-1.5 text-xs">{rating}/5</span>
+      <span className="ml-1.5 text-caption text-ink-2">{rating}/5</span>
     </span>
   );
 }
@@ -63,16 +63,16 @@ function renderReviewBody({
   if (reviewText) {
     return (
       <div className="space-y-1.5">
-        {!compact ? <p className="hr-text-secondary text-xs">Client review</p> : null}
-        <p className="hr-text-primary text-sm leading-relaxed">“{reviewText}”</p>
+        {!compact ? <p className="text-caption text-ink-2">Client Review</p> : null}
+        <p className="text-body-sm leading-relaxed text-ink">“{reviewText}”</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-1">
-      <p className="hr-text-secondary text-sm">
-        Review text not provided. This completion is verified by a secure payment record.
+      <p className="text-body-sm text-ink-2">
+        No written review. The payment record confirms this job was paid.
       </p>
     </div>
   );
@@ -98,61 +98,65 @@ export function VerifiedReviewCard({
   const title = isMilestone
     ? "Verified Milestone Completion"
     : isMicroGig
-      ? "Verified Gig Completion"
+      ? "Verified Quick Job"
       : "Verified Job Completion";
 
   return (
     <article className={cn("rounded-lg border bg-white", compact ? "p-4" : "p-5")}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <h3 className="hr-text-primary text-sm font-semibold">{title}</h3>
+        <h3 className="text-body-sm font-semibold text-ink">{title}</h3>
         <VerifiedBadge
           label={
-            isMilestone ? "Milestone Verified" : isMicroGig ? "Gig Verified" : "Review Verified"
+            isMilestone
+              ? "Milestone Verified"
+              : isMicroGig
+                ? "Quick Job Verified"
+                : "Review Verified"
           }
         />
       </div>
 
-      <div className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-3 text-body-sm sm:grid-cols-2">
         {jobTitle ? (
           <div className="sm:col-span-2">
-            <p className="hr-text-secondary text-xs">Project</p>
-            <p className="hr-text-primary mt-0.5 font-medium">{jobTitle}</p>
+            <p className="text-caption text-ink-2">Project</p>
+            <p className="mt-0.5 font-medium text-ink">{jobTitle}</p>
           </div>
         ) : null}
 
         <div>
-          <p className="hr-text-secondary text-xs">Rating</p>
+          <p className="text-caption text-ink-2">Rating</p>
           <div className="mt-1">
             {safeRating !== undefined ? (
               <RatingStars rating={safeRating} />
             ) : (
-              <span className="hr-text-muted text-xs">Not rated</span>
+              <span className="text-caption text-ink-3">Not Rated</span>
             )}
           </div>
         </div>
 
         <div>
-          <p className="hr-text-secondary text-xs">Payment</p>
-          <p className="hr-text-primary mt-0.5 font-semibold">
+          <p className="text-caption text-ink-2">Payment</p>
+          <p className="mt-0.5 font-semibold text-ink">
             {formatAmount(amount)} {formatAsset(asset)}
           </p>
         </div>
 
         <div>
-          <p className="hr-text-secondary text-xs">Client</p>
+          <p className="text-caption text-ink-2">Client</p>
           <Link
             href={`/clients/${encodeURIComponent(clientWallet)}`}
-            className="hr-text-primary mt-0.5 block font-mono text-xs hover:underline"
+            className="mt-0.5 block font-mono text-caption text-ink hover:underline"
           >
             {shortenWalletAddress(clientWallet)}
           </Link>
         </div>
 
         <div>
-          <p className="hr-text-secondary text-xs">Freelancer</p>
+          <p className="text-caption text-ink-2">Freelancer</p>
           <Link
             href={`/freelancers/${encodeURIComponent(freelancerWallet)}`}
-            className="hr-text-primary mt-0.5 block font-mono text-xs hover:underline"
+            className="mt-0.5 block font-mono text-caption text-ink hover:underline"
           >
             {shortenWalletAddress(freelancerWallet)}
           </Link>
@@ -162,9 +166,9 @@ export function VerifiedReviewCard({
       <div className="mt-4 flex flex-wrap items-center gap-4 border-t pt-4">
         <Link
           href={`/proof/${encodeURIComponent(escrowId)}`}
-          className="hr-mode-text inline-flex items-center gap-1 text-sm hover:underline"
+          className="inline-flex items-center gap-1 text-body-sm text-accent-text hover:underline"
         >
-          Verification Proof
+          Payment Proof
           <ExternalLink className="h-3 w-3" />
         </Link>
 
@@ -173,13 +177,13 @@ export function VerifiedReviewCard({
             href={getTxExplorerUrl(txHash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="hr-mode-text inline-flex items-center gap-1 text-sm hover:underline"
+            className="inline-flex items-center gap-1 text-body-sm text-accent-text hover:underline"
           >
-            On-Chain Transaction
+            View on Stellar
             <ExternalLink className="h-3 w-3" />
           </a>
         ) : (
-          <span className="hr-text-muted text-xs">Transaction pending</span>
+          <span className="text-caption text-ink-3">Transaction pending</span>
         )}
       </div>
 

@@ -1,41 +1,68 @@
 "use client";
 
+/**
+ * Apply to a Job from the job page (freelancer). The page shows one button
+ * (or a status line); the two-step window is the shared ProposalFlow.
+ * Closing the window keeps what was typed until it's sent. It runs the same
+ * `applyToJob` mutation as before.
+ */
+
+import { formatAssetLabel } from "@/core/stellar/assets";
 import { WalletConnectTrigger } from "@/core/wallet/components/wallet-connect-trigger";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import {
-  sanitizeMultilineInput,
-  showErrorToast,
-  showSuccessToast,
-  showWarningToast,
-} from "@/features/common";
+import { TermHint } from "@/features/common/components/term-hint";
+import { formatAmount } from "@/features/dashboard/lib/format";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
-import { Label } from "@repo/ui/components/ui/label";
-import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
-} from "@repo/ui/responsive-dialog";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { z } from "zod";
 
 import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
-import { ShowcaseWorkSelector } from "./showcase-work-selector";
+import { ProposalFlow } from "./proposal-flow";
 
-const APPLY_PROPOSAL_SCHEMA = z
-  .string()
-  .transform(sanitizeMultilineInput)
-  .pipe(z.string().min(10, "Proposal is required and must be at least 10 characters."))
-  .pipe(z.string().max(1000, "Proposal must be under 1000 characters."));
+/** Same next steps wherever a whole job is applied for. */
+export const JOB_PROPOSAL_NEXT = [
+  "The client reviews the proposals and picks someone.",
+  "If it's you, you agree on the terms, then the client puts the payment on hold before you start.",
+  "Your application shows under Applied Jobs on your dashboard.",
+] as const;
+
+export function toApplyErrorMessage(error: unknown): string {
+  const readable = getReadableErrorMessage(
+    error,
+    "Your proposal wasn't sent. Check your connection and try again.",
+  );
+  return readable.toLowerCase().includes("already applied")
+    ? "You already applied to this job."
+    : readable;
+}
+
+export function JobRecap({
+  budget,
+  asset,
+  deadlineAt,
+}: {
+  budget: number;
+  asset: string;
+  deadlineAt?: number;
+}) {
+  return (
+    <DetailList
+      items={[
+        { label: "Budget", value: `${formatAmount(budget)} ${formatAssetLabel(asset)}` },
+        {
+          label: "Deadline",
+          value: deadlineAt ? new Date(deadlineAt).toLocaleDateString() : "No deadline",
+        },
+      ]}
+    />
+  );
+}
 
 export function ApplyToJobForm({
   job,
@@ -50,89 +77,53 @@ export function ApplyToJobForm({
 }) {
   const walletIdentity = useHighrableWalletIdentity();
   const applyToJob = useMutation(api.applications.applyToJob);
+  const [isOpen, setIsOpen] = useState(false);
   const [proposal, setProposal] = useState("");
   const [showcasedWorkEscrowId, setShowcasedWorkEscrowId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isJobOpen =
     job.status === "open" || (job.status === "funded" && !job.selectedFreelancerWallet);
   const isClient = isSameWallet(walletIdentity.walletAddress, job.clientWallet);
 
-  if (!walletIdentity.isConnected) {
-    return (
-      <WalletConnectTrigger
-        label="Connect Wallet to Apply"
-        className="hr-v2-button-primary h-9 rounded-md px-4 text-sm"
-      />
-    );
-  }
+  const statusLine = !walletIdentity.isConnected ? (
+    <WalletConnectTrigger label="Connect Wallet to Apply" />
+  ) : !isJobOpen ? (
+    <p className="m-0 text-body-sm text-ink-2">This job isn&apos;t taking applications.</p>
+  ) : isClient ? (
+    <p className="m-0 text-body-sm text-ink-2">You posted this job.</p>
+  ) : isCheckingApplicationStatus ? (
+    <p className="m-0 text-body-sm text-ink-2">Checking your application…</p>
+  ) : hasApplied ? (
+    <p className="m-0 flex items-center gap-1.5 text-body-sm text-success-text">
+      <Check className="size-4" aria-hidden="true" />
+      You applied. The client will review your proposal.
+    </p>
+  ) : null;
 
-  if (!isJobOpen) {
-    return <span className="hr-text-secondary font-sans text-sm">Applications closed</span>;
-  }
-
-  if (isClient) {
-    return (
-      <span className="hr-text-secondary font-sans text-sm">You are the client for this job</span>
-    );
-  }
-
-  if (isCheckingApplicationStatus) {
-    return (
-      <span className="hr-text-secondary font-sans text-sm">Checking application status...</span>
-    );
-  }
-
-  if (hasApplied) {
-    return <span className="font-sans text-sm text-emerald-700">Application submitted</span>;
-  }
-
-  const handleApply = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const send = async (cleaned: string, showcaseId: string | null) => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Connect wallet to apply.";
-      setError(nextWarning);
-      showWarningToast(nextWarning);
-      return;
+      setSubmitError("Connect your wallet to apply.");
+      return false;
     }
-
-    const parsedProposal = APPLY_PROPOSAL_SCHEMA.safeParse(proposal);
-    if (!parsedProposal.success) {
-      const nextWarning = parsedProposal.error.issues[0]?.message ?? "Proposal is invalid.";
-      setError(nextWarning);
-      showWarningToast(nextWarning);
-      return;
-    }
-
     setIsSubmitting(true);
-    setError(null);
-
+    setSubmitError(null);
     try {
       await applyToJob({
         jobId: job._id as TConvexId<"jobs">,
         freelancerWallet: walletIdentity.walletAddress,
         ...(walletIdentity.walletType ? { walletType: walletIdentity.walletType } : {}),
-        ...(showcasedWorkEscrowId ? { showcasedWorkEscrowId } : {}),
-        proposal: parsedProposal.data,
+        ...(showcaseId ? { showcasedWorkEscrowId: showcaseId } : {}),
+        proposal: cleaned,
       });
-
       setProposal("");
       setShowcasedWorkEscrowId(null);
-      showSuccessToast(`Application submitted for "${job.title}".`);
       onApplied();
+      return true;
     } catch (caughtError) {
-      const readableError = getReadableErrorMessage(
-        caughtError,
-        "Failed to submit application. Please try again.",
-      );
-
-      const nextError = readableError.toLowerCase().includes("already applied")
-        ? "You already applied to this job."
-        : readableError;
-      setError(nextError);
-      showErrorToast(nextError);
+      setSubmitError(toApplyErrorMessage(caughtError));
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -140,75 +131,33 @@ export function ApplyToJobForm({
 
   return (
     <div>
-      <ResponsiveDialog>
-        <ResponsiveDialogTrigger asChild>
-          <AppButton type="button" className="hr-v2-button-primary h-9 rounded-md px-4 text-sm">
-            Apply for this job
-          </AppButton>
-        </ResponsiveDialogTrigger>
-
-        <ResponsiveDialogContent className="max-w-3xl">
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle className="hr-text-primary text-lg sm:text-xl">
-              Apply to {job.title}
-            </ResponsiveDialogTitle>
-
-            <ResponsiveDialogDescription className="hr-text-secondary text-sm">
-              Share relevant experience, timeline, and delivery approach.
-            </ResponsiveDialogDescription>
-          </ResponsiveDialogHeader>
-
-          <ResponsiveDialogBody className="max-h-[70vh] overflow-y-auto">
-            <form onSubmit={handleApply} className="space-y-6">
-              <div className="space-y-1.5">
-                <Label htmlFor="job-application-proposal">Proposal</Label>
-                <AppTextarea
-                  id="apply-proposal"
-                  rows={6}
-                  value={proposal}
-                  maxLength={1200}
-                  onChange={(event) => {
-                    setProposal(event.target.value);
-                    setError(null);
-                  }}
-                  placeholder="Highlight your relevant experience and expected delivery timeline."
-                  className="rounded-lg"
-                />
-              </div>
-
-              <ShowcaseWorkSelector
-                freelancerWallet={walletIdentity.walletAddress}
-                selectedEscrowId={showcasedWorkEscrowId}
-                onSelectedEscrowIdChange={setShowcasedWorkEscrowId}
-              />
-
-              {error ? (
-                <p role="alert" className="text-sm text-red-700">
-                  {error}
-                </p>
-              ) : null}
-
-              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-                <AppButton
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setProposal("");
-                    setShowcasedWorkEscrowId(null);
-                    setError(null);
-                  }}
-                >
-                  Cancel
-                </AppButton>
-
-                <AppButton type="submit" disabled={isSubmitting} variant="primary">
-                  {isSubmitting ? "Submitting..." : "Submit Application"}
-                </AppButton>
-              </div>
-            </form>
-          </ResponsiveDialogBody>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
+      {statusLine ?? (
+        <Button type="button" onClick={() => setIsOpen(true)}>
+          {proposal.trim() ? "Continue Your Proposal" : "Apply for This Job"}
+        </Button>
+      )}
+      <ProposalFlow
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title={`Apply to "${job.title}"`}
+        recap={<JobRecap budget={job.budget} asset={job.asset} deadlineAt={job.deadlineAt} />}
+        note={
+          <>
+            If you&apos;re hired, the client puts the money in a{" "}
+            <TermHint term="paymentHold">payment hold</TermHint> before you start, so you know it is
+            there.
+          </>
+        }
+        proposal={proposal}
+        onProposalChange={setProposal}
+        showcasedWorkEscrowId={showcasedWorkEscrowId}
+        onShowcasedWorkChange={setShowcasedWorkEscrowId}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
+        onSend={send}
+        sentDescription={`The client can read your proposal for ${job.title} now.`}
+        sentNext={JOB_PROPOSAL_NEXT}
+      />
     </div>
   );
 }

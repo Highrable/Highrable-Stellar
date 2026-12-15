@@ -12,7 +12,7 @@ source_of_truth: repository
 
 - `apps/web/core/wallet/context/wallet-context.tsx`: external wallet state, connection, funding checks, Friendbot, auth session.
 - `apps/web/core/wallet/clients/stellar-wallet-kit-client.ts`: Stellar Wallets Kit adapter; keeps one WalletConnect module instance, waits up to 10 seconds for its public `isAvailable()` result before the picker, and applies the same readiness check to WalletConnect restoration. A timed-out picker attempt retries without WalletConnect while preserving other kit wallets; a later attempt checks readiness again.
-- `apps/web/core/wallet/components/wallet-connect-trigger.tsx`: external-wallet/passkey choice, phone and desktop WalletConnect guidance, and accessible connection/identity-recording feedback.
+- `apps/web/core/wallet/components/wallet-connect-trigger.tsx`: external-wallet/passkey choice, phone and desktop WalletConnect guidance, and accessible connection/identity-recording feedback. Styled with design-system parts: progress and errors are `Notice`s (info status / danger alert), each option is a token card with an `IconTile`; `passkey-smart-account-card.tsx` uses `StatusBadge`, `Notice` and tokens instead of hard-coded colours. The phone bottom sheet keeps its header left-aligned.
 - `apps/web/core/wallet/auth/stellar-auth-service.ts`: challenge/verify client.
 - `apps/web/core/wallet/passkey-smart-account-context.tsx`: passkey account lifecycle and active state.
 - `apps/web/core/stellar/transaction.ts`: RPC simulation, prepared transaction signing, submission, polling, readable errors.

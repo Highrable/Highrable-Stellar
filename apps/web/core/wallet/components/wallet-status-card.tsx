@@ -133,8 +133,8 @@ export function WalletStatusCard() {
                 {walletState.selectedWallet ?? "Stellar Wallet"}
               </p>
               {walletState.isTestnet && walletState.isFunded === false ? (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-amber-800 uppercase">
-                  Unfunded · open menu to fund
+                <span className="rounded-full bg-warning-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-warning-text uppercase">
+                  Not funded. Open the menu to fund it.
                 </span>
               ) : null}
             </div>

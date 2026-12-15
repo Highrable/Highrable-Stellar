@@ -75,19 +75,17 @@ export function ShowcaseWorkSelector({
       </Select>
 
       {!freelancerWallet ? (
-        <p className="font-sans text-xs text-muted-foreground">
-          Connect wallet to choose showcased work.
-        </p>
+        <p className="text-xs text-ink-2">Connect wallet to choose showcased work.</p>
       ) : null}
 
       {freelancerWallet && works !== undefined && !hasCompletedWorks ? (
-        <p className="font-sans text-xs text-muted-foreground">
+        <p className="text-xs text-ink-2">
           No payment-verified completed work is available to showcase yet.
         </p>
       ) : null}
 
       {selectedWork ? (
-        <p className="hr-text-secondary font-sans text-xs">
+        <p className="text-xs text-ink-2">
           {getWorkTypeLabel(selectedWork.workType)} selected for this application.
         </p>
       ) : null}

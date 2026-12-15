@@ -5,7 +5,9 @@ import {
   useXlmToUsdcTopUp,
   type TUseXlmToUsdcTopUpResult,
 } from "@/core/stellar/hooks/use-xlm-to-usdc-top-up";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
+import { Button } from "@repo/ui/components/ui/button";
 
 type TWalletType = "external_wallet" | "passkey_smart_account";
 
@@ -24,7 +26,7 @@ interface IXlmToUsdcTopUpPanelProps {
 
 function formatRoute(topUp: TUseXlmToUsdcTopUpResult): string {
   if (!topUp.quote) {
-    return "XLM -> USDC";
+    return "XLM to USDC";
   }
 
   const intermediateAssets = topUp.quote.path.map((asset) => {
@@ -35,7 +37,7 @@ function formatRoute(topUp: TUseXlmToUsdcTopUpResult): string {
     return asset.assetCode ?? asset.assetType;
   });
 
-  return ["XLM", ...intermediateAssets, topUp.quote.destinationAssetCode].join(" -> ");
+  return ["XLM", ...intermediateAssets, topUp.quote.destinationAssetCode].join(" to ");
 }
 
 function ConversionMetric({
@@ -48,9 +50,9 @@ function ConversionMetric({
   readonly className?: string;
 }) {
   return (
-    <div className={`border-l border-border pl-4 ${className}`}>
-      <dt className="hr-label-caps hr-text-muted">{label}</dt>
-      <dd className="hr-text-primary mt-1 text-sm font-semibold break-words">{value}</dd>
+    <div className={`border-l border-line pl-4 ${className}`}>
+      <dt className="text-caption text-ink-3">{label}</dt>
+      <dd className="mt-1 text-body-sm font-semibold break-words text-ink">{value}</dd>
     </div>
   );
 }
@@ -84,11 +86,10 @@ export function XlmToUsdcTopUpPanel({
     Number(missingUsdcAmount) > 0
   ) {
     return (
-      <div className="border-l-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        XLM to USDC conversion is currently available only for external wallets. To use this top-up
-        flow, switch to Freighter or WalletConnect. Passkey smart accounts can fund escrow once they
-        already hold USDC.
-      </div>
+      <Notice tone="warning">
+        Only external wallets can convert XLM to USDC. Switch to Freighter or WalletConnect to use
+        this. Passkey accounts can fund a payment hold once they hold USDC.
+      </Notice>
     );
   }
 
@@ -97,20 +98,21 @@ export function XlmToUsdcTopUpPanel({
   }
 
   return (
-    <div className="hr-surface-muted space-y-5 border border-border p-5">
+    <div className="space-y-5 rounded-hr-lg border border-line bg-surface-sunken p-5">
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div>
-          <p className="hr-text-muted mb-3 text-xs">Stellar Path Payment</p>
-          <h3 className="hr-text-primary text-lg font-semibold">Convert XLM to USDC</h3>
-          <p className="hr-text-secondary mt-2 max-w-2xl text-sm leading-relaxed">
+          <h3 className="text-card-title font-semibold text-ink">Convert XLM to USDC</h3>
+          <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-2">
             You need more USDC to fund this payment hold. Convert XLM to USDC first, then fund the
             payment hold.
           </p>
         </div>
-        <div className="hr-v2-badge-accent w-fit px-2.5 py-1 text-xs">XLM -&gt; USDC</div>
+        <StatusBadge tone="info" className="w-fit">
+          XLM to USDC
+        </StatusBadge>
       </div>
 
-      <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 text-body-sm sm:grid-cols-2 lg:grid-cols-4">
         <ConversionMetric label="USDC Needed" value={`${missingUsdcAmount ?? "0"} USDC`} />
         <ConversionMetric
           label="Estimated XLM"
@@ -128,29 +130,21 @@ export function XlmToUsdcTopUpPanel({
         />
       </dl>
 
-      <div className="grid gap-x-6 gap-y-2 border-t border-border pt-4 text-xs text-[#5f5f5f] sm:grid-cols-2">
-        <p>Network fee not included in conversion amount.</p>
-        <p>Conversion depends on available Stellar DEX liquidity.</p>
-        <p>The transaction can fail if the route changes before submission.</p>
-        <p>Highrable does not set the exchange rate.</p>
-        <p>This conversion is external-wallet-only.</p>
+      <div className="grid gap-x-6 gap-y-2 border-t border-line pt-4 text-caption text-ink-2 sm:grid-cols-2">
+        <p>The network fee isn't included in the amount.</p>
+        <p>The conversion depends on what the Stellar exchange can trade right now.</p>
+        <p>It can fail if the price route changes before you submit.</p>
+        <p>Highrable doesn't set the exchange rate.</p>
+        <p>Only external wallets can make this conversion.</p>
       </div>
 
-      {topUp.quoteError ? (
-        <p className="border-l-2 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {topUp.quoteError}
-        </p>
-      ) : null}
+      {topUp.quoteError ? <Notice tone="danger">{topUp.quoteError}</Notice> : null}
 
-      {topUp.executionError ? (
-        <p className="border-l-2 border-red-500 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {topUp.executionError}
-        </p>
-      ) : null}
+      {topUp.executionError ? <Notice tone="danger">{topUp.executionError}</Notice> : null}
 
       {topUp.lastTxHash ? (
-        <div className="border-l-2 border-emerald-500 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          <p>Conversion submitted. Refresh your balance, then fund payment hold normally.</p>
+        <Notice tone="success">
+          <p>Conversion submitted. Refresh your balance, then fund the payment hold.</p>
           {txExplorerUrl ? (
             <a
               href={txExplorerUrl}
@@ -158,48 +152,48 @@ export function XlmToUsdcTopUpPanel({
               rel="noreferrer"
               className="mt-1 inline-flex font-medium underline"
             >
-              View transaction
+              View on Stellar
             </a>
           ) : null}
-        </div>
+        </Notice>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <AppButton
+        <Button
           type="button"
           variant="secondary"
           disabled={topUp.isQuoting || topUp.isExecuting}
           onClick={() => void topUp.requestQuote()}
-          className="hr-v2-button-secondary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full border border-line bg-surface font-semibold text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {topUp.isQuoting ? "Getting quote..." : "Get quote"}
-        </AppButton>
-        <AppButton
+          {topUp.isQuoting ? "Getting Quote…" : "Get Quote"}
+        </Button>
+        <Button
           type="button"
           disabled={!topUp.quote || topUp.isExecuting || topUp.isQuoting}
           onClick={() => void topUp.executeTopUp().catch(() => undefined)}
-          className="hr-v2-button-primary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {topUp.isExecuting ? "Converting..." : "Convert XLM to USDC"}
-        </AppButton>
-        <AppButton
+          {topUp.isExecuting ? "Converting…" : "Convert XLM to USDC"}
+        </Button>
+        <Button
           type="button"
           variant="secondary"
           disabled={topUp.isExecuting}
           onClick={() => void onRefreshBalance?.()}
-          className="hr-v2-button-secondary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full border border-line bg-surface font-semibold text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Refresh balance
-        </AppButton>
+          Refresh Balance
+        </Button>
         {canFundEscrow ? (
-          <AppButton
+          <Button
             type="button"
             disabled={isFundEscrowPending}
             onClick={() => void onFundEscrow?.()}
-            className="hr-v2-button-primary rounded-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full font-semibold disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isFundEscrowPending ? "Funding Payment Hold..." : "Secure Payment"}
-          </AppButton>
+            {isFundEscrowPending ? "Funding Payment…" : "Fund Payment"}
+          </Button>
         ) : null}
       </div>
     </div>

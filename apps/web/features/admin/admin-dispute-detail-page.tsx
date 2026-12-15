@@ -1,9 +1,11 @@
 "use client";
 
 import { getRequiredAdminContractConfig } from "@/core/config/stellar-contracts";
+import { formatAssetLabel } from "@/core/stellar/assets";
 import { markDisputedOnChain } from "@/core/stellar/escrow-contract";
 import { getTxExplorerUrl } from "@/core/stellar/explorer";
 import { getPasskeyEscrowExecutionReadiness } from "@/core/stellar/passkeySmartAccountExecutor";
+import { stablecoinConfig } from "@/core/stellar/stablecoin-config";
 import {
   isPendingStellarTransactionError,
   normalizeStellarError,
@@ -42,20 +44,16 @@ import {
   isDisputeParticipant,
   normalizeAdminWallet,
 } from "@/features/admin/lib/assignment-validation";
+import { getSettlementPreview } from "@/features/admin/lib/settlement-preview";
 import {
   deriveSettlementEligibility,
   getResolutionShareDisplayValue,
   isActiveSettlementAttemptStatus,
   validateResolutionShare,
 } from "@/features/admin/lib/settlement-validation";
-import {
-  ProductPageHero,
-  RouteCallout,
-  RouteEmptyState,
-  sanitizeMultilineInput,
-  showWarningToast,
-} from "@/features/common";
+import { ProductPageHero, sanitizeMultilineInput, showWarningToast } from "@/features/common";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
+import { formatAmount } from "@/features/dashboard/lib/format";
 import { DisputeOnChainStatusBadge, DisputeStatusBadge } from "@/features/disputes";
 import {
   formatDisputeDate,
@@ -65,13 +63,18 @@ import {
   isTerminalDisputeStatus,
 } from "@/features/disputes/lib";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { ChoiceCard } from "@repo/ui/components/highrable/forms/choice-card";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/ui/native-select";
 import { Textarea } from "@repo/ui/components/ui/textarea";
+import { cn } from "@repo/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
-import { ArrowLeft, ExternalLink, RotateCcw } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 
@@ -150,7 +153,10 @@ interface IAdminResolutionWorkspaceProps {
   readonly resolutionStatus: TAdminResolutionStatus;
   readonly resolutionShareInput: string;
   readonly resolutionShareError: string | null;
+  readonly freelancerShareBps: number | null;
   readonly resolutionNote: string;
+  readonly escrowAmount: number | null;
+  readonly escrowAssetLabel: string;
   readonly settlementBlockingReason: string | null;
   readonly canSettle: boolean;
   readonly isSubmitting: boolean;
@@ -184,8 +190,10 @@ function sanitizeLimitedMultilineInput(value: string, maxLength: number): string
 function DefinitionItem({ label, children }: IDefinitionItemProps) {
   return (
     <div className="min-w-0">
-      <dt className="hr-text-secondary text-xs">{label}</dt>
-      <dd className="hr-text-primary mt-0.5 min-w-0 text-sm break-words">{children}</dd>
+      <dt className="text-caption text-ink-3">{label}</dt>
+      <dd className="m-0 mt-0.5 min-w-0 text-body-sm [overflow-wrap:anywhere] text-ink">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -203,6 +211,12 @@ function getAdminParentTypeLabel(parentType: TDisputeParentType): string {
   }
 }
 
+function formatAssignmentEventType(type: string): string {
+  const words = type.split("_").filter(Boolean);
+  const sentence = words.join(" ");
+  return sentence ? `${sentence[0]?.toUpperCase() ?? ""}${sentence.slice(1)}` : type;
+}
+
 function getAdminOpenedByRoleLabel(role: "client" | "freelancer"): string {
   return role === "client" ? "Client" : "Freelancer";
 }
@@ -216,42 +230,33 @@ function AdminDisputeDetailActions({
   onRetryMarkDisputed,
 }: IAdminDisputeDetailActionsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <AppButton
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
         type="button"
-        variant="secondary"
+        variant="outline"
         size="sm"
-        className="rounded-none"
         onClick={onRefresh}
         disabled={isRefreshing || isSubmitting}
       >
+        <RefreshCw
+          className={cn("size-4", isRefreshing && "animate-spin motion-reduce:animate-none")}
+          aria-hidden="true"
+        />
         {isRefreshing ? "Refreshing..." : "Refresh detail"}
-      </AppButton>
-      <AppButton asChild variant="secondary" size="sm" className="rounded-none">
-        <Link href="/admin/disputes">
-          <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-          Back to Disputes
-        </Link>
-      </AppButton>
+      </Button>
       {detail.dispute.resolutionStellarExpertUrl ? (
-        <AppButton asChild variant="secondary" size="sm" className="rounded-none">
+        <Button asChild variant="outline" size="sm">
           <a href={detail.dispute.resolutionStellarExpertUrl} target="_blank" rel="noreferrer">
-            <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+            <ExternalLink className="size-4" aria-hidden="true" />
             Resolution Transaction
           </a>
-        </AppButton>
+        </Button>
       ) : null}
       {canRetryMarkDisputed ? (
-        <AppButton
-          type="button"
-          size="sm"
-          onClick={onRetryMarkDisputed}
-          disabled={isSubmitting}
-          className="rounded-none disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-          {isSubmitting ? "Retrying..." : "Retry mark_disputed"}
-        </AppButton>
+        <Button type="button" size="sm" onClick={onRetryMarkDisputed} disabled={isSubmitting}>
+          <RotateCcw className="size-4" aria-hidden="true" />
+          {isSubmitting ? "Retrying…" : "Retry Marking on Stellar"}
+        </Button>
       ) : null}
     </div>
   );
@@ -274,21 +279,19 @@ function AdminCaseBrief({ detail }: IAdminCaseBriefProps) {
     detail.dispute.parentType === "milestone";
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl space-y-1">
-          <h2 className="hr-text-primary text-base font-semibold">{detail.dispute.title}</h2>
-          <p className="hr-text-primary text-sm leading-relaxed whitespace-pre-wrap">
-            {detail.dispute.description}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-x-3 gap-y-1">
+    <section className="grid gap-5 rounded-hr-lg border border-line bg-surface p-5">
+      <div className="grid gap-3">
+        <div className="flex flex-wrap gap-2">
           <DisputeStatusBadge status={detail.dispute.status} />
           <DisputeOnChainStatusBadge status={detail.dispute.onChainStatus} />
         </div>
+        <h2 className="m-0 text-section-title text-ink">{detail.dispute.title}</h2>
+        <p className="m-0 max-w-3xl text-body whitespace-pre-wrap text-ink-2">
+          {detail.dispute.description}
+        </p>
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="m-0 grid gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-3">
         <DefinitionItem label="Reason">
           {getDisputeReasonLabel(detail.dispute.reasonCategory)}
         </DefinitionItem>
@@ -299,8 +302,10 @@ function AdminCaseBrief({ detail }: IAdminCaseBriefProps) {
         <DefinitionItem label="Parent">
           {parentTypeLabel} · {detail.dispute.parentId}
         </DefinitionItem>
-        <DefinitionItem label="Opened by">
-          {getAdminOpenedByRoleLabel(detail.dispute.openedByRole)} · {detail.dispute.openedByWallet}
+        <DefinitionItem label="Opened By">
+          <span className="break-all">
+            {`${getAdminOpenedByRoleLabel(detail.dispute.openedByRole)} · ${detail.dispute.openedByWallet}`}
+          </span>
         </DefinitionItem>
         <DefinitionItem label="Job">
           {hasLinkedJob ? (detail.job?.title ?? "Unavailable linked job") : "Not linked"}
@@ -310,8 +315,14 @@ function AdminCaseBrief({ detail }: IAdminCaseBriefProps) {
             ? (detail.milestone?.title ?? "Unavailable linked milestone")
             : "Not linked"}
         </DefinitionItem>
-        <DefinitionItem label="Client Wallet">{detail.dispute.clientWallet}</DefinitionItem>
-        <DefinitionItem label="Freelancer Wallet">{detail.dispute.freelancerWallet}</DefinitionItem>
+        <DefinitionItem label="Client Wallet">
+          <span className="font-mono text-caption break-all">{detail.dispute.clientWallet}</span>
+        </DefinitionItem>
+        <DefinitionItem label="Freelancer Wallet">
+          <span className="font-mono text-caption break-all">
+            {detail.dispute.freelancerWallet}
+          </span>
+        </DefinitionItem>
         <DefinitionItem label="Escrow ID">
           {detail.dispute.onChainEscrowId ?? detail.dispute.escrowId ?? "Not recorded"}
         </DefinitionItem>
@@ -327,7 +338,7 @@ function AdminCaseEvidence({ detail }: IAdminCaseBriefProps) {
   return (
     <AdminSection
       title="Case Evidence"
-      description="Evidence attached to the dispute is shown independently from timeline events."
+      description="Files attached to the dispute itself. Files added later appear in the timeline."
     >
       <AdminEvidenceList
         attachmentIds={detail.dispute.evidenceAttachmentIds}
@@ -376,17 +387,17 @@ function AdminLinkedRecordGroup({ group }: { readonly group: TAdminLinkedRecordG
 
   return (
     <section aria-labelledby={`linked-records-${group.label.toLowerCase()}`} className="space-y-2">
-      <h3 id={`linked-records-${group.label.toLowerCase()}`} className="text-xs text-[#7f7f7f]">
+      <h3 id={`linked-records-${group.label.toLowerCase()}`} className="m-0 text-label text-ink">
         {group.label}
       </h3>
-      <ul className="space-y-2">
+      <ul className="m-0 grid list-none gap-2 p-0">
         {group.ids.map((id) => (
           <li
             key={id}
-            className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border border-[#e8e8e8] bg-[#fafafa] px-3 py-2"
+            className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-hr-md bg-surface-sunken px-3 py-2"
           >
-            <span className="min-w-0 font-mono text-xs break-all text-[#0a0a0a]">{id}</span>
-            <span className="text-xs text-[#5f5f5f]">Content unavailable in this view.</span>
+            <span className="min-w-0 font-mono text-caption break-all text-ink">{id}</span>
+            <span className="text-caption text-ink-3">Content unavailable in this view.</span>
           </li>
         ))}
       </ul>
@@ -401,7 +412,7 @@ function AdminLinkedRecords({ detail }: IAdminCaseBriefProps) {
   return (
     <AdminSection
       title="Linked Records"
-      description="Reference IDs are shown without hydrating protected submission, revision, message, or deadline content."
+      description="Only reference IDs are shown here. Protected submission, revision, message and deadline content stays hidden."
     >
       {hasLinkedRecords ? (
         <div className="grid gap-5 sm:grid-cols-2">
@@ -410,7 +421,7 @@ function AdminLinkedRecords({ detail }: IAdminCaseBriefProps) {
           ))}
         </div>
       ) : (
-        <RouteEmptyState description="No linked records." />
+        <p className="m-0 text-body-sm text-ink-3">No linked records.</p>
       )}
     </AdminSection>
   );
@@ -457,25 +468,25 @@ function AdminAssignmentWorkspace({
       description="Case actions are available to the assigned active admin. The platform owner can reassign or release cases."
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs tracking-wide text-[#777] uppercase">Current assignee</p>
-          <p className="mt-1 font-mono text-sm break-all">
+        <div className="min-w-0">
+          <p className="m-0 text-label text-ink">Current Assignee</p>
+          <p className="m-0 mt-1 font-mono text-body-sm break-all text-ink-2">
             {assignedWallet ?? "Unassigned"}
             {assignedWallet && assignedAdminAccessState && assignedAdminAccessState !== "active"
-              ? ` · ${assignedAdminAccessState}`
+              ? ` (${assignedAdminAccessState})`
               : ""}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {canClaim ? (
-            <AppButton type="button" size="sm" disabled={isSubmitting} onClick={onClaim}>
+            <Button type="button" size="sm" disabled={isSubmitting} onClick={onClaim}>
               Claim Case
-            </AppButton>
+            </Button>
           ) : null}
           {isOwner ? (
             <select
               aria-label="Assign case to dispute admin"
-              className="h-10 max-w-72 border border-[#e8e8e8] bg-white px-3 text-sm"
+              className="h-10 w-full max-w-full min-w-0 rounded-hr-md border border-line-strong bg-surface px-3 text-body-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:opacity-60 max-sm:text-base sm:w-72"
               value={assignedWallet ?? ""}
               disabled={isSubmitting || !canAssign || isSettlementActive}
               onChange={(event) => onAssign(event.target.value || null)}
@@ -496,32 +507,42 @@ function AdminAssignmentWorkspace({
         </div>
       </div>
       {isOwner && isMembershipLoading ? (
-        <p className="mt-3 text-sm text-[#777]" role="status" aria-live="polite">
-          Loading eligible dispute admins. Assignment remains disabled until membership is verified.
-        </p>
+        <Notice tone="info" role="status" className="mt-4">
+          Loading admins. You can assign once the list is checked.
+        </Notice>
       ) : null}
       {isOwner && isMembershipError ? (
-        <p className="mt-3 text-sm text-red-700" role="alert">
+        <Notice tone="danger" className="mt-4">
           Eligible dispute admins could not be loaded. Assignment remains disabled until the
           membership read succeeds.
-        </p>
+        </Notice>
       ) : null}
       {isOwner && isSettlementActive ? (
-        <p className="mt-3 text-sm text-amber-800" role="status" aria-live="polite">
+        <Notice tone="warning" role="status" className="mt-4">
           Reassignment is disabled while a settlement attempt is active.
-        </p>
+        </Notice>
       ) : null}
       {detail.assignmentEvents.length ? (
-        <ol className="mt-5 space-y-2 border-t border-[#e8e8e8] pt-4">
-          {detail.assignmentEvents.map((event) => (
-            <li key={event._id} className="text-xs text-[#777]">
-              {event.type.replaceAll("_", " ")} · {event.actorWallet}
-              {event.assignedAdminWallet ? ` → ${event.assignedAdminWallet}` : ""}
-              {event.previousAdminWallet ? ` (from ${event.previousAdminWallet})` : ""}
-              {` · ${formatDisputeDate(event.createdAt)}`}
-            </li>
-          ))}
-        </ol>
+        <details className="mt-5 border-t border-line pt-4">
+          <summary className="cursor-pointer text-label text-ink">
+            Assignment History ({detail.assignmentEvents.length})
+          </summary>
+          <ol className="m-0 mt-3 grid list-none gap-3 p-0">
+            {detail.assignmentEvents.map((event) => (
+              <li key={event._id} className="grid gap-0.5 text-body-sm">
+                <span className="text-ink">
+                  {formatAssignmentEventType(event.type)}{" "}
+                  <span className="text-ink-3">{formatDisputeDate(event.createdAt)}</span>
+                </span>
+                <span className="font-mono text-caption break-all text-ink-3">
+                  By {event.actorWallet}
+                  {event.assignedAdminWallet ? `, to ${event.assignedAdminWallet}` : ""}
+                  {event.previousAdminWallet ? `, from ${event.previousAdminWallet}` : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : null}
     </AdminSection>
   );
@@ -540,86 +561,86 @@ function AdminModeratorWorkspace({
 }: IAdminModeratorWorkspaceProps) {
   return (
     <AdminSection
-      title="Moderator Workflow"
-      description="Add internal context or request a party response without leaving the case record."
+      title="Case Actions"
+      description="Add an internal note or ask one side to respond."
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
-          <label htmlFor="moderator-note" className="text-xs text-[#7f7f7f]">
-            Moderator note
+          <label htmlFor="moderator-note" className="text-label text-ink">
+            Admin Note
           </label>
           <Textarea
             id="moderator-note"
             value={moderatorNote}
             onChange={(event) => onModeratorNoteChange(event.target.value)}
-            className="min-h-36 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            placeholder="Add context for the dispute timeline."
+            className="min-h-36"
+            placeholder="Add context. It appears in the dispute timeline."
             disabled={isSubmitting}
             maxLength={MAX_MODERATOR_NOTE_LENGTH}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#7f7f7f]">
+            <p className="text-label text-ink">
               {moderatorNote.length}/{MAX_MODERATOR_NOTE_LENGTH}
             </p>
-            <AppButton
+            <Button
               type="button"
-              variant="secondary"
-              className="rounded-none"
+              variant="outline"
               onClick={onAddModeratorNote}
               disabled={isSubmitting}
             >
               Save Note
-            </AppButton>
+            </Button>
           </div>
         </div>
 
         <div className="space-y-3">
-          <label htmlFor="review-status" className="text-xs text-[#7f7f7f]">
+          <label htmlFor="review-status" className="text-label text-ink">
             Review status
           </label>
-          <NativeSelect
-            id="review-status"
-            value={reviewStatus}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              if (isAdminReviewStatus(nextValue)) {
-                onReviewStatusChange(nextValue);
-              }
-            }}
-            className="h-11 w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            disabled={isSubmitting}
-          >
-            {REVIEW_STATUS_OPTIONS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <label htmlFor="review-message" className="text-xs text-[#7f7f7f]">
+          <div className="[&>div]:w-full">
+            <NativeSelect
+              id="review-status"
+              value={reviewStatus}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                if (isAdminReviewStatus(nextValue)) {
+                  onReviewStatusChange(nextValue);
+                }
+              }}
+              className="h-11 w-full"
+              disabled={isSubmitting}
+            >
+              {REVIEW_STATUS_OPTIONS.map((option) => (
+                <NativeSelectOption key={option.value} value={option.value}>
+                  {option.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <label htmlFor="review-message" className="text-label text-ink">
             Optional review message
           </label>
           <Textarea
             id="review-message"
             value={reviewMessage}
             onChange={(event) => onReviewMessageChange(event.target.value)}
-            className="min-h-24 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
+            className="min-h-24"
             placeholder="Optional status message"
             disabled={isSubmitting}
             maxLength={MAX_REVIEW_MESSAGE_LENGTH}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#7f7f7f]">
+            <p className="text-label text-ink">
               {reviewMessage.length}/{MAX_REVIEW_MESSAGE_LENGTH}
             </p>
-            <AppButton
+            <Button
               type="button"
-              variant="secondary"
-              className="rounded-none"
+              variant="outline"
               onClick={onChangeReviewStatus}
               disabled={isSubmitting}
             >
               Update Status
-            </AppButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -627,11 +648,64 @@ function AdminModeratorWorkspace({
   );
 }
 
+const RESOLUTION_CHOICES: Record<
+  TAdminResolutionStatus,
+  { readonly title: string; readonly description: string }
+> = {
+  resolved_client: {
+    title: "Refund Client",
+    description: "The client gets the full amount back.",
+  },
+  resolved_freelancer: {
+    title: "Pay Freelancer",
+    description: "The freelancer gets the full amount.",
+  },
+  split_resolution: {
+    title: "Split",
+    description: "Each side gets a share you set.",
+  },
+};
+
+function formatPercent(value: number): string {
+  return `${Number.isInteger(value) ? value : value.toFixed(2)}%`;
+}
+
+function SettlementShareTile({
+  label,
+  amount,
+  percent,
+  assetLabel,
+}: {
+  readonly label: string;
+  readonly amount: number | null;
+  readonly percent: number | null;
+  readonly assetLabel: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-hr-md bg-surface-sunken px-4 py-3">
+      <p className="text-caption text-ink-2">{label}</p>
+      <p className="text-[20px] leading-7 font-bold text-ink tabular-nums">
+        {amount === null
+          ? percent === null
+            ? "—"
+            : formatPercent(percent)
+          : `${formatAmount(amount)} ${assetLabel}`}
+      </p>
+      {amount !== null && percent !== null ? (
+        <p className="text-caption text-ink-3 tabular-nums">{formatPercent(percent)}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function AdminResolutionWorkspace({
   resolutionStatus,
   resolutionShareInput,
   resolutionShareError,
+  freelancerShareBps,
   resolutionNote,
+  escrowAmount,
+  escrowAssetLabel,
   settlementBlockingReason,
   canSettle,
   isSubmitting,
@@ -640,93 +714,171 @@ function AdminResolutionWorkspace({
   onResolutionNoteChange,
   onResolveOnChain,
 }: IAdminResolutionWorkspaceProps) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const preview =
+    freelancerShareBps === null ? null : getSettlementPreview(escrowAmount, freelancerShareBps);
+  const isSplit = resolutionStatus === "split_resolution";
+  const canReview = !isSubmitting && canSettle && resolutionShareError === null;
+  const choice = RESOLUTION_CHOICES[resolutionStatus];
+  const trimmedNote = resolutionNote.trim();
+
   return (
     <AdminSection
-      title="Resolve Dispute On-chain"
-      description="Settlement calls resolve_dispute with the assigned, active dispute admin wallet."
+      title="Settle Dispute"
+      description="Choose who gets the money on hold. Nothing moves until you confirm and sign with the assigned dispute admin wallet."
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,260px)_minmax(0,220px)_minmax(0,1fr)]">
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-status">
-          <span className="text-xs text-[#7f7f7f]">Resolution</span>
-          <NativeSelect
-            id="resolution-status"
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+        <div className="grid min-w-0 gap-5">
+          <ChoiceCard
+            name="resolution-status"
+            legend="Resolution"
             value={resolutionStatus}
-            onChange={(event) =>
-              onResolutionStatusChange(event.target.value as TAdminResolutionStatus)
-            }
-            className="h-11 w-full rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            disabled={isSubmitting}
-          >
-            {RESOLUTION_STATUS_OPTIONS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </label>
-
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-share-bps">
-          <span className="text-xs text-[#7f7f7f]">Freelancer share</span>
-          <AppInput
-            id="resolution-share-bps"
-            aria-label="Freelancer share in basis points"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={getResolutionShareDisplayValue(resolutionStatus, resolutionShareInput)}
-            onChange={(event) => onResolutionShareInputChange(event.target.value)}
-            disabled={isSubmitting || resolutionStatus !== "split_resolution"}
-            aria-invalid={resolutionShareError !== null}
-            aria-describedby={resolutionShareError ? "resolution-share-bps-error" : undefined}
-            className="h-11 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30 disabled:opacity-60"
+            onChange={onResolutionStatusChange}
+            options={RESOLUTION_STATUS_OPTIONS.map((option) => ({
+              value: option.value,
+              title: RESOLUTION_CHOICES[option.value].title,
+              description: RESOLUTION_CHOICES[option.value].description,
+              disabled: isSubmitting,
+            }))}
           />
-          {resolutionShareError ? (
-            <p
-              id="resolution-share-bps-error"
-              className="text-xs leading-relaxed text-red-700"
-              role="alert"
-            >
-              {resolutionShareError}
-            </p>
-          ) : null}
-        </label>
 
-        <label className="grid gap-1.5 text-sm text-[#5f5f5f]" htmlFor="resolution-note">
-          <span className="text-xs text-[#7f7f7f]">Resolution note</span>
-          <Textarea
-            id="resolution-note"
-            aria-label="Resolution note"
-            value={resolutionNote}
-            onChange={(event) => onResolutionNoteChange(event.target.value)}
-            className="min-h-24 rounded-none border-[#e8e8e8] bg-white focus-visible:ring-[#FF7003]/30"
-            disabled={isSubmitting}
-            placeholder="Optional internal context for this resolution."
-            maxLength={MAX_RESOLUTION_NOTE_LENGTH}
-          />
-        </label>
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e8e8] pt-5">
-        <div className="max-w-2xl space-y-1 text-sm leading-relaxed text-[#5f5f5f]">
-          <p>
-            Split values are validated as basis points. Client and freelancer resolutions are locked
-            to 0 and 10000 respectively.
-          </p>
-          {settlementBlockingReason ? (
-            <p className="text-amber-800" role="status" aria-live="polite">
-              {settlementBlockingReason}
-            </p>
+          {isSplit ? (
+            <div className="grid gap-1.5">
+              <label htmlFor="resolution-share-bps" className="text-label text-ink">
+                Freelancer Share (Basis Points)
+              </label>
+              <p id="resolution-share-bps-hint" className="text-body-sm text-ink-2">
+                100 basis points = 1%. Enter a whole number from 1 to 9999.
+              </p>
+              <AppInput
+                id="resolution-share-bps"
+                aria-label="Freelancer share in basis points"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={getResolutionShareDisplayValue(resolutionStatus, resolutionShareInput)}
+                onChange={(event) => onResolutionShareInputChange(event.target.value)}
+                disabled={isSubmitting}
+                aria-invalid={resolutionShareError !== null}
+                aria-describedby={
+                  resolutionShareError
+                    ? "resolution-share-bps-hint resolution-share-bps-error"
+                    : "resolution-share-bps-hint"
+                }
+                className="h-11 max-w-56 tabular-nums max-sm:text-base"
+              />
+              {resolutionShareError ? (
+                <p
+                  id="resolution-share-bps-error"
+                  className="text-body-sm text-danger-text"
+                  role="alert"
+                >
+                  {resolutionShareError}
+                </p>
+              ) : null}
+            </div>
           ) : null}
+
+          <div className="grid gap-1.5">
+            <label htmlFor="resolution-note" className="text-label text-ink">
+              Resolution Note <span className="font-normal text-ink-3">(optional)</span>
+            </label>
+            <Textarea
+              id="resolution-note"
+              aria-label="Resolution note"
+              value={resolutionNote}
+              onChange={(event) => onResolutionNoteChange(event.target.value)}
+              className="min-h-24 max-sm:text-base"
+              disabled={isSubmitting}
+              placeholder="Why you settled it this way."
+              maxLength={MAX_RESOLUTION_NOTE_LENGTH}
+            />
+            <p className="text-caption text-ink-3 tabular-nums">
+              {resolutionNote.length}/{MAX_RESOLUTION_NOTE_LENGTH}
+            </p>
+          </div>
         </div>
-        <AppButton
-          type="button"
-          onClick={onResolveOnChain}
-          disabled={isSubmitting || !canSettle || resolutionShareError !== null}
-          className="rounded-none disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSubmitting ? "Resolving..." : "Resolve On-Chain"}
-        </AppButton>
+
+        <div className="grid content-start gap-3" aria-live="polite">
+          <p className="text-label text-ink">Who Gets What</p>
+          <SettlementShareTile
+            label="Freelancer Gets"
+            amount={preview?.freelancerAmount ?? null}
+            percent={preview?.freelancerPercent ?? null}
+            assetLabel={escrowAssetLabel}
+          />
+          <SettlementShareTile
+            label="Client Gets"
+            amount={preview?.clientAmount ?? null}
+            percent={preview?.clientPercent ?? null}
+            assetLabel={escrowAssetLabel}
+          />
+          <p className="text-caption text-ink-3">
+            {escrowAmount === null
+              ? "The amount on hold isn't recorded here, so shares are shown as percentages."
+              : `${formatAmount(escrowAmount)} ${escrowAssetLabel} on hold. The contract does the final rounding.`}
+          </p>
+        </div>
       </div>
+
+      <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 sm:max-w-2xl">
+          {settlementBlockingReason ? (
+            <Notice tone="warning" role="status" aria-live="polite">
+              {settlementBlockingReason}
+            </Notice>
+          ) : (
+            <p className="text-body-sm text-ink-2">
+              You&apos;ll see both amounts again before your wallet signs.
+            </p>
+          )}
+        </div>
+        <Button
+          type="button"
+          onClick={() => setIsConfirming(true)}
+          disabled={!canReview}
+          className="w-full sm:w-auto"
+        >
+          {isSubmitting ? "Settling..." : "Review Settlement"}
+        </Button>
+      </div>
+
+      <ConfirmDialog
+        open={isConfirming && canReview}
+        onOpenChange={setIsConfirming}
+        title="Settle This Dispute?"
+        description="The money moves on Stellar as shown. This can't be undone."
+        confirmLabel="Settle Dispute"
+        onConfirm={() => {
+          setIsConfirming(false);
+          onResolveOnChain();
+        }}
+      >
+        <DetailList
+          items={[
+            { label: "Decision", value: choice.title },
+            {
+              label: "Freelancer Gets",
+              value:
+                preview?.freelancerAmount != null
+                  ? `${formatAmount(preview.freelancerAmount)} ${escrowAssetLabel} (${formatPercent(preview.freelancerPercent)})`
+                  : preview
+                    ? formatPercent(preview.freelancerPercent)
+                    : "—",
+            },
+            {
+              label: "Client Gets",
+              value:
+                preview?.clientAmount != null
+                  ? `${formatAmount(preview.clientAmount)} ${escrowAssetLabel} (${formatPercent(preview.clientPercent)})`
+                  : preview
+                    ? formatPercent(preview.clientPercent)
+                    : "—",
+            },
+            ...(trimmedNote ? [{ label: "Note", value: trimmedNote }] : []),
+          ]}
+        />
+      </ConfirmDialog>
     </AdminSection>
   );
 }
@@ -735,28 +887,26 @@ function AdminTimeline({ detail }: IAdminTimelineProps) {
   return (
     <AdminSection
       title="Timeline"
-      description="Chronological dispute events, evidence references, and moderation activity."
+      description="Everything that happened on this case, oldest first."
       action={
-        <p className="text-xs text-[#7f7f7f]">
-          {detail.timeline.length} event{detail.timeline.length === 1 ? "" : "s"}
+        <p className="text-label text-ink">
+          {detail.timeline.length} {detail.timeline.length === 1 ? "Event" : "Events"}
         </p>
       }
     >
       {detail.timeline.length === 0 ? (
-        <RouteEmptyState description="No timeline events yet." />
+        <p className="m-0 text-body-sm text-ink-3">No timeline events yet.</p>
       ) : (
-        <ol className="relative space-y-0 border-l border-[#e8e8e8]">
+        <ol className="relative m-0 list-none space-y-0 border-l border-line p-0">
           {detail.timeline.map((event) => (
             <li key={event._id} className="relative grid gap-2 pb-6 pl-6 last:pb-0">
               <span
-                className="absolute top-1.5 -left-[5px] h-2.5 w-2.5 border border-[#FF7003]/40 bg-orange-50"
+                className="absolute top-1.5 -left-[5px] size-2.5 rounded-full border border-accent-text/50 bg-accent-soft"
                 aria-hidden="true"
               />
               <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_190px] lg:items-start">
-                <p className="text-sm leading-relaxed font-medium text-[#0a0a0a]">
-                  {event.message}
-                </p>
-                <time className="font-mono text-xs tracking-[0.04em] text-[#7f7f7f] lg:text-right">
+                <p className="m-0 text-body-sm font-medium text-ink">{event.message}</p>
+                <time className="text-caption text-ink-3 lg:text-right">
                   {formatDisputeDate(event.createdAt)}
                 </time>
               </div>
@@ -800,21 +950,31 @@ function AdminSettlementProgress({
   }
 
   return (
-    <AdminSection title={phaseLabel} description="Settlement status">
-      <div className="space-y-2 text-sm text-[#5f5f5f]" role="status" aria-live="polite">
-        <p>{isExecuting ? `${phaseLabel}…` : phaseLabel}</p>
+    <AdminSection title={phaseLabel} description="Settlement Status">
+      <div className="grid gap-2 text-body-sm text-ink-2" role="status" aria-live="polite">
+        <p className="m-0 flex items-center gap-2 font-medium text-ink">
+          {isExecuting ? (
+            <Loader2
+              className="size-4 animate-spin text-accent-text motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          ) : null}
+          {isExecuting ? `${phaseLabel}…` : phaseLabel}
+        </p>
         {operationId ? (
-          <p className="font-mono text-xs break-all text-[#777]">Operation: {operationId}</p>
+          <p className="m-0 font-mono text-caption break-all text-ink-3">
+            Operation: {operationId}
+          </p>
         ) : null}
         {transactionHash ? (
-          <p className="font-mono text-xs break-all text-[#777]">
+          <p className="m-0 font-mono text-caption break-all text-ink-3">
             Transaction:{" "}
             {transactionExplorerUrl ? (
               <a
                 href={transactionExplorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className="text-accent-text underline underline-offset-3"
               >
                 {transactionHash}
               </a>
@@ -824,11 +984,11 @@ function AdminSettlementProgress({
           </p>
         ) : null}
         {error ? (
-          <p className="text-red-700" role="alert">
+          <p className="m-0 text-danger-text" role="alert">
             {phaseLabel}: {error}
           </p>
         ) : null}
-        {success ? <p className="text-emerald-700">{success}</p> : null}
+        {success ? <p className="m-0 text-success-text">{success}</p> : null}
       </div>
     </AdminSection>
   );
@@ -857,7 +1017,7 @@ async function assertWalletExecutionReady(args: {
     throw new Error(`Switch wallet network to Stellar ${args.network}.`);
   }
   if (args.canWriteContracts === false) {
-    throw new Error("Current wallet cannot sign escrow contract actions.");
+    throw new Error("This wallet can't sign escrow contract actions.");
   }
 }
 
@@ -1019,7 +1179,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
 
     if (!detail || !canClaimCurrentDispute) {
       const nextWarning =
-        "Claim requires an unassigned, nonterminal case and a verified nonparticipant admin wallet.";
+        "You can claim a case only if it's open and unassigned, and you're a verified admin who isn't part of it.";
       setActionError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1044,7 +1204,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
         }
         setAssignmentRefreshFailed(true);
         setActionError(
-          "The case was claimed, but the detail could not be refreshed. Retry the read; the claim will not be repeated.",
+          "Case claimed, but the page didn't refresh. Refresh it. The claim won't run twice.",
         );
       } else {
         setActionError(error instanceof Error ? error.message : "Could not claim the case.");
@@ -1086,8 +1246,8 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           : isSettlementAttemptActive
             ? "Reassignment is unavailable while a settlement attempt is active."
             : !canAssignCurrentDispute
-              ? "Only a verified nonparticipant owner can assign this case after membership is loaded."
-              : "Select an active, nonparticipant dispute admin.";
+              ? "Only the verified owner, who isn't part of this case, can assign it."
+              : "Choose an active admin who isn't part of this case.";
         setActionError(nextWarning);
         showWarningToast(nextWarning);
         return;
@@ -1114,7 +1274,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           }
           setAssignmentRefreshFailed(true);
           setActionError(
-            "The case assignment was saved, but the detail could not be refreshed. Retry the read; the assignment will not be repeated.",
+            "Assignment saved, but the page didn't refresh. Refresh it. The assignment won't run twice.",
           );
         } else {
           setActionError(
@@ -1155,7 +1315,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     );
 
     if (!sanitizedModeratorNote) {
-      const nextWarning = "Write a moderator note before submitting.";
+      const nextWarning = "Write a note first.";
       setActionError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1167,11 +1327,13 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     try {
       await postAdminModeratorNote(disputeId, sanitizedModeratorNote);
       setModeratorNote("");
-      setActionSuccess("Moderator note added.");
+      setActionSuccess("Note added.");
       await loadDetail();
     } catch (nextError) {
       handleProtectedApiError(nextError);
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to add note.");
+      setActionError(
+        nextError instanceof Error ? nextError.message : "Note wasn't added. Try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1216,10 +1378,12 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       if (statusWriteSucceeded) {
         setReviewStatusRefreshFailed(true);
         setActionError(
-          "Review status was saved, but the detail could not be refreshed. Retry the read; the status mutation will not be repeated.",
+          "Status saved, but the page didn't refresh. Refresh it. The status change won't run twice.",
         );
       } else {
-        setActionError(nextError instanceof Error ? nextError.message : "Failed to update status.");
+        setActionError(
+          nextError instanceof Error ? nextError.message : "Status wasn't updated. Try again.",
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -1337,7 +1501,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
         stellarExpertUrl: getTxExplorerUrl(txResult.txHash),
       });
 
-      setActionSuccess("On-chain mark_disputed retry succeeded.");
+      setActionSuccess("Marked as disputed on Stellar.");
       await loadDetail();
     } catch (nextError) {
       handleProtectedApiError(nextError);
@@ -1406,40 +1570,43 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
     const detailError = detailQuery.error;
     if (!detailError) {
       return (
-        <RouteCallout tone="danger">
+        <Notice tone="danger">
           Dispute detail could not be loaded. Retry the request or return to the queue.{" "}
-          <AppButton
+          <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             className="ml-3"
             onClick={() => void handleRetryDetailRead()}
             disabled={detailQuery.isFetching}
           >
             Retry
-          </AppButton>
-        </RouteCallout>
+          </Button>
+        </Notice>
       );
     }
 
     if (isAdminConsistencyError(detailError)) {
       return (
-        <RouteCallout tone="danger">
+        <Notice tone="danger">
           <span>Dispute detail could not be verified for consistency.</span>{" "}
-          <Link className="underline" href="/admin/disputes">
+          <Link
+            className="font-medium text-accent-text underline underline-offset-3"
+            href="/admin/disputes"
+          >
             Return to the dispute queue
           </Link>{" "}
-          <AppButton
+          <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             className="ml-3"
             onClick={() => void handleRetryDetailRead()}
             disabled={detailQuery.isFetching}
           >
             {detailQuery.isFetching ? "Retrying..." : "Retry read"}
-          </AppButton>
-        </RouteCallout>
+          </Button>
+        </Notice>
       );
     }
 
@@ -1450,12 +1617,15 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       detailError.status === 404
     ) {
       return (
-        <RouteCallout tone="warning">
+        <Notice tone="warning" role="alert">
           <span>Dispute not found.</span>{" "}
-          <Link className="underline" href="/admin/disputes">
+          <Link
+            className="font-medium text-accent-text underline underline-offset-3"
+            href="/admin/disputes"
+          >
             Return to the dispute queue
           </Link>
-        </RouteCallout>
+        </Notice>
       );
     }
 
@@ -1466,47 +1636,46 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       detailError.status === 400
     ) {
       return (
-        <RouteCallout tone="danger">
+        <Notice tone="danger">
           This dispute request is invalid. Check the dispute ID and return to the queue.
-        </RouteCallout>
+        </Notice>
       );
     }
 
     return (
-      <RouteCallout tone="danger">
+      <Notice tone="danger">
         {detailError.status === 401
-          ? "Admin authentication is required before this dispute can be read."
+          ? "Sign in as an admin to view this dispute."
           : detailError.status === 403
-            ? "Admin access is forbidden for this dispute request."
+            ? "This wallet can't view this dispute."
             : assignmentRefreshFailed
-              ? "The assignment was saved, but the detail refresh failed. Retry the read; the assignment mutation will not be repeated."
+              ? "Assignment saved, but the page didn't refresh. Refresh it. The assignment won't run twice."
               : reviewStatusRefreshFailed
-                ? "Review status was saved, but the detail refresh failed. Retry the read; the status mutation will not be repeated."
+                ? "Status saved, but the page didn't refresh. Refresh it. The status change won't run twice."
                 : settlement.refreshError
                   ? settlement.refreshError
                   : isAdminNetworkError(detailError)
-                    ? "The dispute detail could not be reached. Check your connection and retry."
-                    : getAdminApiErrorMessage(detailError) ||
-                      "Dispute detail could not be loaded."}{" "}
-        <AppButton
+                    ? "Couldn't reach the dispute. Check your connection and try again."
+                    : getAdminApiErrorMessage(detailError) || "Couldn't load the dispute."}{" "}
+        <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="sm"
           className="ml-3"
           onClick={() => void handleRetryDetailRead()}
           disabled={detailQuery.isFetching}
         >
           Retry
-        </AppButton>
-      </RouteCallout>
+        </Button>
+      </Notice>
     );
   }
 
   if (!detail) {
     return (
-      <RouteCallout tone="danger">
+      <Notice tone="danger">
         Dispute detail could not be loaded. Retry the request or return to the queue.
-      </RouteCallout>
+      </Notice>
     );
   }
 
@@ -1527,23 +1696,25 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3 border-b pb-5">
+      <div className="space-y-3">
         <Link
           href="/admin/disputes"
-          className="hr-text-muted inline-flex text-sm hover:text-foreground hover:underline"
+          className="inline-flex items-center gap-1.5 text-body-sm text-ink-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          ← All disputes
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          All Disputes
         </Link>
         <ProductPageHero
           meta={
-            <>
-              <AdminMark /> · {detail.dispute.disputeNumber}
-            </>
+            <span className="inline-flex flex-wrap items-center gap-3">
+              <AdminMark />
+              <span className="font-mono">{detail.dispute.disputeNumber}</span>
+            </span>
           }
-          title="Dispute review"
-          description={`${getDisputeReasonLabel(detail.dispute.reasonCategory)} · Opened ${formatDisputeDate(detail.dispute.openedAt)}`}
+          title="Dispute Review"
+          description={`${getDisputeReasonLabel(detail.dispute.reasonCategory)}. Opened ${formatDisputeDate(detail.dispute.openedAt)}.`}
         />
-        <p className="hr-text-secondary flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <p className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-body-sm text-ink-2">
           <span>Status: {getDisputeStatusLabel(detail.dispute.status)}</span>
           <span>On-chain: {getDisputeOnChainStatusLabel(detail.dispute.onChainStatus)}</span>
           <span>Events: {detail.timeline.length}</span>
@@ -1560,11 +1731,11 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       />
 
       {canShowRetryMarkDisputed ? (
-        <RouteCallout tone="danger">
-          The previous on-chain dispute mark failed. Retry will attempt mark_disputed again and sync
-          escrow status. This starts a new chain operation; the failure label alone does not
-          establish transaction retry safety.
-        </RouteCallout>
+        <Notice tone="danger">
+          Marking this dispute on Stellar failed. Retry sends a new Stellar transaction, then
+          refreshes the escrow status. Check Stellar first: a failed label alone doesn't prove the
+          old transaction didn't go through.
+        </Notice>
       ) : null}
 
       <AdminCaseBrief detail={detail} />
@@ -1601,21 +1772,23 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
               .map((attempt) => (
                 <div
                   key={attempt._id}
-                  className="flex flex-wrap items-center justify-between gap-3 border border-[#e8e8e8] p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-hr-md bg-surface-sunken p-4"
                 >
-                  <div>
-                    <p className="text-sm font-medium capitalize">
+                  <div className="grid min-w-0 gap-1">
+                    <p className="m-0 text-body-sm font-medium text-ink capitalize">
                       {attempt.status.replaceAll("_", " ")}
                     </p>
-                    <p className="mt-1 font-mono text-xs break-all text-[#777]">
-                      {attempt.actorWallet} ·{" "}
+                    <p className="m-0 font-mono text-caption break-all text-ink-3">
+                      Signer: {attempt.actorWallet}
+                    </p>
+                    <p className="m-0 font-mono text-caption break-all text-ink-3">
                       {attempt.transactionHash ?? "Awaiting signed transaction"}
                     </p>
                   </div>
-                  <AppButton
+                  <Button
                     type="button"
                     size="sm"
-                    variant="secondary"
+                    variant="outline"
                     disabled={
                       isAnyActionRunning ||
                       (!attempt.transactionHash && attempt.status !== "started")
@@ -1625,7 +1798,7 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
                     }
                   >
                     {isAnyActionRunning ? "Checking…" : "Reconcile"}
-                  </AppButton>
+                  </Button>
                 </div>
               ))}
           </div>
@@ -1633,10 +1806,10 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
       ) : null}
 
       {!isReadOnlyDispute && !isAssignedAdmin ? (
-        <RouteCallout tone="warning">
-          Assign this case to your wallet before adding moderator notes, changing review status, or
-          starting settlement.
-        </RouteCallout>
+        <Notice tone="warning">
+          Assign this case to your wallet before adding notes, changing review status, or starting
+          settlement.
+        </Notice>
       ) : null}
 
       {!isReadOnlyDispute && isAssignedAdmin ? (
@@ -1664,7 +1837,14 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
           resolutionStatus={resolutionStatus}
           resolutionShareInput={resolutionShareInput}
           resolutionShareError={resolutionShareValidation.error}
+          freelancerShareBps={resolutionShareValidation.freelancerShareBps}
           resolutionNote={resolutionNote}
+          escrowAmount={typeof detail.escrow?.amount === "number" ? detail.escrow.amount : null}
+          escrowAssetLabel={
+            typeof detail.escrow?.asset === "string"
+              ? formatAssetLabel(detail.escrow.asset)
+              : stablecoinConfig.symbol
+          }
           settlementBlockingReason={settlementBlockingReason}
           canSettle={canSettle}
           isSubmitting={isAnyActionRunning}
@@ -1690,8 +1870,8 @@ function AdminDisputeDetailContent({ disputeId }: { readonly disputeId: string }
         success={settlement.success}
       />
 
-      {actionError ? <RouteCallout tone="danger">{actionError}</RouteCallout> : null}
-      {actionSuccess ? <RouteCallout tone="success">{actionSuccess}</RouteCallout> : null}
+      {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
+      {actionSuccess ? <Notice tone="success">{actionSuccess}</Notice> : null}
 
       <AdminTimeline detail={detail} />
     </div>

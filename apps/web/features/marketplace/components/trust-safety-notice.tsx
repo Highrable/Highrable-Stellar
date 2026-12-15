@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { cn } from "@repo/ui/lib/utils";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 
@@ -18,24 +18,24 @@ interface ITrustSafetyNoticeProps {
 const NOTICE_COPY: Record<TTrustSafetyNoticeType, { message: string; tone: "amber" | "green" }> = {
   unfunded: {
     message:
-      "This job is not funded yet. Apply if interested, but do not begin work until payment hold is funded.",
+      "This job isn't funded yet. You can apply, but don't start work until the payment hold is funded.",
     tone: "amber",
   },
   off_platform: {
     message:
-      "Stay protected: keep payment and work approval inside Highrable payment hold. Off-platform requests may bypass payment protection.",
+      "Keep payment and work approval on Highrable. Deals made outside Highrable aren't protected by the payment hold.",
     tone: "amber",
   },
   selected_unfunded: {
-    message: "You were selected, but do not start yet. Wait until the client funds payment hold.",
+    message: "You were chosen, but don't start yet. Wait until the client funds the payment hold.",
     tone: "amber",
   },
   client_funding: {
-    message: "Funding payment hold builds freelancer trust and helps prevent scam concerns.",
+    message: "Funding the payment hold shows freelancers the money is real.",
     tone: "amber",
   },
   verified_funded: {
-    message: "Payment Secured: the money is set aside and held safely.",
+    message: "Payment Secured. The money is in the payment hold.",
     tone: "green",
   },
 };
@@ -46,21 +46,13 @@ export function TrustSafetyNotice({ type, compact = false, className }: ITrustSa
     notice.tone === "green" ? CheckCircle2 : type === "off_platform" ? ShieldCheck : AlertTriangle;
 
   return (
-    <Alert
-      className={cn(
-        "items-center rounded-none border-0 border-l-2 font-sans",
-        notice.tone === "green"
-          ? "border-emerald-500 bg-emerald-50/60 text-emerald-900"
-          : "border-amber-400 bg-amber-50/60 text-amber-900",
-        compact ? "px-3 py-2 text-xs" : null,
-        className,
-      )}
+    <Notice
+      tone={notice.tone === "green" ? "success" : "warning"}
+      icon={Icon}
+      className={cn(compact ? "px-3 py-2 text-caption" : null, className)}
       role={notice.tone === "green" ? "status" : "note"}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", compact ? "h-3.5 w-3.5" : null)} />
-      <AlertDescription className={compact ? "text-xs" : undefined}>
-        {notice.message}
-      </AlertDescription>
-    </Alert>
+      {notice.message}
+    </Notice>
   );
 }

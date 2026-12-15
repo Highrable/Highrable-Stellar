@@ -103,7 +103,7 @@ describe("product UI primitives", () => {
 
     const badge = screen.getByText("Published");
     expect(badge.getAttribute("data-tone")).toBe("success");
-    expect(badge.className).toContain("bg-emerald-50");
+    expect(badge.className).toContain("bg-success-soft");
   });
 
   it("supports workflow strips with completion progress and a named tab list", () => {

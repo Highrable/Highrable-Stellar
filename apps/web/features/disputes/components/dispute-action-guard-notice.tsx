@@ -1,11 +1,12 @@
 "use client";
 
-import { RouteCallout } from "@/features/common";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import React from "react";
 
 export function DisputeActionGuardNotice() {
   return (
-    <RouteCallout tone="warning">
-      This escrow is currently disputed. Release and cancellation actions are paused during review.
-    </RouteCallout>
+    <Notice tone="warning" title="This Payment Is in a Dispute">
+      Releasing and cancelling the payment are paused while a Highrable reviewer looks at the case.
+    </Notice>
   );
 }

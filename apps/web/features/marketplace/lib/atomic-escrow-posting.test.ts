@@ -151,7 +151,7 @@ describe("runAtomicOpenEscrowPosting", () => {
     await expect(runAtomicOpenEscrowPosting(params)).resolves.toMatchObject({
       kind: "pending",
       txHash,
-      message: expect.stringContaining("The transaction remains pending"),
+      message: expect.stringContaining("The transaction is still pending"),
     });
 
     expect(params.createEscrowRecord).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe("runAtomicOpenEscrowPosting", () => {
         txHash,
         transactionHash: txHash,
         status: "success",
-        errorMessage: expect.stringContaining("Stellar confirmed the atomic escrow"),
+        errorMessage: expect.stringContaining("Stellar confirmed the payment hold"),
       }),
     );
   });

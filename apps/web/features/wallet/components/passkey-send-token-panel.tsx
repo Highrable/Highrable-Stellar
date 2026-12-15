@@ -5,7 +5,7 @@ import { fromTokenUnits } from "@/core/stellar/amounts";
 import { getEscrowAssetBySymbol } from "@/core/stellar/payment-assets";
 import { stablecoinConfig } from "@/core/stellar/stablecoin-config";
 import { usePasskeySmartWalletTransfer } from "@/features/wallet/hooks/use-passkey-smart-wallet-transfer";
-import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/ui/select";
+import { cn } from "@repo/ui/lib/utils";
 import { ArrowRight, ExternalLink, KeyRound, Loader2, Send } from "lucide-react";
 import { useEffect } from "react";
 
@@ -67,8 +68,8 @@ export function PasskeySendTokenPanel({
     transfer.readiness.usesRelayer === null
       ? "Checking"
       : transfer.readiness.usesRelayer
-        ? "Relayer"
-        : "Source account";
+        ? "Highrable relayer"
+        : "Highrable fee account";
   const primaryDisabled =
     transfer.step === "submitting" ||
     transfer.readiness.isChecking ||
@@ -77,56 +78,54 @@ export function PasskeySendTokenPanel({
 
   if (transfer.step === "confirm") {
     return (
-      <section className="overflow-hidden rounded-lg border border-border">
+      <section className="overflow-hidden rounded-hr-lg border border-line bg-surface">
         {/* Header */}
-        <div className="border-b border-border bg-muted/40 px-5 py-4">
-          <p className="hr-text-secondary text-xs font-semibold">Confirm Transfer</p>
-          <p className="mt-1 font-sans text-sm text-muted-foreground">
-            Review before passkey approval.
+        <div className="border-b border-line bg-surface-sunken px-5 py-4">
+          <h3 className="text-card-title font-semibold text-ink">Confirm Transfer</h3>
+          <p className="mt-0.5 text-body-sm text-ink-2">
+            Check the details before you approve with your passkey.
           </p>
         </div>
 
         <div className="space-y-5 p-5">
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid gap-4 rounded-hr-md border border-line p-4 sm:grid-cols-2">
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">Asset</dt>
-              <dd className="mt-2 font-sans text-sm font-semibold text-foreground">
-                {selectedAssetSymbol}
-              </dd>
+              <dt className="text-caption text-ink-3">Asset</dt>
+              <dd className="mt-1 text-body-sm font-semibold text-ink">{selectedAssetSymbol}</dd>
             </div>
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">Amount</dt>
-              <dd className="mt-2 font-sans text-sm font-semibold text-foreground">
+              <dt className="text-caption text-ink-3">Amount</dt>
+              <dd className="mt-1 text-body-sm font-semibold text-ink">
                 {transfer.draft.amount} {selectedAssetSymbol}
               </dd>
             </div>
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">From</dt>
-              <dd className="mt-2 font-mono text-xs break-all text-foreground">
+              <dt className="text-caption text-ink-3">From</dt>
+              <dd className="mt-1 font-mono text-caption break-all text-ink">
                 {formatAddress(smartAccountAddress)}
               </dd>
             </div>
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">Recipient</dt>
-              <dd className="mt-2 font-mono text-xs break-all text-foreground">
+              <dt className="text-caption text-ink-3">Recipient</dt>
+              <dd className="mt-1 font-mono text-caption break-all text-ink">
                 {formatAddress(transfer.draft.recipientAddress.trim().toUpperCase())}
               </dd>
             </div>
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">Recipient Type</dt>
-              <dd className="mt-2 font-sans text-sm text-foreground">
+              <dt className="text-caption text-ink-3">Recipient Type</dt>
+              <dd className="mt-1 text-body-sm text-ink">
                 {transfer.validation.recipientType === "contract_account"
-                  ? "passkey account"
+                  ? "Passkey Account"
                   : "External Wallet"}
               </dd>
             </div>
             <div>
-              <dt className="hr-text-secondary text-xs font-semibold">Network</dt>
-              <dd className="mt-2 font-sans text-sm text-foreground">{STELLAR_NETWORK}</dd>
+              <dt className="text-caption text-ink-3">Network</dt>
+              <dd className="mt-1 text-body-sm text-ink">{STELLAR_NETWORK}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="hr-text-secondary text-xs font-semibold">Estimated Fee Path</dt>
-              <dd className="mt-2 font-sans text-sm text-foreground">
+              <dt className="text-caption text-ink-3">Network Fee Paid By</dt>
+              <dd className="mt-1 text-body-sm text-ink">
                 {feePath}
                 {transfer.readiness.feeSourceAddress
                   ? ` (${formatAddress(transfer.readiness.feeSourceAddress)})`
@@ -135,24 +134,22 @@ export function PasskeySendTokenPanel({
             </div>
           </dl>
 
-          <Alert className="border-l-2 border-amber-400 bg-amber-50/60">
-            <AlertDescription className="font-sans text-sm leading-relaxed text-amber-900">
-              Transfers are irreversible. Only approve if the recipient and amount are correct.
-            </AlertDescription>
-          </Alert>
+          <Notice tone="warning">
+            Transfers are irreversible. Only approve if the recipient and amount are correct.
+          </Notice>
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Button
               type="button"
               variant="outline"
-              className="font-medium"
+              className="rounded-full border-line font-semibold"
               onClick={() => transfer.updateDraft({})}
             >
               Back
             </Button>
             <Button
               type="button"
-              className="bg-highrable-orange-2 font-medium text-white transition-all hover:bg-highrable-orange-3"
+              className="rounded-full font-semibold"
               onClick={() => void transfer.submitTransfer()}
             >
               <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -165,19 +162,19 @@ export function PasskeySendTokenPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border">
+    <section className="overflow-hidden rounded-hr-lg border border-line bg-surface">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border bg-muted/40 px-5 py-4">
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-sunken px-5 py-4">
         <div>
-          <p className="hr-text-secondary text-xs font-semibold">Send Token</p>
-          <p className="mt-1 font-sans text-sm text-muted-foreground">passkey account transfer</p>
+          <h3 className="text-card-title font-semibold text-ink">Send Token</h3>
+          <p className="mt-0.5 text-body-sm text-ink-2">Passkey account transfer</p>
         </div>
         <Button
           type="button"
           variant="ghost"
           size="sm"
           onClick={onClose}
-          className="font-medium text-muted-foreground hover:text-foreground"
+          className="rounded-full font-medium text-ink-2 hover:text-ink"
         >
           Close
         </Button>
@@ -185,20 +182,13 @@ export function PasskeySendTokenPanel({
 
       <div className="space-y-5 p-5">
         {!transfer.readiness.canSend && transfer.readiness.reason ? (
-          <Alert className="border-l-2 border-amber-400 bg-amber-50/60">
-            <AlertDescription className="font-sans text-sm leading-relaxed text-amber-900">
-              {transfer.readiness.reason}
-            </AlertDescription>
-          </Alert>
+          <Notice tone="warning">{transfer.readiness.reason}</Notice>
         ) : null}
 
         {/* Asset + Recipient row */}
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
           <div className="space-y-2">
-            <Label
-              htmlFor="passkey-transfer-asset"
-              className="hr-text-secondary text-xs font-semibold"
-            >
+            <Label htmlFor="passkey-transfer-asset" className="text-label font-semibold text-ink">
               Asset
             </Label>
             <Select
@@ -207,7 +197,7 @@ export function PasskeySendTokenPanel({
                 transfer.updateDraft({ asset: value === "XLM" ? "XLM" : "USDC" })
               }
             >
-              <SelectTrigger id="passkey-transfer-asset" className="w-full font-sans">
+              <SelectTrigger id="passkey-transfer-asset" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -218,15 +208,13 @@ export function PasskeySendTokenPanel({
               </SelectContent>
             </Select>
             {!xlmTransfersEnabled ? (
-              <p className="font-sans text-xs text-muted-foreground">
-                XLM transfers require NEXT_PUBLIC_NATIVE_XLM_TOKEN_CONTRACT_ID.
-              </p>
+              <p className="text-caption text-ink-3">XLM transfers aren't available yet.</p>
             ) : null}
           </div>
           <div className="space-y-2">
             <Label
               htmlFor="passkey-transfer-recipient"
-              className="hr-text-secondary text-xs font-semibold"
+              className="text-label font-semibold text-ink"
             >
               Recipient
             </Label>
@@ -238,7 +226,7 @@ export function PasskeySendTokenPanel({
               }
               spellCheck={false}
               placeholder="G... or C..."
-              className="font-mono text-xs"
+              className="font-mono text-caption"
             />
           </div>
         </div>
@@ -246,10 +234,7 @@ export function PasskeySendTokenPanel({
         {/* Amount + Balance row */}
         <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
           <div className="space-y-2">
-            <Label
-              htmlFor="passkey-transfer-amount"
-              className="hr-text-secondary text-xs font-semibold"
-            >
+            <Label htmlFor="passkey-transfer-amount" className="text-label font-semibold text-ink">
               Amount
             </Label>
             <Input
@@ -261,31 +246,33 @@ export function PasskeySendTokenPanel({
               className="font-mono"
             />
           </div>
-          <div className="rounded-2xl border border-border bg-muted/40 px-4 py-3">
-            <p className="hr-text-secondary text-xs font-semibold">Balance</p>
-            <p className="mt-2 font-sans text-sm font-semibold text-foreground">{balanceDisplay}</p>
+          <div className="rounded-hr-md border border-line bg-surface-sunken px-4 py-3">
+            <p className="text-caption text-ink-3">Balance</p>
+            <p className="mt-1 font-mono text-body-sm font-semibold text-ink tabular-nums">
+              {balanceDisplay}
+            </p>
           </div>
         </div>
 
         {/* Info bar */}
-        <div className="grid gap-2 rounded-2xl border border-border bg-muted/40 p-4 font-sans text-xs text-muted-foreground sm:grid-cols-3">
+        <div className="grid gap-2 rounded-hr-md border border-line bg-surface-sunken p-4 text-caption text-ink-2 sm:grid-cols-3">
           <p className="flex items-center gap-2">
             <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-highrable-orange-2"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--accent-fill)"
               aria-hidden="true"
             />
             Network: {STELLAR_NETWORK}
           </p>
           <p className="flex items-center gap-2">
             <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-highrable-orange-2"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--accent-fill)"
               aria-hidden="true"
             />
             Fee: {feePath}
           </p>
           <p className="flex items-center gap-2">
             <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-highrable-orange-2"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--accent-fill)"
               aria-hidden="true"
             />
             Recipient:{" "}
@@ -298,31 +285,38 @@ export function PasskeySendTokenPanel({
         </div>
 
         {(transfer.error ?? transfer.validation.message) ? (
-          <p className="font-sans text-sm font-medium text-red-600">
+          <p
+            role={transfer.error ? "alert" : undefined}
+            className={cn(
+              "text-body-sm font-medium",
+              transfer.error ? "text-danger-text" : "text-warning-text",
+            )}
+          >
             {transfer.error ?? transfer.validation.message}
           </p>
         ) : null}
 
         {transfer.step === "success" && transfer.txExplorerUrl ? (
-          <Alert className="border-l-2 border-emerald-500 bg-emerald-50/60">
-            <AlertDescription className="font-sans text-sm text-emerald-900">
-              Transfer submitted.{" "}
-              <a
-                href={transfer.txExplorerUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center font-semibold underline"
-              >
-                View transaction
-                <ExternalLink className="ml-1 h-3 w-3" aria-hidden="true" />
-              </a>
-            </AlertDescription>
-          </Alert>
+          <Notice tone="success">
+            Transfer submitted.{" "}
+            <a
+              href={transfer.txExplorerUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center font-semibold underline"
+            >
+              View on Stellar
+              <ExternalLink className="ml-1 h-3 w-3" aria-hidden="true" />
+            </a>
+          </Notice>
         ) : null}
 
         {transfer.step === "submitting" ? (
-          <p className="flex items-center gap-2 font-sans text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <p role="status" className="flex items-center gap-2 text-body-sm text-ink-2">
+            <Loader2
+              className="h-4 w-4 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
             Waiting for passkey approval and Stellar confirmation.
           </p>
         ) : null}
@@ -331,7 +325,7 @@ export function PasskeySendTokenPanel({
         <div className="flex flex-wrap gap-3 pt-1">
           <Button
             type="button"
-            className="bg-highrable-orange-2 font-medium text-white transition-all hover:bg-highrable-orange-3"
+            className="rounded-full font-semibold"
             disabled={primaryDisabled}
             onClick={transfer.prepareConfirmation}
           >
@@ -342,10 +336,10 @@ export function PasskeySendTokenPanel({
           <Button
             type="button"
             variant="outline"
-            className="font-medium"
+            className="rounded-full border-line font-semibold"
             onClick={() => void transfer.refreshReadiness()}
           >
-            Refresh Readiness
+            Check Again
           </Button>
         </div>
       </div>

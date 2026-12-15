@@ -1,6 +1,6 @@
 "use client";
 
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Progress } from "@repo/ui/components/ui/progress";
 import { cn } from "@repo/ui/lib/utils";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
@@ -126,7 +126,7 @@ export function FormStepTabs({
                     aria-hidden="true"
                     className={cn(
                       "absolute top-4 right-[-50%] left-1/2 z-0 h-px",
-                      isDone ? "bg-(--mode-solid)" : "bg-border",
+                      isDone ? "bg-(--accent-fill)" : "bg-line",
                     )}
                   />
                 ) : null}
@@ -154,10 +154,10 @@ export function FormStepTabs({
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
                       step.hasError
-                        ? "border-red-600 bg-red-600 text-white"
+                        ? "border-danger-text bg-danger-text text-surface"
                         : isActive || isDone
-                          ? "border-(--mode-solid) bg-(--mode-solid) text-(--mode-on)"
-                          : "border-border bg-muted text-muted-foreground",
+                          ? "border-(--accent-fill) bg-(--accent-fill) text-(--accent-on)"
+                          : "border-line bg-surface-sunken text-ink-3",
                     )}
                   >
                     {isDone ? <Check className="size-4" aria-hidden="true" /> : index + 1}
@@ -165,8 +165,8 @@ export function FormStepTabs({
                   <span
                     className={cn(
                       "max-w-full truncate font-sans text-[11px] leading-tight font-semibold sm:text-xs",
-                      isActive ? "text-foreground" : "text-muted-foreground",
-                      step.hasError ? "text-red-700 dark:text-red-300" : "",
+                      isActive ? "text-ink" : "text-ink-3",
+                      step.hasError ? "text-danger-text" : "",
                     )}
                   >
                     {step.title}
@@ -186,17 +186,17 @@ export function FormStepTabs({
       <Progress
         value={progress}
         aria-label={progressLabel}
-        className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-(--mode-solid)"
+        className="h-1.5 bg-surface-sunken [&_[data-slot=progress-indicator]]:bg-(--accent-fill)"
       />
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-ink-2">
         {progressText ?? `Step ${activeIndex + 1} of ${steps.length}`}
       </p>
 
       {showStepSummary && active ? (
         <div>
-          <p className="hr-text-primary font-sans text-base font-semibold">{active.title}</p>
-          <p className="hr-text-secondary mt-0.5 font-sans text-sm">{active.hint}</p>
+          <p className="text-card-title text-ink">{active.title}</p>
+          <p className="mt-0.5 text-body-sm text-ink-2">{active.hint}</p>
         </div>
       ) : null}
     </div>
@@ -254,7 +254,7 @@ export function FormStepNav({
   onBack,
   onNext,
   finalAction,
-  nextLabel = "Next step",
+  nextLabel = "Next Step",
   nextDisabled,
   className,
 }: IFormStepNavProps) {
@@ -263,32 +263,32 @@ export function FormStepNav({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6",
+        "flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6",
         className,
       )}
     >
-      <AppButton
+      <Button
         type="button"
         variant="outline"
         onClick={onBack}
         disabled={activeIndex === 0}
-        className="gap-2 rounded-md px-4"
+        className="gap-2 rounded-full px-5"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
-      </AppButton>
+      </Button>
       {isLast ? (
         finalAction
       ) : (
-        <AppButton
+        <Button
           type="button"
           onClick={onNext}
           disabled={nextDisabled}
-          className="hr-v2-button-primary gap-2 rounded-md px-4"
+          className="gap-2 rounded-full px-5"
         >
           {nextLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </AppButton>
+        </Button>
       )}
     </div>
   );

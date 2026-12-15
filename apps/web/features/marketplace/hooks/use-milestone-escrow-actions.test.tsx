@@ -287,6 +287,6 @@ describe("useMilestoneEscrowActions", () => {
       expect.objectContaining({ txHash, transactionHash: txHash, status: "pending" }),
     );
     expect(hook.result.current.txHash).toBe(txHash);
-    expect(hook.result.current.error).toContain("The transaction remains pending");
+    expect(hook.result.current.error).toContain("The transaction is still pending");
   });
 });

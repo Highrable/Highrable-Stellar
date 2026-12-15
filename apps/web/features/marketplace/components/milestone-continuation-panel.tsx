@@ -5,7 +5,7 @@ import { showErrorToast, showSuccessToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet, shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 
@@ -54,7 +54,7 @@ export function MilestoneContinuationPanel({
     } catch (caughtError) {
       const nextError = getReadableErrorMessage(
         caughtError,
-        "Failed to update milestone continuation.",
+        "Couldn't update this milestone. Try again.",
       );
       setError(nextError);
       showErrorToast(nextError);
@@ -74,26 +74,26 @@ export function MilestoneContinuationPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-muted/30 p-3">
+    <div className="space-y-3 rounded-hr-md border border-line bg-surface-sunken p-3">
       <div>
         <h4 className="text-sm font-semibold text-foreground">Milestone continuation</h4>
-        <p className="mt-1 text-sm text-muted-foreground">{applicationGate.message}</p>
+        <p className="mt-1 text-sm text-ink-2">{applicationGate.message}</p>
       </div>
 
       {applicationGate.reason === "continuation_offer_rejected" ? (
-        <p className="text-sm text-amber-800">
+        <p className="text-sm text-warning-text">
           {shortenWalletAddress(applicationGate.continuationOfferFreelancerWallet)} rejected the
           retain offer. Replacement applications are open.
         </p>
       ) : null}
 
       {applicationGate.reason === "replacement_applications_open" ? (
-        <p className="text-sm text-emerald-700">Replacement applications are open.</p>
+        <p className="text-sm text-success-text">Replacement applications are open.</p>
       ) : null}
 
       {canChooseContinuation ? (
         <div className="flex flex-wrap gap-2">
-          <AppButton
+          <Button
             type="button"
             disabled={pendingAction !== null || !applicationGate.previousFreelancerWallet}
             onClick={() =>
@@ -106,9 +106,9 @@ export function MilestoneContinuationPanel({
             }
             className="disabled:opacity-60"
           >
-            {pendingAction === "retain" ? "Sending..." : "Retain previous freelancer"}
-          </AppButton>
-          <AppButton
+            {pendingAction === "retain" ? "Sending..." : "Keep the Previous Freelancer"}
+          </Button>
+          <Button
             type="button"
             variant="secondary"
             disabled={pendingAction !== null}
@@ -122,17 +122,17 @@ export function MilestoneContinuationPanel({
             }
           >
             {pendingAction === "replace" ? "Opening..." : "Open applications"}
-          </AppButton>
+          </Button>
         </div>
       ) : null}
 
       {canRespondToOffer ? (
         <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-ink-2">
             The client wants to retain you for milestone {milestone.order}.
           </p>
           <div className="flex flex-wrap gap-2">
-            <AppButton
+            <Button
               type="button"
               disabled={pendingAction !== null}
               onClick={() =>
@@ -147,8 +147,8 @@ export function MilestoneContinuationPanel({
               className="disabled:opacity-60"
             >
               {pendingAction === "accept" ? "Accepting..." : "Accept offer"}
-            </AppButton>
-            <AppButton
+            </Button>
+            <Button
               type="button"
               variant="secondary"
               disabled={pendingAction !== null}
@@ -163,20 +163,20 @@ export function MilestoneContinuationPanel({
               }
             >
               {pendingAction === "reject" ? "Rejecting..." : "Reject offer"}
-            </AppButton>
+            </Button>
           </div>
         </div>
       ) : null}
 
       {applicationGate.reason === "continuation_offer_pending" && !canRespondToOffer ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-ink-2">
           Waiting for {shortenWalletAddress(applicationGate.continuationOfferFreelancerWallet)} to
           respond.
         </p>
       ) : null}
 
       {error ? (
-        <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
+        <p className="rounded-hr-md border border-danger-line bg-danger-soft px-3 py-2.5 text-body-sm text-danger-text">
           {error}
         </p>
       ) : null}

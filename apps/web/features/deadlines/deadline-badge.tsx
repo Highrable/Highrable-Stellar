@@ -62,11 +62,10 @@ export function DeadlineBadge({
     <div className="space-y-0.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusText tone={tone}>{getDeadlineStatusLabel(status)}</StatusText>
-        <span className="hr-text-secondary text-xs">{getRemainingTimeLabel(deadlineAt)}</span>
+        <span className="text-caption text-ink-2">{getRemainingTimeLabel(deadlineAt)}</span>
       </div>
-      <p className="hr-text-secondary text-xs">
-        {formatDeadline(deadlineAt)}{" "}
-        <span className="hr-text-muted">({getLocalTimezoneLabel()})</span>
+      <p className="text-caption text-ink-2">
+        {formatDeadline(deadlineAt)} <span className="text-ink-3">({getLocalTimezoneLabel()})</span>
       </p>
     </div>
   );

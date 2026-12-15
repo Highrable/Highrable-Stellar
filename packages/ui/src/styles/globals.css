@@ -1,127 +1,101 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* All design tokens live here: see the header of tokens.css. */
+@import "./tokens.css";
 @source "../**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --background: #fafafa;
-  --foreground: #1a1a1a;
-  --card: #ffffff;
-  --card-foreground: #1a1a1a;
-  --popover: #ffffff;
-  --popover-foreground: #1a1a1a;
-  --primary: #b94a00;
-  --primary-foreground: #ffffff;
-  --secondary: #fff3e9;
-  --secondary-foreground: #1a1a1a;
-  --muted: #f3f4f6;
-  --muted-foreground: #5f5f5f;
-  --accent: #fff3e9;
-  --accent-foreground: #8f3900;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --border: #e8e8e8;
-  --input: #e8e8e8;
-  --ring: #b94a00;
-  --chart-1: #f29a47;
-  --chart-2: #3cc6d1;
-  --chart-3: #6b6cf0;
-  --chart-4: #d6f067;
-  --chart-5: #f6e65a;
-  --radius: 0.75rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1a1a1a;
-  --sidebar-primary: #b94a00;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f5f5f5;
-  --sidebar-accent-foreground: #1a1a1a;
-  --sidebar-border: #e8e8e8;
-  --sidebar-ring: #b94a00;
-  --highrable-text-primary: #1a1a1a;
-  --highrable-text-secondary: #5f5f5f;
-  --highrable-text-muted: #7f7f7f;
-  --highrable-text-accent: #b94a00;
-  --highrable-surface-muted: #f5f5f5;
-  --highrable-surface-accent: rgb(255 140 66 / 9%);
-  --highrable-border: #e8e8e8;
-  --highrable-surface-raised: #ffffff;
-  --highrable-shadow-card: 0 4px 24px -1px rgb(255 140 66 / 6%);
-  --highrable-product-field: #f8f9fb;
-  --highrable-product-field-border: #e7e9ee;
-  --highrable-product-card-radius: 1.5rem;
-  --highrable-product-card-shadow: 0 10px 34px rgb(26 26 26 / 4%);
-  --highrable-orange-1: #ff8c42;
-  --highrable-orange-2: #ff6b6b;
-  --highrable-orange-3: #e85d00;
-  --highrable-orange-4: #b94a00;
-  --highrable-button-gradient: linear-gradient(to right, #ff8703, #fe6002);
-  --highrable-gradient-primary: linear-gradient(
-    135deg,
-    var(--highrable-orange-1) 0%,
-    var(--highrable-orange-2) 100%
-  );
-  --highrable-gradient-primary-strong: linear-gradient(
-    135deg,
-    var(--highrable-orange-2),
-    var(--highrable-orange-1)
-  );
-  --highrable-shadow-hard: 5.67px 5.67px 0px rgba(0, 0, 0, 0.08);
-  --highrable-shadow-hard-strong: 5.67px 5.67px 0px rgba(0, 0, 0, 0.2);
-}
-
-.dark {
-  --background: #171717;
-  --foreground: #fafafa;
-  --card: #1f1f1f;
-  --card-foreground: #fafafa;
-  --popover: #1f1f1f;
-  --popover-foreground: #fafafa;
-  --primary: #ff8c42;
-  --primary-foreground: #ffffff;
-  --secondary: #292521;
-  --secondary-foreground: #fafafa;
-  --muted: #292929;
-  --muted-foreground: #d4d4d4;
-  --accent: rgb(255 140 66 / 16%);
-  --accent-foreground: #ffd0ab;
-  --destructive: #7f1d1d;
-  --destructive-foreground: #fecaca;
-  --border: #3a3a3a;
-  --input: #3a3a3a;
-  --ring: #ff9d63;
-  --chart-1: #8a7bff;
-  --chart-2: #33c9b7;
-  --chart-3: #f6e65a;
-  --chart-4: #c07cff;
-  --chart-5: #ff7b2f;
-  --sidebar: #1f1f1f;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #fafafa;
-  --sidebar-primary-foreground: #171717;
-  --sidebar-accent: #262626;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #3a3a3a;
-  --sidebar-ring: #ff9d63;
-  --highrable-text-primary: #fafafa;
-  --highrable-text-secondary: #d4d4d4;
-  --highrable-text-muted: #a3a3a3;
-  --highrable-text-accent: #ffb067;
-  --highrable-surface-muted: #262626;
-  --highrable-surface-accent: rgb(255 140 66 / 16%);
-  --highrable-border: #3a3a3a;
-  --highrable-surface-raised: #232323;
-  --highrable-shadow-card: 0 8px 24px rgb(0 0 0 / 24%);
-  --highrable-product-field: #252525;
-  --highrable-product-field-border: #414141;
-  --highrable-product-card-radius: 1.5rem;
-  --highrable-product-card-shadow: 0 8px 24px rgb(0 0 0 / 24%);
-}
-
 @theme inline {
-  /* fonts */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* fonts: --font-geist-* point at the design tokens (apps/web/app/globals.css). */
+  --font-sans: var(--font-geist-sans, var(--hr-font-sans));
+  --font-mono: var(--font-geist-mono, var(--hr-font-mono));
+
+  /* Design system colours (tokens.css). Prefer these in new code. */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-focus: var(--focus);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-on: var(--accent-on);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-freelancer-fill: var(--freelancer-fill);
+  --color-freelancer-on: var(--freelancer-on);
+  --color-freelancer-text: var(--freelancer-text);
+  --color-freelancer-soft: var(--freelancer-soft);
+  --color-freelancer-line: var(--freelancer-line);
+  --color-client-fill: var(--client-fill);
+  --color-client-on: var(--client-on);
+  --color-client-text: var(--client-text);
+  --color-client-soft: var(--client-soft);
+  --color-client-line: var(--client-line);
+  --color-success-text: var(--success-text);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-fill: var(--danger-fill);
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-bubble-other: var(--bubble-other);
+  --color-comment-fill: var(--comment-fill);
+
+  /* Design system type scale: text-page-title, text-section-title, … */
+  --text-page-title: 28px;
+  --text-page-title--line-height: 34px;
+  --text-page-title--font-weight: 700;
+  --text-page-title--letter-spacing: -0.01em;
+  --text-section-title: 18px;
+  --text-section-title--line-height: 26px;
+  --text-section-title--font-weight: 600;
+  --text-card-title: 16px;
+  --text-card-title--line-height: 24px;
+  --text-card-title--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-amount-lg: 32px;
+  --text-amount-lg--line-height: 36px;
+  --text-amount-lg--font-weight: 700;
+  --text-amount-lg--letter-spacing: -0.02em;
+  --text-amount: 16px;
+  --text-amount--line-height: 24px;
+  --text-amount--font-weight: 600;
+
+  /* Design system radius: rounded-hr-sm (6) / md (10) / lg (16) / xl (24, social only).
+     The plain rounded-sm…xl scale keeps its old values until pages are restyled. */
+  --radius-hr-sm: var(--hr-radius-sm);
+  --radius-hr-md: var(--hr-radius-md);
+  --radius-hr-lg: var(--hr-radius-lg);
+  --radius-hr-xl: var(--hr-radius-xl);
+
+  /* Design system shadows: shadow-float, shadow-tactile, shadow-button-social */
+  --shadow-float: var(--hr-shadow-float);
+  --shadow-tactile: var(--hr-shadow-tactile);
+  --shadow-button-social: var(--hr-shadow-button-social);
+
+  /* Design system widths: max-w-content, max-w-form, max-w-dialog-confirm */
+  --container-content: var(--content-max);
+  --container-form: var(--form-max);
+  --container-dialog-confirm: var(--dialog-confirm);
 
   /* shadcn-ui */
   --color-background: var(--background);
@@ -183,6 +157,53 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* Mode accent fill: the primary-button gradient with its text colour. */
+@utility hr-accent-fill {
+  background-color: var(--accent-fill);
+  background-image: var(--accent-gradient);
+  color: var(--accent-on);
+}
+
+/* Showcase ring around unseen showcases. */
+@utility hr-gradient-ring {
+  background-image: var(--gradient-ring);
+}
+
+/* Wallet addresses and transaction IDs only. */
+@utility hr-address {
+  font-family: var(--hr-font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+/* Social surfaces (SocialSurface): buttons lift on hover and press in on click. */
+@layer components {
+  .hr-social [data-slot="button"] {
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.25, 1.18),
+      background-color 160ms ease,
+      filter 160ms ease;
+  }
+  .hr-social [data-slot="button"]:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .hr-social [data-slot="button"]:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+    transition-duration: 80ms;
+  }
+  .hr-social [data-slot="button"][data-variant="primary"] {
+    box-shadow: var(--hr-shadow-button-social);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hr-social [data-slot="button"],
+    .hr-social [data-slot="button"]:hover,
+    .hr-social [data-slot="button"]:active {
+      transform: none;
+    }
   }
 }
 
@@ -374,6 +395,13 @@
   }
 }
 
+/* Skeleton shimmer (highrable/core/skeleton.tsx). */
+@keyframes hr-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Waiting Loading */
 @keyframes blink {
   0%,
@@ -416,30 +444,88 @@ input::selection {
   -webkit-text-fill-color: #111827;
 }
 
-.rich-text-toolbar .ql-formats {
+/* Agreement text editor (Quill): token colours, beating Quill's snow theme. */
+.rich-text-toolbar.ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font-family: inherit;
+  padding: 0.5rem;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-formats {
   margin-right: 0;
 }
 
-.rich-text-toolbar .ql-picker {
-  color: #374151;
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker {
+  color: var(--ink-2);
 }
 
-.rich-text-toolbar .ql-picker-label,
-.rich-text-toolbar .ql-picker-item,
-.rich-text-toolbar button {
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-stroke {
+  stroke: var(--ink-2);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-fill {
+  fill: var(--ink-2);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item,
+.rich-text-toolbar.ql-toolbar.ql-snow button {
   border-radius: 0.5rem;
 }
 
-.rich-text-toolbar button:hover,
-.rich-text-toolbar button.ql-active,
-.rich-text-toolbar .ql-picker-label:hover,
-.rich-text-toolbar .ql-picker-label.ql-active {
-  background-color: #f3f4f6;
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label.ql-active,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item:hover,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
 }
 
-.rich-text-toolbar .ql-picker-options {
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label:hover .ql-stroke,
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-stroke {
+  stroke: var(--accent-text);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow button:hover .ql-fill,
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus .ql-fill,
+.rich-text-toolbar.ql-toolbar.ql-snow button.ql-active .ql-fill {
+  fill: var(--accent-text);
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.rich-text-toolbar.ql-toolbar.ql-snow .ql-picker-options {
   border-radius: 0.75rem;
-  border-color: #e5e7eb;
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.rich-text-editor .ql-container.ql-snow {
+  border: 0;
+  font-family: inherit;
+}
+
+.rich-text-editor .ql-snow .ql-editor a {
+  color: var(--accent-text);
+}
+
+.rich-text-editor .ql-snow .ql-tooltip {
+  border-color: var(--line);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
 }
 
 .issue-rich-text {

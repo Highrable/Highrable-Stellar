@@ -1,32 +1,27 @@
 "use client";
 
+/**
+ * Apply for one milestone (freelancer). The card shows one button or a status
+ * line; the two-step window is the shared ProposalFlow. Closing the window
+ * keeps what was typed until it's sent. Same `applyToMilestone` mutation.
+ */
+
 import { WalletConnectTrigger } from "@/core/wallet/components/wallet-connect-trigger";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import {
-  sanitizeMultilineInput,
-  showErrorToast,
-  showSuccessToast,
-  showWarningToast,
-} from "@/features/common";
+import { TermHint } from "@/features/common/components/term-hint";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
-import { Textarea as AppTextarea } from "@repo/ui/components/ui/textarea";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { z } from "zod";
 
 import type { TMilestoneApplicationGate } from "../types";
 import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
-import { ShowcaseWorkSelector } from "./showcase-work-selector";
-
-const APPLY_PROPOSAL_SCHEMA = z
-  .string()
-  .transform(sanitizeMultilineInput)
-  .pipe(z.string().min(10, "Proposal is required and must be at least 10 characters."))
-  .pipe(z.string().max(1000, "Proposal must be under 1000 characters."));
+import { JobRecap } from "./apply-to-job-form";
+import { ProposalFlow } from "./proposal-flow";
 
 export function ApplyToMilestoneForm({
   job,
@@ -41,9 +36,10 @@ export function ApplyToMilestoneForm({
 }) {
   const walletIdentity = useHighrableWalletIdentity();
   const applyToMilestone = useMutation(api.applications.applyToMilestone);
+  const [isOpen, setIsOpen] = useState(false);
   const [proposal, setProposal] = useState("");
   const [showcasedWorkEscrowId, setShowcasedWorkEscrowId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isClient = isSameWallet(walletIdentity.walletAddress, job.clientWallet);
@@ -52,108 +48,95 @@ export function ApplyToMilestoneForm({
   );
   const canApply = milestone.status === "open" && applicationGate.canApply;
 
-  if (!canApply) {
-    return <p className="hr-text-secondary font-sans text-sm">{applicationGate.message}</p>;
-  }
-
-  if (!walletIdentity.isConnected) {
-    return (
-      <div className="rounded-2xl border border-border bg-muted/30 p-4">
-        <p className="hr-text-secondary mb-3 font-sans text-sm">
-          Connect wallet to apply to this milestone.
-        </p>
-        <WalletConnectTrigger className="hr-v2-button-primary rounded-lg px-4 py-2 font-mono text-sm" />
-      </div>
-    );
-  }
-
-  if (isClient) {
-    return (
-      <p className="hr-text-secondary font-sans text-sm">
-        Client cannot apply to their own milestone.
+  // The window stays mounted so "Proposal Sent" can show after the list updates.
+  const statusLine = !canApply ? (
+    <p className="m-0 text-body-sm text-ink-2">{applicationGate.message}</p>
+  ) : !walletIdentity.isConnected ? (
+    <div className="grid justify-items-start gap-2">
+      <p className="m-0 text-body-sm text-ink-2">
+        Connect your wallet to apply for this milestone.
       </p>
-    );
-  }
+      <WalletConnectTrigger label="Connect Wallet to Apply" />
+    </div>
+  ) : isClient ? (
+    <p className="m-0 text-body-sm text-ink-2">You posted this project.</p>
+  ) : hasApplied ? (
+    <p className="m-0 flex items-center gap-1.5 text-body-sm text-success-text">
+      <Check className="size-4" aria-hidden="true" />
+      You applied for this milestone. The client will review your proposal.
+    </p>
+  ) : null;
 
-  if (hasApplied) {
-    return (
-      <p className="font-sans text-sm text-emerald-700">You already applied to this milestone.</p>
-    );
-  }
-
-  const handleApply = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const send = async (cleaned: string, showcaseId: string | null) => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Connect wallet to apply.";
-      setError(nextWarning);
-      showWarningToast(nextWarning);
-      return;
+      setSubmitError("Connect your wallet to apply.");
+      return false;
     }
-
-    const parsedProposal = APPLY_PROPOSAL_SCHEMA.safeParse(proposal);
-    if (!parsedProposal.success) {
-      const nextWarning = parsedProposal.error.issues[0]?.message ?? "Proposal is invalid.";
-      setError(nextWarning);
-      showWarningToast(nextWarning);
-      return;
-    }
-
     setIsSubmitting(true);
-    setError(null);
-
+    setSubmitError(null);
     try {
       await applyToMilestone({
         jobId: job._id as TConvexId<"jobs">,
         milestoneId: milestone._id as TConvexId<"milestones">,
         freelancerWallet: walletIdentity.walletAddress,
         ...(walletIdentity.walletType ? { walletType: walletIdentity.walletType } : {}),
-        ...(showcasedWorkEscrowId ? { showcasedWorkEscrowId } : {}),
-        proposal: parsedProposal.data,
+        ...(showcaseId ? { showcasedWorkEscrowId: showcaseId } : {}),
+        proposal: cleaned,
       });
       setProposal("");
       setShowcasedWorkEscrowId(null);
-      showSuccessToast(`Application submitted for "${milestone.title}".`);
+      return true;
     } catch (caughtError) {
-      const nextError = getReadableErrorMessage(
-        caughtError,
-        "Failed to submit milestone application.",
+      setSubmitError(
+        getReadableErrorMessage(
+          caughtError,
+          "Your proposal wasn't sent. Check your connection and try again.",
+        ),
       );
-      setError(nextError);
-      showErrorToast(nextError);
+      return false;
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleApply} className="space-y-4 rounded-2xl border border-border bg-card p-4">
-      <p className="hr-text-secondary font-sans text-sm">
-        Apply only for this milestone. Do not start until this milestone is Payment Secured.
-      </p>
-      <AppTextarea
-        rows={3}
-        value={proposal}
-        maxLength={1200}
-        onChange={(event) => {
-          setProposal(event.target.value);
-          setError(null);
-        }}
-        placeholder="Proposal for this milestone"
+    <div>
+      {statusLine ?? (
+        <Button type="button" onClick={() => setIsOpen(true)}>
+          {proposal.trim() ? "Continue Your Proposal" : "Apply for This Milestone"}
+        </Button>
+      )}
+      <ProposalFlow
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title={`Apply for ${milestone.title}`}
+        recap={
+          <JobRecap
+            budget={milestone.amount}
+            asset={milestone.asset}
+            deadlineAt={milestone.deadlineAt}
+          />
+        }
+        note={
+          <>
+            You&apos;re applying for this milestone only, part of {job.title}. Don&apos;t start
+            until the client puts its money in a{" "}
+            <TermHint term="paymentHold">payment hold</TermHint>.
+          </>
+        }
+        proposal={proposal}
+        onProposalChange={setProposal}
+        showcasedWorkEscrowId={showcasedWorkEscrowId}
+        onShowcasedWorkChange={setShowcasedWorkEscrowId}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
+        onSend={send}
+        sentDescription={`The client can read your proposal for ${milestone.title} now.`}
+        sentNext={[
+          "The client reviews the proposals for this milestone and picks someone.",
+          "If it's you, wait until this milestone's payment is on hold before you start.",
+        ]}
       />
-      <ShowcaseWorkSelector
-        freelancerWallet={walletIdentity.walletAddress}
-        selectedEscrowId={showcasedWorkEscrowId}
-        onSelectedEscrowIdChange={setShowcasedWorkEscrowId}
-      />
-      {error ? <p className="font-sans text-sm text-red-600">{error}</p> : null}
-      <AppButton
-        type="submit"
-        disabled={isSubmitting}
-        className="hr-v2-button-primary rounded-lg font-mono tracking-[0.06em] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? "Applying..." : "Apply to Milestone"}
-      </AppButton>
-    </form>
+    </div>
   );
 }

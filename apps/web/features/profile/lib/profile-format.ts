@@ -11,7 +11,7 @@ export function formatAssetAmountList(rows: readonly TAssetAmount[], emptyLabel:
 }
 
 export function getWorkTypeLabel(workType: TFreelancerWorkType): string {
-  return workType === "milestone" ? "Milestone" : "Micro Gig";
+  return workType === "milestone" ? "Milestone" : "Quick Job";
 }
 
 export function getReviewCompletionType(workType: TFreelancerWorkType): "micro_gig" | "milestone" {

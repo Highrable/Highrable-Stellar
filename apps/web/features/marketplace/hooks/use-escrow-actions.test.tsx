@@ -329,7 +329,7 @@ describe("useEscrowActions progress and execution guards", () => {
       expect.objectContaining({ status: "failed" }),
     );
     expect(hook.result.current.txHash).toBeNull();
-    expect(hook.result.current.error).toContain("escrow is funded on Stellar");
+    expect(hook.result.current.error).toContain("payment hold is funded on Stellar");
   });
 
   it("explains a client/server contract configuration mismatch after invalid status", async () => {
@@ -356,9 +356,7 @@ describe("useEscrowActions progress and execution guards", () => {
 
     expect(runtime.syncEscrowStatus).toHaveBeenCalledOnce();
     expect(runtime.mutations.updateEscrowStatus).not.toHaveBeenCalled();
-    expect(hook.result.current.error).toContain(
-      "web and Convex contract/network configuration differ",
-    );
+    expect(hook.result.current.error).toContain("settings don't match the payment contract");
   });
 
   it("does not claim a current chain status when reconciliation cannot read it", async () => {
@@ -382,7 +380,7 @@ describe("useEscrowActions progress and execution guards", () => {
 
     expect(runtime.syncEscrowStatus).toHaveBeenCalledOnce();
     expect(runtime.mutations.updateEscrowStatus).not.toHaveBeenCalled();
-    expect(hook.result.current.error).toContain("could not verify the latest on-chain status");
+    expect(hook.result.current.error).toContain("couldn't check the payment hold's status");
     expect(hook.result.current.error).not.toContain("is not in Created status");
   });
 
@@ -443,6 +441,6 @@ describe("useEscrowActions progress and execution guards", () => {
       expect.objectContaining({ txHash, transactionHash: txHash, status: "pending" }),
     );
     expect(hook.result.current.txHash).toBe(txHash);
-    expect(hook.result.current.error).toContain("The transaction remains pending");
+    expect(hook.result.current.error).toContain("The transaction is still pending");
   });
 });

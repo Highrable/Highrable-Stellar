@@ -1,0 +1,23 @@
+/* One section per scroll. Snapping is set on the document scroller only while the landing page is
+   mounted, so the rest of the app keeps normal scrolling.
+   - scroll-snap-stop: always (on each section) stops a fast flick from skipping sections.
+   - Below 36rem of viewport height a section can't fit, so snapping drops to "proximity" and every
+     part of a section stays reachable (short landscape phones, heavy zoom). */
+:global(html):has(.deck) {
+  scroll-snap-type: y proximity;
+}
+
+@media (min-height: 36rem) {
+  :global(html):has(.deck) {
+    scroll-snap-type: y mandatory;
+  }
+}
+
+.deck {
+  /* The phone's width follows the viewport so its top half always fits under the copy. */
+  --phone-w: clamp(14rem, min(72vw, 38svh), 21rem);
+}
+
+.phone {
+  width: var(--phone-w);
+}

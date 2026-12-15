@@ -92,6 +92,8 @@ vi.mock("@/core/wallet/config", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "https://rpc.test",
     network: "testnet",
@@ -222,13 +224,6 @@ vi.mock("@/features/work-agreements/components", () => ({
   AgreementReferenceCard: () => null,
 }));
 
-vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", undefined, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", undefined, children),
-}));
-
 vi.mock("@repo/ui/components/ui/button", () => ({
   Button: ({
     asChild,
@@ -253,8 +248,15 @@ vi.mock("@repo/ui/components/ui/textarea", () => ({
   Textarea: (props: Record<string, unknown>) => createElement("textarea", props),
 }));
 vi.mock("lucide-react", () => ({
+  AlertCircle: () => createElement("span"),
+  Info: () => createElement("span"),
+  OctagonAlert: () => createElement("span"),
   CloudUpload: () => createElement("span"),
   Activity: () => createElement("span"),
+  Loader2: () => createElement("span"),
+  Lock: () => createElement("span"),
+  ShieldAlert: () => createElement("span"),
+  XIcon: () => createElement("span"),
   AlertTriangle: () => createElement("span"),
   CheckCircle2: () => createElement("span"),
   Clock: () => createElement("span"),
@@ -268,6 +270,7 @@ vi.mock("lucide-react", () => ({
   Check: () => createElement("span"),
   ArrowLeft: () => createElement("span"),
   ExternalLink: () => createElement("span"),
+  RefreshCw: () => createElement("span"),
   RotateCcw: () => createElement("span"),
 }));
 vi.mock("next/link", () => ({
@@ -613,7 +616,7 @@ async function assertParticipantView(
         : "Awaiting Freelancer";
   expect(await within(view.container).findByText(label, { exact: true })).toBeTruthy();
   expect(within(view.container).getByText(expectedMessage, { exact: true })).toBeTruthy();
-  expect(within(view.container).getByText(/Dispute admin/)).toBeTruthy();
+  expect(within(view.container).getByText(/Highrable Reviewer/)).toBeTruthy();
   expect(
     within(view.container).getAllByText(formatDisputeDate(1_700_000_000_400), { exact: true })
       .length,
@@ -719,7 +722,7 @@ describe("administrator review-state propagation", () => {
     const adminView = renderAdmin();
     const admin = adminView.container;
 
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     expect(getReviewStatusControl(admin).value).toBe(
       scenario.initialStatus === "open" ? "under_review" : scenario.initialStatus,
     );
@@ -792,7 +795,7 @@ describe("administrator review-state propagation", () => {
     installHttpMock();
     const adminView = renderAdmin();
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_client_response" },
     });
@@ -836,7 +839,7 @@ describe("administrator review-state propagation", () => {
     installHttpMock();
     const adminView = renderAdmin();
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_freelancer_response" },
     });
@@ -867,7 +870,7 @@ describe("administrator review-state propagation", () => {
 
   it.each([
     { mode: "unauthorized" as const, heading: "Authentication Required" },
-    { mode: "forbidden" as const, heading: "Admin Access Forbidden" },
+    { mode: "forbidden" as const, heading: "No Admin Access" },
   ])(
     "closes protected administrator content after a %s status mutation",
     async ({ mode, heading }) => {
@@ -880,14 +883,14 @@ describe("administrator review-state propagation", () => {
       installHttpMock();
       const adminView = renderAdmin();
       const admin = adminView.container;
-      await within(admin).findByText("Moderator Workflow");
+      await within(admin).findByText("Case Actions");
       fireEvent.change(getReviewStatusControl(admin), {
         target: { value: "awaiting_client_response" },
       });
       fireEvent.click(within(admin).getByRole("button", { name: "Update Status" }));
 
       expect(await within(admin).findByRole("heading", { name: heading })).toBeTruthy();
-      expect(within(admin).queryByText("Moderator Workflow")).toBeNull();
+      expect(within(admin).queryByText("Case Actions")).toBeNull();
       expect(currentCase.status).toBe("under_review");
       expect(currentTimeline).toHaveLength(1);
 
@@ -921,7 +924,7 @@ describe("administrator review-state propagation", () => {
     const queryClient = createQueryClient();
     const adminView = renderAdmin(queryClient);
     const admin = adminView.container;
-    await within(admin).findByText("Moderator Workflow");
+    await within(admin).findByText("Case Actions");
     fireEvent.change(getReviewStatusControl(admin), {
       target: { value: "awaiting_freelancer_response" },
     });
@@ -934,7 +937,7 @@ describe("administrator review-state propagation", () => {
     publishParticipantSubscriptions();
     expect(currentCase.status).toBe("awaiting_freelancer_response");
     expect(currentTimeline).toHaveLength(2);
-    expect((await within(admin).findByRole("alert")).textContent).toContain("status was saved");
+    expect((await within(admin).findByRole("alert")).textContent).toContain("Status saved");
 
     const participant = renderParticipant("client");
     expect(

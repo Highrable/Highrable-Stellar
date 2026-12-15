@@ -5,20 +5,24 @@ import { AdminMark } from "@/features/admin/components/admin-mark";
 import {
   AdminBreakdownMatrix,
   AdminDisputeQueue,
-  AdminMetricRail,
-  AdminSection,
   type IAdminBreakdownGroup,
-  type IAdminMetricItem,
 } from "@/features/admin/components/admin-operations-ui";
 import { fetchAdminMetrics } from "@/features/admin/lib/admin-api";
-import { ProductPageHero, RouteCallout, RouteEmptyState } from "@/features/common";
+import { ProductPageHero } from "@/features/common";
 import {
   getDisputeOnChainStatusLabel,
   getDisputeStatusLabel,
   isDisputeOnChainStatus,
   isDisputeStatus,
 } from "@/features/disputes/lib";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { SectionHeading } from "@repo/ui/components/highrable/core/section-heading";
+import { StatsSkeleton } from "@repo/ui/components/highrable/core/skeleton";
+import { StatRow, type IStatItem } from "@repo/ui/components/highrable/core/stat-row";
+import { Button } from "@repo/ui/components/ui/button";
+import { cn } from "@repo/ui/lib/utils";
+import { BarChart3, RefreshCw, Scale } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -51,32 +55,16 @@ export function AdminDashboardContent() {
     void loadMetrics();
   }, [isOwner, loadMetrics]);
 
-  const platformMetrics = useMemo<readonly IAdminMetricItem[]>(() => {
+  const platformMetrics = useMemo<readonly IStatItem[]>(() => {
     if (!metrics) {
       return [];
     }
 
     return [
-      {
-        label: "Users",
-        value: metrics.users.total,
-        description: "Wallet identities known to the platform.",
-      },
-      {
-        label: "Jobs",
-        value: metrics.jobs.total,
-        description: "Posted work across active and terminal states.",
-      },
-      {
-        label: "Escrows",
-        value: metrics.escrows.total,
-        description: "Payment protection records mirrored from workflow activity.",
-      },
-      {
-        label: "Disputes",
-        value: metrics.disputes.total,
-        description: "Manual review cases in the admin pipeline.",
-      },
+      { label: "Users", value: metrics.users.total, note: "Known wallets" },
+      { label: "Jobs", value: metrics.jobs.total, note: "Posted, any status" },
+      { label: "Payment Holds", value: metrics.escrows.total, note: "All payment holds" },
+      { label: "Disputes", value: metrics.disputes.total, note: "All review cases" },
     ];
   }, [metrics]);
 
@@ -88,29 +76,29 @@ export function AdminDashboardContent() {
     return [
       {
         title: "Users by Role",
-        description: "Access segmentation for client, freelancer, and admin wallets.",
+        description: "Client, freelancer and admin wallets.",
         values: metrics.users.byRole,
       },
       {
         title: "Jobs by Status",
-        description: "Marketplace demand grouped by current work state.",
+        description: "Posted work by its current state.",
         values: metrics.jobs.byStatus,
       },
       {
-        title: "Escrows by Status",
-        description: "Escrow-backed stats for funding, release, and dispute readiness.",
+        title: "Payment Holds by Status",
+        description: "Funding, release and dispute state of each hold.",
         values: metrics.escrows.byStatus,
       },
       {
         title: "Disputes by Status",
-        description: "Review queue state for open, waiting, and resolved cases.",
+        description: "Open, waiting and resolved cases.",
         values: metrics.disputes.byStatus,
         formatLabel: (label) =>
           isDisputeStatus(label) ? getDisputeStatusLabel(label) : formatBreakdownLabel(label),
       },
       {
-        title: "Disputes by On-Chain",
-        description: "On-chain marking state for dispute settlement integrity.",
+        title: "Disputes by Stellar Status",
+        description: "Whether each case is marked on Stellar.",
         values: metrics.disputes.byOnChainStatus,
         formatLabel: (label) =>
           isDisputeOnChainStatus(label)
@@ -128,29 +116,29 @@ export function AdminDashboardContent() {
     return [
       {
         title: "Work Submissions",
-        description: "Verified review inputs grouped by submission status.",
+        description: "Submitted work by review state.",
         values: metrics.workSubmissions.byStatus,
       },
       {
-        title: "Work On-Chain",
-        description: "Proof and work history sync health for on-chain records.",
+        title: "Work Records on Stellar",
+        description: "Whether work proofs are recorded on Stellar.",
         values: metrics.workSubmissions.byOnChainStatus,
       },
       {
         title: "Revisions by Status",
-        description: "Revision loop pressure across active work agreements.",
+        description: "Change requests by state.",
         values: metrics.revisions.byStatus,
       },
       {
         title: "Reminders by Status",
-        description: "Deadline reminder delivery state for overdue work prevention.",
+        description: "Deadline reminders by delivery state.",
         values: metrics.deadlineReminders.byStatus,
       },
     ];
   }, [metrics]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <ProductPageHero
           meta={<AdminMark />}
@@ -158,85 +146,105 @@ export function AdminDashboardContent() {
           description="Platform totals, lifecycle counts, and the newest dispute cases."
         />
         <div className="shrink-0">
-          <AppButton
+          <Button
             variant="outline"
             size="sm"
             onClick={() => void loadMetrics()}
             disabled={isLoading}
           >
+            <RefreshCw
+              className={cn("size-4", isLoading && "animate-spin motion-reduce:animate-none")}
+              aria-hidden="true"
+            />
             {isLoading ? "Refreshing..." : "Refresh"}
-          </AppButton>
+          </Button>
         </div>
       </div>
 
-      {error ? <RouteCallout tone="danger">{error}</RouteCallout> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {!metrics ? (
-        <RouteCallout>
-          {isLoading ? "Loading admin metrics..." : "No metrics available yet."}
-        </RouteCallout>
-      ) : (
-        <div className="space-y-6">
-          <AdminSection title="Platform totals">
-            <AdminMetricRail items={platformMetrics} />
-          </AdminSection>
-
-          {metrics.isTruncated ? (
-            <RouteCallout tone="warning">
-              Metrics were computed from a capped dataset. Consider pagination-based admin analytics
-              if data volume grows.
-            </RouteCallout>
-          ) : null}
-
-          <AdminSection title="Lifecycle breakdown">
-            <AdminBreakdownMatrix groups={lifecycleGroups} />
-          </AdminSection>
-
-          <AdminSection title="Work submissions and deadlines">
-            <div className="space-y-5">
-              <AdminMetricRail
-                items={[
-                  {
-                    label: "Work Submissions",
-                    value: metrics.workSubmissions.total,
-                    description: "Submitted deliverables available for review.",
-                  },
-                  {
-                    label: "Revisions",
-                    value: metrics.revisions.total,
-                    description: "Revision requests attached to active work.",
-                  },
-                  {
-                    label: "Reminders",
-                    value: metrics.deadlineReminders.total,
-                    description: "Deadline notices queued or delivered.",
-                  },
-                  {
-                    label: "Overdue",
-                    value: metrics.deadlineReminders.overdueCount,
-                    description: "Deadline overdue count requiring attention.",
-                  },
-                ]}
-              />
-              <AdminBreakdownMatrix groups={workHistoryGroups} />
-            </div>
-          </AdminSection>
-
-          <AdminSection
-            title="Recent disputes"
+        isLoading ? (
+          <div role="status" aria-label="Loading admin metrics...">
+            <StatsSkeleton count={4} />
+          </div>
+        ) : (
+          <EmptyState
+            icon={BarChart3}
+            title="No Numbers Yet"
+            description="No metrics available yet."
             action={
-              <Link href="/admin/disputes" className="hr-mode-text text-sm hover:underline">
-                All disputes
-              </Link>
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadMetrics()}>
+                Refresh
+              </Button>
             }
-          >
+          />
+        )
+      ) : (
+        <div className="space-y-8">
+          <section aria-labelledby="platform-totals" className="grid gap-3">
+            <SectionHeading id="platform-totals" title="Platform Totals" />
+            <StatRow items={platformMetrics} />
+            {metrics.isTruncated ? (
+              <Notice tone="warning" role="note">
+                These numbers come from a capped sample, so the real totals may be higher.
+              </Notice>
+            ) : null}
+          </section>
+
+          <section aria-labelledby="recent-disputes" className="grid gap-3">
+            <SectionHeading
+              id="recent-disputes"
+              title="Recent Disputes"
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/admin/disputes">All Disputes</Link>
+                </Button>
+              }
+            />
             <AdminDisputeQueue
               disputes={metrics.recentDisputes}
               actionLabel="Open Detail"
               compact
-              emptyState={<RouteEmptyState description="No disputes found." />}
+              emptyState={
+                <EmptyState icon={Scale} title="No Disputes" description="No disputes found." />
+              }
             />
-          </AdminSection>
+          </section>
+
+          <section aria-labelledby="lifecycle" className="grid gap-3">
+            <SectionHeading
+              id="lifecycle"
+              title="By Status"
+              description="How users, jobs, payment holds and disputes are spread across states."
+            />
+            <AdminBreakdownMatrix groups={lifecycleGroups} />
+          </section>
+
+          <section aria-labelledby="work-deadlines" className="grid gap-3">
+            <SectionHeading id="work-deadlines" title="Work Submissions and Deadlines" />
+            <StatRow
+              items={[
+                {
+                  label: "Work Submissions",
+                  value: metrics.workSubmissions.total,
+                  note: "Sent for review",
+                },
+                { label: "Revisions", value: metrics.revisions.total, note: "Change requests" },
+                {
+                  label: "Reminders",
+                  value: metrics.deadlineReminders.total,
+                  note: "Queued or sent",
+                },
+                {
+                  label: "Overdue",
+                  value: metrics.deadlineReminders.overdueCount,
+                  note: "Past the deadline",
+                },
+              ]}
+            />
+            <AdminBreakdownMatrix groups={workHistoryGroups} />
+          </section>
         </div>
       )}
     </div>
@@ -252,5 +260,8 @@ export function AdminDashboardPage() {
 }
 
 function formatBreakdownLabel(label: string): string {
-  return label.replaceAll("_", " ");
+  return label
+    .split("_")
+    .map((word) => (word ? `${word[0]?.toUpperCase() ?? ""}${word.slice(1)}` : word))
+    .join(" ");
 }

@@ -19,7 +19,7 @@ function normalizeHumanAmount(value: number | string): string {
   const sanitizedValue = rawValue.trim();
 
   if (!/^\d+(\.\d+)?$/.test(sanitizedValue)) {
-    throw new Error("Invalid amount. Please enter a valid stablecoin amount.");
+    throw new Error("Enter a valid amount.");
   }
 
   return sanitizedValue;

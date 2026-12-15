@@ -1,17 +1,7 @@
 import { Footer } from "@/features/common/components/layout/footer";
-import { Plus_Jakarta_Sans } from "next/font/google";
 
 import { V3Deck } from "./components/v3-deck";
 import { V3Stage } from "./components/v3-stage";
-
-// The app's CSS names Plus Jakarta Sans first but never loads it; the landing page loads it here.
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  // Re-points the theme's font-sans token for everything inside the landing page.
-  variable: "--font-geist-sans",
-});
 
 /**
  * Highrable marketing landing page (v3): a single-column deck that snaps one full screen per
@@ -21,7 +11,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export function LandingPageV3() {
   return (
     <div
-      className={`landing-v2-page min-h-screen bg-background text-foreground antialiased ${plusJakartaSans.variable} font-sans`}
+      className={`landing-v2-page min-h-screen bg-background text-foreground antialiased font-sans`}
     >
       <a
         href="#main-content"

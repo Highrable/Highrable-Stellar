@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-15
 
+- Fonts now ship with the app (`apps/web/app/fonts/`, `next/font/local`), and landing-v3 no longer loads a second Plus Jakarta Sans; this fixes the CI build failing on Google Fonts links. See [[frontend/Frontend Overview]].
 - Gave the landing-v3 How it works tabs and panels stable IDs so their ARIA links match across hydration. See [[frontend/Frontend Overview]].
 
 ## 2026-12-14

@@ -7,8 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* fonts: --font-geist-* point at the design tokens (apps/web/app/globals.css);
-     landing-v3 re-points --font-geist-sans inside its own page. */
+  /* fonts: --font-geist-* point at the design tokens (apps/web/app/globals.css). */
   --font-sans: var(--font-geist-sans, var(--hr-font-sans));
   --font-mono: var(--font-geist-mono, var(--hr-font-mono));
 

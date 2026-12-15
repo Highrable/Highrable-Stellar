@@ -13,7 +13,7 @@ source_of_truth: repository
 ## Runtime composition
 
 - `app/layout.tsx` provides fonts, metadata, global CSS, providers, and `AppShell`.
-- `app/layout.tsx` loads Plus Jakarta Sans (400–700) and JetBrains Mono (400) app-wide with `next/font/google` (fetched at build time and self-hosted), exposed as `--font-jakarta` / `--font-jetbrains` on `<html>`. `--hr-font-sans` / `--hr-font-mono` in `tokens.css` read them; `app/globals.css` points `--font-geist-*` at those, and Tailwind `font-sans` / `font-mono` follow.
+- `app/layout.tsx` loads Plus Jakarta Sans (variable, 200–800) and JetBrains Mono (400) app-wide with `next/font/local` from files in `app/fonts/` (see its README), exposed as `--font-jakarta` / `--font-jetbrains` on `<html>`. Shipping the files means `next build` never fetches from Google Fonts; a build that did failed in CI when Google returned font links Turbopack could not resolve. `--hr-font-sans` / `--hr-font-mono` in `tokens.css` read them; `app/globals.css` points `--font-geist-*` at those, and Tailwind `font-sans` / `font-mono` follow.
 - `core/providers/app-providers.tsx` constructs the Convex client and composes wallet/UI/onboarding/debugger providers.
 - `core/wallet` owns external wallet connection, authentication, funding checks, persistence, and identity state.
 - `core/passkeys` and `core/stellar` own passkey readiness, smart-account configuration, contract calls, asset/payment helpers, and transaction execution.
@@ -34,7 +34,7 @@ The routed landing page is `features/landing-v3`. The earlier landing-v2 slice w
 
 Landing-v3 behavior:
 
-- It still loads its own Plus Jakarta Sans instance (weights to 800) and points `--font-geist-sans` at it inside the page; the rest of the app uses the root-layout font.
+- It uses the root-layout Plus Jakarta Sans like the rest of the app (the variable font covers its 800 weight); it no longer loads its own copy.
 - Everything above the footer is one pinned stage, `components/v3-stage.tsx`, with eight steps in `DECK_SECTIONS` order: the hero (step 0: copy from `components/v3-hero.tsx`, the React Bits `GradientWaves` background from `@repo/ui`, the orange-gradient Join button), the five strengths (`FEATURE_SLIDES`), how it works (`HowItWorksContent`, four steps per side) and the invitation (`FinalInvitationContent`, gradient Join button). Only the footer scrolls in normally.
 - The stage track is eight screens tall with an invisible snap point per step (these carry the section ids and `data-deck-section`), plus a `sticky top-0 h-svh` layer. While the page snaps between those points the stage does not move: the phone keeps one position from the hero through the last strength, and only the copy, the phone screen, the notification chip and the background change. For the last two steps the phone fades down and away and a full-screen panel (`StagePanel`, `inert` while hidden) fades in. Outgoing copy fades out in 0.2s before incoming copy fades in, so they never overlap. The waves fade out after the hero and are then set to `display: none`, so `GradientWaves` pauses its WebGL loop. All copy blocks stay in the DOM, stacked in one grid cell, so screen readers read every strength. The hero copy holds the Join button, so it is `inert` while hidden.
 - Below `sm` the hero is pared back: only `HERO_LINE` shows (`HERO_LINE_DETAIL` is hidden), Find Work and Post a Job share one row, and the notification chip is hidden until the first strength. A minimum height on the copy grid keeps the phone low enough to leave space around the shorter copy.

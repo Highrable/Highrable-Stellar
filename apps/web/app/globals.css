@@ -4,7 +4,7 @@ html {
 
 :root {
   /* Fonts come from the design tokens (packages/ui/src/styles/tokens.css);
-     next/font loads them in app/layout.tsx. */
+     next/font/local loads them in app/layout.tsx from app/fonts/. */
   --font-geist-sans: var(--hr-font-sans);
   --font-geist-mono: var(--hr-font-mono);
 }

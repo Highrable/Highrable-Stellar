@@ -113,7 +113,7 @@
   --avatar-lg: 64px;
   --avatar-xl: 96px;
 
-  /* Type. --font-jakarta / --font-jetbrains are set by next/font in apps/web/app/layout.tsx. */
+  /* Type. --font-jakarta / --font-jetbrains are set by next/font/local in apps/web/app/layout.tsx. */
   --hr-font-sans:
     var(--font-jakarta, "Plus Jakarta Sans"), system-ui, -apple-system, "Segoe UI", sans-serif;
   --hr-font-mono: var(--font-jetbrains, "JetBrains Mono"), ui-monospace, Menlo, Consolas, monospace;

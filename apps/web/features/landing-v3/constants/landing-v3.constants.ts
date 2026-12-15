@@ -10,8 +10,11 @@ export const TAGLINE = "Where fair work keeps you Highrable.";
 /** The hero promise: the whole product in five words, readable in under three seconds. */
 export const HERO_HEADLINE = "Funded first. Paid on approval.";
 
-export const HERO_LINE =
-  "Highrable is a freelance marketplace on Stellar. Clients set the pay aside before work starts. Freelancers get paid when the work is approved.";
+export const HERO_LINE = "Highrable is a freelance marketplace on Stellar.";
+
+/** Spells out the headline. Shown from `sm` up; phones keep to the headline and `HERO_LINE`. */
+export const HERO_LINE_DETAIL =
+  "Clients set the pay aside before work starts. Freelancers get paid when the work is approved.";
 
 /** The hero's notification: proof of the promise on a real-looking job list. Sample data. */
 export const HERO_CHIP = { title: "Verified Funded", detail: "Logo refresh · 150 USDC" } as const;

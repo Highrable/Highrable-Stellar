@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-11
+last_updated: 2026-12-14
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-14
+
+- Landing-v3: simplified the hero on phones, and gentle wheel or trackpad scrolls now move one section instead of sliding back (see [[frontend/Frontend Overview]]).
 
 ## 2026-12-11
 

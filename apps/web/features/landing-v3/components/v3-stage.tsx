@@ -166,7 +166,9 @@ export function V3Stage() {
           className="pointer-events-none absolute -bottom-40 left-1/2 size-176 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_140_66/0.28),transparent)]"
         />
 
-        <div className="relative mx-auto grid w-full max-w-3xl px-5 pt-[clamp(1rem,5svh,3.5rem)] text-center">
+        {/* On phones the hero copy is short, so a minimum height keeps the phone low enough to leave
+            air around the copy. */}
+        <div className="relative mx-auto grid w-full max-w-3xl px-5 pt-[clamp(1rem,5svh,3.5rem)] text-center max-sm:min-h-[calc(10.5rem+23.2svh)]">
           <StepCopy index={0} active={active} inertWhenHidden>
             <HeroCopy />
           </StepCopy>
@@ -225,7 +227,8 @@ export function V3Stage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.95, transition: { duration: 0.2 } }}
                 transition={{ duration: 0.45, delay: 0.3, ease: STAGE_EASE }}
-                className={CHIP_POSITION_CLASS}
+                // On phones the chip would cover the hero's job list, so it first pops in on step 1.
+                className={cn(CHIP_POSITION_CLASS, onHero && "max-sm:hidden")}
               >
                 <NotificationChip title={activeStep.chip.title} detail={activeStep.chip.detail} />
               </motion.div>

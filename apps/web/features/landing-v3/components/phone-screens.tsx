@@ -116,8 +116,8 @@ function MarketplaceScreen() {
       <AppBar title="Find work" />
       <div className="space-y-2.5 p-3">
         <div className="flex h-8 items-center gap-2 rounded-xl border border-[#e4e4e7] bg-[#fff] px-3 text-[10px] text-[#a1a1aa]">
-          <Search className="size-3.5" />
-          Search title, description, currency…
+          <Search className="size-3.5 shrink-0" />
+          <span className="truncate">Search title, description, currency…</span>
         </div>
         {jobs.map((job) => (
           <Card key={job.title} className="space-y-1.5 rounded-[1.1rem]">

@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
 
+import { useWheelSteps } from "../hooks/use-wheel-steps";
 import styles from "../landing-v3.module.css";
 import { V3Navbar } from "./v3-navbar";
 import { V3SectionRail } from "./v3-section-rail";
@@ -44,12 +45,13 @@ function useActiveSection(container: React.RefObject<HTMLElement | null>) {
 
 /**
  * The snapping single-column deck: fixed navbar, section rail, then one section per screen.
- * Snapping uses native CSS scroll-snap (see landing-v3.module.css), so the wheel, touch, arrow
- * keys, Page Up/Down and Space all move exactly one step, forwards or backwards.
+ * Touch, arrow keys, Page Up/Down and Space use native CSS scroll-snap (see
+ * landing-v3.module.css); the wheel and trackpad go through `useWheelSteps`. Each moves one step.
  */
 export function V3Deck({ children }: { children: ReactNode }) {
   const deckRef = useRef<HTMLDivElement>(null);
   const activeId = useActiveSection(deckRef);
+  useWheelSteps(deckRef);
 
   return (
     // With reduced motion preferred, framer drops the transforms and keeps short fades.

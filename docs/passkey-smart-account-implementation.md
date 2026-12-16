@@ -87,9 +87,9 @@ Highrable resolves the context rule IDs used by a transaction and binds them int
 
 Highrable must keep classic Stellar accounts and Soroban contract accounts separate.
 
-| Address type | Prefix | Used for |
-| --- | --- | --- |
-| Classic account | `G...` | External wallet identity, fee source, RPC source account for simulations |
+| Address type     | Prefix | Used for                                                                           |
+| ---------------- | ------ | ---------------------------------------------------------------------------------- |
+| Classic account  | `G...` | External wallet identity, fee source, RPC source account for simulations           |
 | Contract account | `C...` | Passkey smart account identity, escrow contract, token contract, verifier contract |
 
 Passkey smart account writes use the smart account address as the actor. Some Stellar RPC operations still require a classic source account for transaction assembly or read simulation. In those cases Highrable uses the SDK deployer/source account exposed by `smart-account-kit`.

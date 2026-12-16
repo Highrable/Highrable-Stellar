@@ -149,7 +149,7 @@ export function DateTimePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full justify-start border-gray-300 px-3 text-left font-normal font-sans focus:border-[#FF7003] hover:bg-transparent hover:text-foreground",
+            "w-full justify-start border-gray-300 px-3 text-left font-sans font-normal hover:bg-transparent hover:text-foreground focus:border-[#FF7003]",
             !valueDate && "text-muted-foreground",
             className,
           )}

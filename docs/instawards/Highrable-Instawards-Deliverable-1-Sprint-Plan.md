@@ -46,25 +46,25 @@ This plan does not include production deployment, real-fund settlement, or a pro
 
 The target is **24 code/test commits**, within the requested 20–30 range.
 
-| Rule | Application |
-| --- | --- |
-| One sub-sprint equals one commit | Every `C01`–`C24` row below represents one substantive commit. |
-| Documentation is excluded | Sprint plans, interface notes, vault updates, PR descriptions, screenshots, and evidence indexes do not count toward 24. |
-| No artificial churn | If a listed behavior is already complete, replace implementation work with meaningful regression tests, authorization hardening, failure-path handling, or integration coverage in the same layer. |
-| Preserve attribution | Each developer commits only to the assigned role branch and opens one attributable draft PR. |
-| Keep commits reviewable | A commit should change one coherent behavior or test boundary and leave its owned package buildable/testable. |
-| Do not squash before evidence capture | If the final merge workflow squashes commits, capture the original branch history and commit-to-sub-sprint mapping first. |
+| Rule                                  | Application                                                                                                                                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One sub-sprint equals one commit      | Every `C01`–`C24` row below represents one substantive commit.                                                                                                                                     |
+| Documentation is excluded             | Sprint plans, interface notes, vault updates, PR descriptions, screenshots, and evidence indexes do not count toward 24.                                                                           |
+| No artificial churn                   | If a listed behavior is already complete, replace implementation work with meaningful regression tests, authorization hardening, failure-path handling, or integration coverage in the same layer. |
+| Preserve attribution                  | Each developer commits only to the assigned role branch and opens one attributable draft PR.                                                                                                       |
+| Keep commits reviewable               | A commit should change one coherent behavior or test boundary and leave its owned package buildable/testable.                                                                                      |
+| Do not squash before evidence capture | If the final merge workflow squashes commits, capture the original branch history and commit-to-sub-sprint mapping first.                                                                          |
 
 The SOW labels Week 1 as 50 hours, while its role allocations total 45 hours (13 Soroban + 12 Convex + 10 Frontend 1 + 10 Frontend 2). This plan preserves the role allocations and reserves the remaining 5 hours as shared integration, review, and handoff time.
 
 ## 4. Team ownership and dependency boundaries
 
-| Developer | Week 1 role | Branch | Primary ownership |
-| --- | --- | --- | --- |
-| Soroban Smart Contract Developer | Contract state, authorization, settlement, Rust tests | `instawards/dispute-contract` | `contracts/escrow/src/lib.rs`, `contracts/escrow/src/test.rs`, contract build/test compatibility |
-| Convex Backend Developer | Dispute records, lifecycle mutations, admin bookkeeping, backend tests | `instawards/dispute-backend` | `packages/backend/convex/disputes/`, `packages/backend/convex/admin/`, related schema and helper paths |
-| Frontend Developer 1 | Administrator review and resolution interface | `instawards/dispute-admin-ui` | `apps/web/app/admin/disputes/`, `apps/web/features/admin/`, agreed shared review primitives |
-| Frontend Developer 2 | Participant dispute interface | `instawards/dispute-participant-ui` | `apps/web/app/disputes/`, `apps/web/features/disputes/`, participant-facing tests |
+| Developer                        | Week 1 role                                                            | Branch                              | Primary ownership                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Soroban Smart Contract Developer | Contract state, authorization, settlement, Rust tests                  | `instawards/dispute-contract`       | `contracts/escrow/src/lib.rs`, `contracts/escrow/src/test.rs`, contract build/test compatibility       |
+| Convex Backend Developer         | Dispute records, lifecycle mutations, admin bookkeeping, backend tests | `instawards/dispute-backend`        | `packages/backend/convex/disputes/`, `packages/backend/convex/admin/`, related schema and helper paths |
+| Frontend Developer 1             | Administrator review and resolution interface                          | `instawards/dispute-admin-ui`       | `apps/web/app/admin/disputes/`, `apps/web/features/admin/`, agreed shared review primitives            |
+| Frontend Developer 2             | Participant dispute interface                                          | `instawards/dispute-participant-ui` | `apps/web/app/disputes/`, `apps/web/features/disputes/`, participant-facing tests                      |
 
 ### Frontend sequencing rule
 
@@ -118,14 +118,14 @@ Soroban and Convex work in parallel because they have separate primary workspace
 
 **Goal:** establish the authoritative dispute boundaries and complete the first administrator-facing foundation before the participant frontend begins.
 
-| Sub-sprint / commit | Developer | Code/test commit scope | Done when |
-| --- | --- | --- | --- |
-| **C01** | Soroban | Add or align Rust dispute lifecycle fixtures and typed state/error assertions for `Funded`/`Submitted → Disputed`. | Fixtures cover the valid entry states and identify the contract errors used by invalid transitions. Existing tests are extended rather than duplicated. |
-| **C02** | Convex | Lock the dispute schema/event validator and index contract against the SOW lifecycle, actor roles, and on-chain phases; add the backend test fixture foundation. | `disputes` and `disputeEvents` represent the required fields and statuses, and a test can create a valid participant/admin fixture without bypassing domain helpers. |
-| **C03** | Frontend 1 | Add or harden the administrator route shell and runtime role gate for `/admin/disputes` and `/admin/disputes/[disputeId]`. | Protected, unauthorized, loading, and not-found states are explicit and use the existing admin authentication boundary. |
-| **C04** | Soroban | Harden `mark_disputed` authorization and status guards; add negative tests for unrelated callers and `Created`, `Released`, `Cancelled`, and already-`Disputed` escrows. | The contract accepts only the client, assigned freelancer, or configured platform admin and rejects invalid statuses. |
-| **C05** | Convex | Align participant/admin authorization helpers and dispute-creation invariants with the escrow, job, milestone, and participant relationships. | A case cannot be created for an ineligible or unrelated wallet, and the mutation path records the actor role through trusted backend logic. |
-| **C06** | Frontend 1 | Build the administrator queue/detail scaffold and freeze the shared dispute view-model, status, and error-state boundary for handoff. | Queue/detail loading, empty, error, and protected states render; Frontend Developer 2 receives the file ownership map and frozen UI contract. |
+| Sub-sprint / commit | Developer  | Code/test commit scope                                                                                                                                                   | Done when                                                                                                                                                            |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **C01**             | Soroban    | Add or align Rust dispute lifecycle fixtures and typed state/error assertions for `Funded`/`Submitted → Disputed`.                                                       | Fixtures cover the valid entry states and identify the contract errors used by invalid transitions. Existing tests are extended rather than duplicated.              |
+| **C02**             | Convex     | Lock the dispute schema/event validator and index contract against the SOW lifecycle, actor roles, and on-chain phases; add the backend test fixture foundation.         | `disputes` and `disputeEvents` represent the required fields and statuses, and a test can create a valid participant/admin fixture without bypassing domain helpers. |
+| **C03**             | Frontend 1 | Add or harden the administrator route shell and runtime role gate for `/admin/disputes` and `/admin/disputes/[disputeId]`.                                               | Protected, unauthorized, loading, and not-found states are explicit and use the existing admin authentication boundary.                                              |
+| **C04**             | Soroban    | Harden `mark_disputed` authorization and status guards; add negative tests for unrelated callers and `Created`, `Released`, `Cancelled`, and already-`Disputed` escrows. | The contract accepts only the client, assigned freelancer, or configured platform admin and rejects invalid statuses.                                                |
+| **C05**             | Convex     | Align participant/admin authorization helpers and dispute-creation invariants with the escrow, job, milestone, and participant relationships.                            | A case cannot be created for an ineligible or unrelated wallet, and the mutation path records the actor role through trusted backend logic.                          |
+| **C06**             | Frontend 1 | Build the administrator queue/detail scaffold and freeze the shared dispute view-model, status, and error-state boundary for handoff.                                    | Queue/detail loading, empty, error, and protected states render; Frontend Developer 2 receives the file ownership map and frozen UI contract.                        |
 
 **Day 1 exit gate:** `C01`–`C06` are pushed, the four branches and four draft PRs exist, and Frontend Developer 1 has completed the participant-facing handoff. Frontend Developer 2 may begin code work only after this gate.
 
@@ -133,27 +133,27 @@ Soroban and Convex work in parallel because they have separate primary workspace
 
 **Goal:** connect the SOW’s contract signatures, dispute creation path, administrator data surface, and participant route shell.
 
-| Sub-sprint / commit | Developer | Code/test commit scope | Done when |
-| --- | --- | --- | --- |
-| **C07** | Frontend 2 | Add the participant route shell for `/disputes` and `/disputes/[disputeId]` using the frozen handoff contract. | Participant list/detail routes have wallet-scoped loading, unauthorized, empty, error, and not-found states without modifying Frontend Developer 1’s files. |
-| **C08** | Soroban | Align the `resolve_dispute` interface and basis-point validation fixtures for the configured admin and `Disputed` escrow state. | Tests cover `0`, `10_000`, a valid partial share, values above `10_000`, unauthorized admin, and wrong escrow status. |
-| **C09** | Convex | Implement or harden the dispute creation path and initial audit event, including related escrow/submission/evidence validation. | A valid case enters `open`, records the correct participants and parent links, and creates an auditable opening event. |
-| **C10** | Frontend 1 | Wire the administrator queue/detail data surface and review-status controls to the Convex/admin contracts. | The admin UI renders the backend status values without inventing a second state machine and blocks controls outside the permitted review flow. |
-| **C11** | Frontend 2 | Implement participant dispute-form validation and create-dispute integration. | Title, reason, description, eligible escrow, and related-record inputs are validated; pending, failure, and retryable submission states are visible. |
-| **C12** | Soroban | Add settlement transfer invariant tests for full client refund, full freelancer payout, and a valid split outcome. | Tests prove the escrow balance reaches zero, the terminal contract status is correct, and freelancer/client amounts sum to the original escrow amount. |
+| Sub-sprint / commit | Developer  | Code/test commit scope                                                                                                          | Done when                                                                                                                                                   |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **C07**             | Frontend 2 | Add the participant route shell for `/disputes` and `/disputes/[disputeId]` using the frozen handoff contract.                  | Participant list/detail routes have wallet-scoped loading, unauthorized, empty, error, and not-found states without modifying Frontend Developer 1’s files. |
+| **C08**             | Soroban    | Align the `resolve_dispute` interface and basis-point validation fixtures for the configured admin and `Disputed` escrow state. | Tests cover `0`, `10_000`, a valid partial share, values above `10_000`, unauthorized admin, and wrong escrow status.                                       |
+| **C09**             | Convex     | Implement or harden the dispute creation path and initial audit event, including related escrow/submission/evidence validation. | A valid case enters `open`, records the correct participants and parent links, and creates an auditable opening event.                                      |
+| **C10**             | Frontend 1 | Wire the administrator queue/detail data surface and review-status controls to the Convex/admin contracts.                      | The admin UI renders the backend status values without inventing a second state machine and blocks controls outside the permitted review flow.              |
+| **C11**             | Frontend 2 | Implement participant dispute-form validation and create-dispute integration.                                                   | Title, reason, description, eligible escrow, and related-record inputs are validated; pending, failure, and retryable submission states are visible.        |
+| **C12**             | Soroban    | Add settlement transfer invariant tests for full client refund, full freelancer payout, and a valid split outcome.              | Tests prove the escrow balance reaches zero, the terminal contract status is correct, and freelancer/client amounts sum to the original escrow amount.      |
 
 ## 8. Sprint 3 — Day 2 afternoon: chain phases, resolution controls, and evidence surfaces
 
 **Goal:** make the application-side phases and both frontend surfaces ready for the failure and evidence paths required by the SOW.
 
-| Sub-sprint / commit | Developer | Code/test commit scope | Done when |
-| --- | --- | --- | --- |
-| **C13** | Convex | Add or harden idempotent `mark_disputed` phase mutations for started, succeeded, failed, and retryable outcomes. | `not_marked → marking → marked` and `mark_failed → retry` transitions preserve transaction hashes, actor data, and audit events without duplicate case creation. |
-| **C14** | Frontend 1 | Add administrator resolution controls with basis-point validation and review-state guards. | Client, freelancer, and split choices map to valid basis points; invalid input, unauthorized access, and unavailable on-chain states cannot submit. |
-| **C15** | Frontend 2 | Wire participant list/detail data and the dispute timeline to Convex queries and event records. | Participants see only permitted cases, actor roles and state changes are readable, and the timeline handles loading, empty, and error states. |
-| **C16** | Soroban | Implement the approved dispute event foundation from the C01/C02 contract-backend interface decision and add Rust assertions for the event payload. | Event topics/fields are explicitly agreed with the backend before coding, no public method is changed unnecessarily, and tests cover mark/resolve payload integrity. |
-| **C17** | Convex | Align administrator resolution-phase records for started, succeeded, and failed settlement attempts. | Admin-only mutations validate status and basis points, store transaction/error details, and map successful settlement to the correct Convex terminal status. |
-| **C18** | Frontend 1 | Connect administrator Soroban execution, simulation-before-submit, failure/retry handling, and settlement confirmation. | The UI distinguishes simulation, submission, confirmation, and Convex-recording failures and does not blindly resubmit a known transaction hash. |
+| Sub-sprint / commit | Developer  | Code/test commit scope                                                                                                                              | Done when                                                                                                                                                            |
+| ------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **C13**             | Convex     | Add or harden idempotent `mark_disputed` phase mutations for started, succeeded, failed, and retryable outcomes.                                    | `not_marked → marking → marked` and `mark_failed → retry` transitions preserve transaction hashes, actor data, and audit events without duplicate case creation.     |
+| **C14**             | Frontend 1 | Add administrator resolution controls with basis-point validation and review-state guards.                                                          | Client, freelancer, and split choices map to valid basis points; invalid input, unauthorized access, and unavailable on-chain states cannot submit.                  |
+| **C15**             | Frontend 2 | Wire participant list/detail data and the dispute timeline to Convex queries and event records.                                                     | Participants see only permitted cases, actor roles and state changes are readable, and the timeline handles loading, empty, and error states.                        |
+| **C16**             | Soroban    | Implement the approved dispute event foundation from the C01/C02 contract-backend interface decision and add Rust assertions for the event payload. | Event topics/fields are explicitly agreed with the backend before coding, no public method is changed unnecessarily, and tests cover mark/resolve payload integrity. |
+| **C17**             | Convex     | Align administrator resolution-phase records for started, succeeded, and failed settlement attempts.                                                | Admin-only mutations validate status and basis points, store transaction/error details, and map successful settlement to the correct Convex terminal status.         |
+| **C18**             | Frontend 1 | Connect administrator Soroban execution, simulation-before-submit, failure/retry handling, and settlement confirmation.                             | The UI distinguishes simulation, submission, confirmation, and Convex-recording failures and does not blindly resubmit a known transaction hash.                     |
 
 **Day 2 exit gate:** both frontend feature slices render against the frozen contracts; chain and Convex phase names agree; failure and retry behavior is represented in code; and all four developers have contributed substantive commits.
 
@@ -161,24 +161,24 @@ Soroban and Convex work in parallel because they have separate primary workspace
 
 **Goal:** close the Week 1 foundation with cross-layer regression coverage and reviewer-ready commit evidence.
 
-| Sub-sprint / commit | Developer | Code/test commit scope | Done when |
-| --- | --- | --- | --- |
-| **C19** | Frontend 2 | Add participant evidence and response components with attachment ownership/access checks. | Participants can add permitted evidence/responses, protected attachment reads use backend authorization, and invalid/unauthorized actions show recoverable errors. |
-| **C20** | Soroban | Add regression tests proving disputed escrows cannot be submitted, released, cancelled, or disputed again, and terminal outcomes cannot be re-entered. | The dispute state machine is covered at the entry, settlement, and terminal boundaries without changing unrelated escrow behavior. |
-| **C21** | Convex | Add retry/reconciliation coverage and parent escrow/job/milestone patch assertions for marking and settlement outcomes. | Failed operations can be retried safely, successful operations update the local mirror consistently, and repeated callbacks remain idempotent. |
-| **C22** | Frontend 1 | Add administrator queue/detail/resolution tests for protection, empty/error states, basis-point validation, failure, retry, and confirmation. | The administrator foundation has focused tests that can run through the web test command and cover the SOW’s protected review path. |
-| **C23** | Frontend 2 | Add participant loading/error/retry and transaction-link states, including `marked`, `mark_failed`, and Stellar Expert link behavior. | A participant can understand pending, failed, retryable, and confirmed states without a page reset or misleading success message. |
-| **C24** | Frontend 2 | Add participant integration/accessibility regression tests and complete the frontend handoff verification. | Participant forms, timeline, evidence, and response paths have keyboard/label/error coverage; the participant PR contains its six mapped commits. |
+| Sub-sprint / commit | Developer  | Code/test commit scope                                                                                                                                 | Done when                                                                                                                                                          |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **C19**             | Frontend 2 | Add participant evidence and response components with attachment ownership/access checks.                                                              | Participants can add permitted evidence/responses, protected attachment reads use backend authorization, and invalid/unauthorized actions show recoverable errors. |
+| **C20**             | Soroban    | Add regression tests proving disputed escrows cannot be submitted, released, cancelled, or disputed again, and terminal outcomes cannot be re-entered. | The dispute state machine is covered at the entry, settlement, and terminal boundaries without changing unrelated escrow behavior.                                 |
+| **C21**             | Convex     | Add retry/reconciliation coverage and parent escrow/job/milestone patch assertions for marking and settlement outcomes.                                | Failed operations can be retried safely, successful operations update the local mirror consistently, and repeated callbacks remain idempotent.                     |
+| **C22**             | Frontend 1 | Add administrator queue/detail/resolution tests for protection, empty/error states, basis-point validation, failure, retry, and confirmation.          | The administrator foundation has focused tests that can run through the web test command and cover the SOW’s protected review path.                                |
+| **C23**             | Frontend 2 | Add participant loading/error/retry and transaction-link states, including `marked`, `mark_failed`, and Stellar Expert link behavior.                  | A participant can understand pending, failed, retryable, and confirmed states without a page reset or misleading success message.                                  |
+| **C24**             | Frontend 2 | Add participant integration/accessibility regression tests and complete the frontend handoff verification.                                             | Participant forms, timeline, evidence, and response paths have keyboard/label/error coverage; the participant PR contains its six mapped commits.                  |
 
 ## 10. Developer commit distribution
 
-| Developer | Commits | IDs | Planned role evidence |
-| --- | ---: | --- | --- |
-| Soroban Smart Contract Developer | 6 | `C01`, `C04`, `C08`, `C12`, `C16`, `C20` | Rust source/tests, contract state and authorization coverage, settlement invariants, event decision/coverage, build/test output |
-| Convex Backend Developer | 6 | `C02`, `C05`, `C09`, `C13`, `C17`, `C21` | Schema/helper/mutation changes, authorization and idempotency coverage, lifecycle and reconciliation test output |
-| Frontend Developer 1 | 6 | `C03`, `C06`, `C10`, `C14`, `C18`, `C22` | Protected admin routes, queue/detail UI, resolution controls, chain failure handling, admin tests |
-| Frontend Developer 2 | 6 | `C07`, `C11`, `C15`, `C19`, `C23`, `C24` | Participant routes, form/list/detail UI, evidence/responses, retry/transaction states, participant tests |
-| **Total** | **24** | `C01`–`C24` | **20–30 requested code/test commits satisfied** |
+| Developer                        | Commits | IDs                                      | Planned role evidence                                                                                                           |
+| -------------------------------- | ------: | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Soroban Smart Contract Developer |       6 | `C01`, `C04`, `C08`, `C12`, `C16`, `C20` | Rust source/tests, contract state and authorization coverage, settlement invariants, event decision/coverage, build/test output |
+| Convex Backend Developer         |       6 | `C02`, `C05`, `C09`, `C13`, `C17`, `C21` | Schema/helper/mutation changes, authorization and idempotency coverage, lifecycle and reconciliation test output                |
+| Frontend Developer 1             |       6 | `C03`, `C06`, `C10`, `C14`, `C18`, `C22` | Protected admin routes, queue/detail UI, resolution controls, chain failure handling, admin tests                               |
+| Frontend Developer 2             |       6 | `C07`, `C11`, `C15`, `C19`, `C23`, `C24` | Participant routes, form/list/detail UI, evidence/responses, retry/transaction states, participant tests                        |
+| **Total**                        |  **24** | `C01`–`C24`                              | **20–30 requested code/test commits satisfied**                                                                                 |
 
 ## 11. Validation and evidence gates
 

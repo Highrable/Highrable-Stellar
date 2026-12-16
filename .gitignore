@@ -34,3 +34,7 @@ docs/instawards/Highrable-Instawards-SOW.md
 
 # Claude Code skills (local only)
 .claude/skills/
+
+# Brag video output
+brag-output/
+brag-output-*/

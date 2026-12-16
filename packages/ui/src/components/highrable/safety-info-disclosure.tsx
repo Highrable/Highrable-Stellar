@@ -77,8 +77,8 @@ export function SafetyInfoDisclosure({
         sideOffset={8}
       >
         <div className="flex flex-col">
-          <header className="border-b rounded-t-md border-amber-100 bg-amber-50/50 px-4 py-2.5">
-            <h3 className="text-xs font-bold font-mono tracking-wider text-highrable-text-accent uppercase">
+          <header className="rounded-t-md border-b border-amber-100 bg-amber-50/50 px-4 py-2.5">
+            <h3 className="font-mono text-xs font-bold tracking-wider text-highrable-text-accent uppercase">
               Safety & Security Notices ({validChildren.length})
             </h3>
           </header>
@@ -94,7 +94,7 @@ export function SafetyInfoDisclosure({
               ))}
             </div>
           </div>
-          <footer className="border-t border-border rounded-b-md bg-muted px-4 py-2 font-sans text-[10px] text-muted-foreground">
+          <footer className="rounded-b-md border-t border-border bg-muted px-4 py-2 font-sans text-[10px] text-muted-foreground">
             These notices are provided for your protection on the Stellar network.
           </footer>
         </div>

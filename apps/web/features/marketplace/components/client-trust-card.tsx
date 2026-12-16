@@ -2,7 +2,6 @@
 
 import { formatAssetLabel } from "@/core/stellar/assets";
 import { formatAmount } from "@/features/dashboard/lib/format";
-import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import Link from "next/link";
@@ -20,7 +19,7 @@ export function ClientTrustCard({ clientWallet, compact = false }: IClientTrustC
   );
 
   if (trustStats === undefined) {
-    return <p className="text-sm text-muted-foreground">Loading client history…</p>;
+    return <p className="text-sm text-ink-2">Loading client history…</p>;
   }
 
   const fundedAssets =
@@ -31,11 +30,11 @@ export function ClientTrustCard({ clientWallet, compact = false }: IClientTrustC
       : "None yet";
 
   const rows: readonly (readonly [string, string | number])[] = [
-    ["Jobs posted", trustStats.jobsPosted],
-    ["Jobs funded", trustStats.fundedJobs],
-    ["Jobs completed", trustStats.completedJobs],
-    ["Jobs disputed", trustStats.disputedJobs],
-    ["Total put on hold", fundedAssets],
+    ["Jobs Posted", trustStats.jobsPosted],
+    ["Jobs Funded", trustStats.fundedJobs],
+    ["Jobs Completed", trustStats.completedJobs],
+    ["Jobs Disputed", trustStats.disputedJobs],
+    ["Total Put on Hold", fundedAssets],
   ];
 
   return (
@@ -49,16 +48,16 @@ export function ClientTrustCard({ clientWallet, compact = false }: IClientTrustC
       >
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4">
-            <dt className="hr-text-secondary">{label}</dt>
-            <dd className="hr-text-primary hr-num text-right font-medium">{value}</dd>
+            <dt className="text-ink-2">{label}</dt>
+            <dd className="text-right font-medium text-ink tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
       <Link
         href={`/clients/${encodeURIComponent(clientWallet)}`}
-        className="hr-mode-text inline-flex text-sm hover:underline"
+        className="inline-flex text-sm font-medium text-accent-text hover:underline"
       >
-        View {shortenWalletAddress(clientWallet)}'s profile
+        View Client Profile
       </Link>
     </div>
   );

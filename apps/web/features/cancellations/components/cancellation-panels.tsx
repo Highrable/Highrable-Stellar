@@ -1,17 +1,20 @@
 "use client";
 
+import { getTxExplorerUrl } from "@/core/stellar/explorer";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { AgreementReferenceCard } from "@/features/work-agreements/components";
 import { api } from "@repo/convex-client";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { TextArea } from "@repo/ui/components/highrable/forms/text-input";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { Button } from "@repo/ui/components/ui/button";
-import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useMutation, useQuery } from "convex/react";
-import { Check, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
+import React from "react";
 
 import type { TConvexDoc } from "@repo/convex-client";
-
-import { CancellationStatusBadge } from "./cancellation-status-badge";
 
 interface ICancellationNoticeProps {
   readonly eligibility:
@@ -34,37 +37,44 @@ interface IFreelancerCancellationResponsePanelProps {
   readonly request: TConvexDoc<"cancellationRequests">;
 }
 
+/** What the checks found before cancelling: why it's blocked, or what to know first. */
 export function CancellationEligibilityNotice({ eligibility }: ICancellationNoticeProps) {
   if (!eligibility) return null;
+  const hasDetails =
+    Boolean(eligibility.reason) ||
+    Boolean(eligibility.latestProof?.submittedAt) ||
+    eligibility.warnings.length > 0;
+  if (!eligibility.blocked && !hasDetails) return null;
 
   return (
-    <div className="border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-950">
-      <p className="font-semibold">
-        {eligibility.blocked ? "Cancellation blocked" : "Cancellation eligibility checked"}
-      </p>
-      {eligibility.reason ? <p className="mt-1">{eligibility.reason}</p> : null}
-      {eligibility.latestProof?.submittedAt ? (
-        <p className="mt-2 text-xs">
-          Work submitted: {new Date(eligibility.latestProof.submittedAt).toLocaleString()}
-        </p>
-      ) : null}
-      {eligibility.warnings.length > 0 ? (
-        <ul className="mt-2 space-y-1">
-          {eligibility.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <Notice
+      tone={eligibility.blocked ? "danger" : "warning"}
+      title={eligibility.blocked ? "You Can't Cancel Right Now" : "Before You Cancel"}
+    >
+      <div className="grid gap-1.5">
+        {eligibility.reason ? <p className="m-0">{eligibility.reason}</p> : null}
+        {eligibility.latestProof?.submittedAt ? (
+          <p className="m-0">
+            Work was sent on {new Date(eligibility.latestProof.submittedAt).toLocaleString()}.
+          </p>
+        ) : null}
+        {eligibility.warnings.length > 0 ? (
+          <ul className="m-0 grid gap-1 pl-5">
+            {eligibility.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </Notice>
   );
 }
 
+/** Just the reason cancelling is blocked, for places that don't show the full notice. */
 export function CancellationActionGuardNotice({ eligibility }: ICancellationNoticeProps) {
   if (!eligibility?.blocked) return null;
   return (
-    <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-800">
-      {eligibility.reason ?? "Cancellation is not available right now."}
-    </p>
+    <Notice tone="danger">{eligibility.reason ?? "Cancelling isn't available right now."}</Notice>
   );
 }
 
@@ -80,26 +90,44 @@ export function CancellationTimeline({ cancellationRequestId }: ICancellationTim
   if (!timeline || timeline.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-[#e8e8e8] bg-white p-3">
-      <p className="text-xs text-[#6f6f6f]">Cancellation Timeline</p>
-      <ol className="mt-3 space-y-3">
-        {timeline.map((event) => (
-          <li key={event._id} className="border-l border-[#d8d8d8] pl-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium text-[#0a0a0a]">{event.message}</span>
-              <span className="font-mono text-[11px] text-[#7f7f7f]">
+    <section className="grid gap-2">
+      <h4 className="m-0 text-label text-ink">History</h4>
+      <ol className="m-0 divide-y divide-line rounded-hr-md border border-line p-0">
+        {timeline.map((event) => {
+          const explorerUrl = event.transactionHash
+            ? getTxExplorerUrl(event.transactionHash)
+            : null;
+          return (
+            <li
+              key={event._id}
+              className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
+            >
+              <div className="min-w-0">
+                <p className="m-0 text-body-sm text-ink">{event.message}</p>
+                {explorerUrl ? (
+                  <a
+                    href={explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-caption text-ink-2 underline underline-offset-4 hover:text-ink"
+                  >
+                    View on Stellar
+                    <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                ) : event.transactionHash ? (
+                  <p className="m-0 font-mono text-caption break-all text-ink-3">
+                    {event.transactionHash}
+                  </p>
+                ) : null}
+              </div>
+              <span className="shrink-0 text-caption text-ink-3">
                 {new Date(event.createdAt).toLocaleString()}
               </span>
-            </div>
-            {event.transactionHash ? (
-              <p className="mt-1 font-mono text-xs break-all text-[#5f5f5f]">
-                tx {event.transactionHash}
-              </p>
-            ) : null}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ol>
-    </div>
+    </section>
   );
 }
 
@@ -129,6 +157,7 @@ export function FreelancerCancellationResponsePanel({
   const respond = useMutation(api.cancellations.respondToCancellationRequest);
   const [message, setMessage] = useState("");
   const [pendingResponse, setPendingResponse] = useState<"accepted" | "rejected" | null>(null);
+  const [confirming, setConfirming] = useState<"accepted" | "rejected" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canRespond =
     walletIdentity.walletAddress === request.freelancerWallet &&
@@ -151,46 +180,66 @@ export function FreelancerCancellationResponsePanel({
       });
       setMessage("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not respond to cancellation.");
+      setError(
+        caught instanceof Error ? caught.message : "Your answer couldn't be sent. Try again.",
+      );
     } finally {
       setPendingResponse(null);
+      setConfirming(null);
     }
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#e8e8e8] bg-white p-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold text-[#0a0a0a]">Cancellation response required</p>
-        <CancellationStatusBadge status={request.status} />
+    <section className="grid gap-3 rounded-hr-md border border-line bg-surface p-4">
+      <div className="grid gap-1">
+        <h4 className="m-0 text-card-title text-ink">The Client Wants to Cancel</h4>
+        <p className="m-0 text-body-sm text-ink-2">
+          Accept to let the client cancel, or decline to keep the job going.
+        </p>
       </div>
-      <Textarea
-        value={message}
-        onChange={(event) => setMessage(event.target.value)}
-        placeholder="Add a short response for the client."
-        className="min-h-24"
-      />
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pendingResponse !== null}
-          onClick={() => void submitResponse("accepted")}
-        >
-          <Check className="h-4 w-4" />
-          {pendingResponse === "accepted" ? "Accepting..." : "Accept cancellation"}
-        </Button>
+      <Field label="Message to the Client" optional>
+        <TextArea value={message} onChange={(event) => setMessage(event.target.value)} rows={3} />
+      </Field>
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
           disabled={pendingResponse !== null}
-          onClick={() => void submitResponse("rejected")}
-          className="border-red-300 text-red-700 hover:bg-red-50"
+          onClick={() => setConfirming("rejected")}
         >
-          <X className="h-4 w-4" />
-          {pendingResponse === "rejected" ? "Rejecting..." : "Reject"}
+          Decline
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          disabled={pendingResponse !== null}
+          onClick={() => setConfirming("accepted")}
+        >
+          Accept Cancellation
         </Button>
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open && pendingResponse === null) setConfirming(null);
+        }}
+        title={confirming === "accepted" ? "Accept the Cancellation?" : "Decline the Cancellation?"}
+        description={
+          confirming === "accepted"
+            ? "The client can then cancel the job and the payment hold. This can't be undone."
+            : "The job stays active, and the client sees your answer."
+        }
+        confirmLabel={confirming === "accepted" ? "Accept Cancellation" : "Decline"}
+        cancelLabel="Go Back"
+        tone={confirming === "accepted" ? "danger" : "primary"}
+        pending={pendingResponse !== null}
+        pendingLabel={confirming === "accepted" ? "Accepting…" : "Declining…"}
+        onConfirm={() => {
+          if (confirming) void submitResponse(confirming);
+        }}
+      />
+    </section>
   );
 }

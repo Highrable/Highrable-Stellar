@@ -242,7 +242,7 @@ describe("participant dispute route states", () => {
     expect(screen.getByRole("status").textContent).toContain("Loading disputes");
     setQueryResult("list", { walletAddress: "GCLIENT" }, []);
     view.rerender(createElement(DisputeList));
-    expect(screen.getByText("No disputes found for this wallet.")).toBeTruthy();
+    expect(screen.getByText("This wallet has no disputes.")).toBeTruthy();
   });
 
   it("shows only cases linked to the active wallet", () => {
@@ -308,7 +308,7 @@ describe("participant dispute route states", () => {
     setQueryError("list", { walletAddress: "GCLIENT" }, rawError);
     const view = render(createElement(TestRouteErrorBoundary, null, createElement(DisputeList)));
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("list", { walletAddress: "GCLIENT" }, [
       { ...dispute, title: "Recovered list dispute" },
@@ -325,7 +325,7 @@ describe("participant dispute route states", () => {
       setQueryError("list", { walletAddress: "GCLIENT" }, new Error("Old wallet read failed"));
       const route = () => createElement(TestRouteErrorBoundary, null, createElement(DisputeList));
       const view = render(route());
-      expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+      expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
 
       walletIdentity.walletAddress = nextWallet;
       view.rerender(route());
@@ -362,7 +362,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setPermittedDetail("dispute-id", "GCLIENT");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -387,7 +387,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("detail", detailArgs("dispute-id", "GCLIENT"), dispute);
     setQueryResult("agreement", agreementArgs("dispute-id", "GCLIENT"), null);
@@ -414,7 +414,7 @@ describe("participant dispute route states", () => {
       ),
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load disputes");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load disputes");
     expect(screen.queryByText(rawError.message)).toBeNull();
     setQueryResult("agreement", agreementArgs("dispute-id", "GCLIENT"), null);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -462,7 +462,7 @@ describe("participant dispute route states", () => {
       reason: "Only participants may view this case.",
     });
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-id" }));
-    expect(screen.getByRole("alert").textContent).toContain("do not have access");
+    expect(screen.getByRole("alert").textContent).toContain("don't have access");
     expect(screen.queryByText("Work quality dispute")).toBeNull();
     expect(screen.queryByText("Evidence mounted")).toBeNull();
     expect(screen.queryByText("Actions mounted")).toBeNull();
@@ -603,7 +603,7 @@ describe("participant dispute route states", () => {
       ),
     );
     for (const fixture of MARKING_STATUS_FIXTURES) {
-      expect(screen.getByText(`Chain: ${fixture.label}`)).toBeTruthy();
+      expect(screen.getByText(`Stellar: ${fixture.label}`)).toBeTruthy();
     }
 
     expect(screen.queryByText("Open")).toBeNull();

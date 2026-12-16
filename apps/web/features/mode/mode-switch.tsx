@@ -32,7 +32,7 @@ export function ModeSwitch({
       role="radiogroup"
       aria-label="Choose how you are using Highrable"
       className={cn(
-        "items-center gap-1 rounded-lg border border-border bg-muted/70 p-1 shadow-sm",
+        "items-center gap-1 rounded-lg border border-line bg-surface-sunken p-1 shadow-sm",
         fullWidth ? "flex w-full" : "inline-flex",
         className,
       )}
@@ -54,12 +54,12 @@ export function ModeSwitch({
             }}
             data-mode-option={value}
             className={cn(
-              "hr-focus-ring inline-flex items-center justify-center gap-1.5 rounded-md font-sans whitespace-nowrap transition-colors",
-              size === "large" ? "px-4 py-2 text-sm" : "px-3 py-1 text-xs",
+              "hr-focus-ring inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap transition-colors",
+              size === "large" ? "px-4 py-2 text-body-sm" : "px-3 py-1 text-caption",
               fullWidth && "flex-1",
               isSelected
                 ? "bg-(--mode-solid) font-medium text-(--mode-on)"
-                : "text-muted-foreground hover:text-foreground",
+                : "text-ink-2 hover:text-ink",
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import Link from "next/link";
 import React from "react";
@@ -35,28 +35,28 @@ export function WorkListRow({
   children,
 }: IWorkListRowProps) {
   return (
-    <li className="hr-clickable-card rounded-lg border bg-card px-4 py-4 transition-colors hover:border-(--mode-border) hover:bg-muted/30 sm:px-5">
-      <div className="flex items-start justify-between gap-4">
+    <li className="rounded-hr-lg border border-line bg-surface px-4 py-4 transition-colors hover:border-line-strong sm:px-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1 space-y-1">
           <Link
             href={href}
-            className="hr-card-link hr-text-primary block truncate text-base font-medium"
+            className="block truncate text-body font-semibold text-ink hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {title}
           </Link>
-          {subtitle ? <p className="hr-text-muted truncate text-xs">{subtitle}</p> : null}
+          {subtitle ? <p className="truncate text-caption text-ink-3">{subtitle}</p> : null}
           {status ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{status}</div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">{status}</div>
           ) : null}
           {meta ? (
-            <div className="hr-text-secondary flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-2">
               {meta}
             </div>
           ) : null}
         </div>
-        <div className="shrink-0 text-right">
-          <p className="hr-text-primary hr-num text-sm font-semibold">{amount}</p>
-          <p className="hr-text-muted text-xs">{amountLabel}</p>
+        <div className="flex shrink-0 items-baseline gap-1.5 sm:block sm:text-right">
+          <p className="text-body-sm font-semibold text-ink tabular-nums">{amount}</p>
+          <p className="text-caption text-ink-3">{amountLabel}</p>
         </div>
       </div>
       {children}
@@ -74,8 +74,8 @@ export function WorkMeta({
 }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <span className="hr-text-muted">{label}</span>
-      <span className="hr-text-primary">{children}</span>
+      <span className="text-ink-3">{label}</span>
+      <span className="text-ink">{children}</span>
     </span>
   );
 }
@@ -84,12 +84,15 @@ export function WorkListSkeleton({ rows = 3 }: { readonly rows?: number }) {
   return (
     <div className="flex flex-col gap-3" aria-hidden="true">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex justify-between gap-4 rounded-lg border px-5 py-4">
+        <div
+          key={i}
+          className="flex justify-between gap-4 rounded-hr-lg border border-line bg-surface px-5 py-4"
+        >
           <div className="w-2/3 space-y-2">
-            <div className="h-3.5 w-1/2 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
+            <div className="h-3.5 w-1/2 animate-pulse rounded bg-surface-sunken" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-surface-sunken" />
           </div>
-          <div className="h-3.5 w-16 animate-pulse rounded bg-muted" />
+          <div className="h-3.5 w-16 animate-pulse rounded bg-surface-sunken" />
         </div>
       ))}
     </div>
@@ -113,14 +116,14 @@ export function LoadMoreButton({
 
   return (
     <div className={cn("flex justify-center", className)}>
-      <AppButton
+      <Button
         variant="ghost"
         onClick={onLoadMore}
         disabled={!canLoadMore || isLoadingMore}
         className="h-8 px-3 text-sm"
       >
-        {isLoadingMore ? "Loading…" : "Load more"}
-      </AppButton>
+        {isLoadingMore ? "Loading…" : "Load More"}
+      </Button>
     </div>
   );
 }

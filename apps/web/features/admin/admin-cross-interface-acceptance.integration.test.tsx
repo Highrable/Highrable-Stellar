@@ -95,6 +95,8 @@ vi.mock("@/core/wallet/config", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "https://rpc.test",
     network: "testnet",
@@ -228,13 +230,8 @@ vi.mock("@/features/work-agreements/components", () => ({ AgreementReferenceCard
 vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
   HighrableV2Badge: ({ children }: { readonly children?: ReactNode }) =>
     createElement("span", undefined, children),
-  HighrableV2Bullet: () => createElement("span"),
   HighrableV2IconNotice: ({ label }: { readonly label: string }) =>
     createElement("span", { "aria-label": label }),
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", undefined, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", undefined, children),
 }));
 
 vi.mock("@repo/ui/components/ui/button", () => ({
@@ -307,11 +304,42 @@ vi.mock("@repo/ui/responsive-dialog", () => ({
   ResponsiveDialogTitle: ({ children }: { readonly children?: ReactNode }) =>
     createElement("h2", undefined, children),
 }));
+vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
+  Modal: ({
+    open,
+    title,
+    description,
+    children,
+    footer,
+  }: {
+    readonly open: boolean;
+    readonly title?: ReactNode;
+    readonly description?: ReactNode;
+    readonly children?: ReactNode;
+    readonly footer?: ReactNode;
+  }) =>
+    open
+      ? createElement(
+          "div",
+          { role: "dialog" },
+          createElement("h2", undefined, title),
+          createElement("p", undefined, description),
+          children,
+          footer,
+        )
+      : null,
+}));
 vi.mock("lucide-react", () => {
   const Icon = (props: Record<string, unknown>) => createElement("span", props);
   return {
     Activity: Icon,
+    Lock: Icon,
+    ShieldAlert: Icon,
+    AlertCircle: Icon,
     CloudUpload: Icon,
+    Info: Icon,
+    OctagonAlert: Icon,
+    XIcon: Icon,
     Users: Icon,
     CheckCircle2: Icon,
     Clock: Icon,
@@ -331,6 +359,7 @@ vi.mock("lucide-react", () => {
     Image: Icon,
     Link2: Icon,
     Loader2: Icon,
+    RefreshCw: Icon,
     RotateCcw: Icon,
     ShieldCheck: Icon,
     Trash2: Icon,
@@ -1251,13 +1280,19 @@ function seedSettlementCase(fixture: TParentFixture, suffix: string): string {
   return String(disputeId);
 }
 
+async function settleFromPanel(scope: HTMLElement): Promise<void> {
+  fireEvent.click(within(scope).getByRole("button", { name: "Review Settlement" }));
+  fireEvent.click(await within(scope).findByRole("button", { name: "Settle Dispute" }));
+}
+
 function setAdminResolution(
   scope: HTMLElement,
   status: TAdminResolutionSucceededResult["status"],
   freelancerShareBps: number,
 ): void {
-  const resolution = within(scope).getByLabelText("Resolution");
-  fireEvent.change(resolution, { target: { value: status } });
+  const resolution = scope.querySelector(`input[name="resolution-status"][value="${status}"]`);
+  if (!(resolution instanceof HTMLInputElement)) throw new Error("Expected a resolution choice.");
+  fireEvent.click(resolution);
   if (status === "split_resolution") {
     fireEvent.change(within(scope).getByLabelText("Freelancer share in basis points"), {
       target: { value: String(freelancerShareBps) },
@@ -1332,11 +1367,11 @@ async function addParticipantEvidence(
 ): Promise<void> {
   const participant = renderParticipant(viewer, disputeId);
   const evidenceForm = within(participant.container)
-    .getByRole("textbox", { name: "Note (optional)" })
+    .getByRole("textbox", { name: "Note (Optional)" })
     .closest("form");
   if (!evidenceForm) throw new Error("Expected the participant evidence form.");
   await uploadFile(evidenceForm, name);
-  fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (optional)" }), {
+  fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (Optional)" }), {
     target: { value: message },
   });
   fireEvent.submit(evidenceForm);
@@ -1496,7 +1531,7 @@ describe("C19 participant-to-administrator acceptance", () => {
     expect(
       within(client.container).getByText("Moderator verified the milestone evidence."),
     ).toBeTruthy();
-    expect(within(client.container).getByText("Dispute admin · " + ADMIN_WALLET)).toBeTruthy();
+    expect(within(client.container).getByText("Highrable Reviewer · " + ADMIN_WALLET)).toBeTruthy();
     expect(within(client.container).getByText("Status: Open", { exact: true })).toBeTruthy();
     expect(
       within(client.container).getByRole("list", { name: "Dispute evidence timeline" }),
@@ -1535,9 +1570,9 @@ describe("C19 participant-to-administrator acceptance", () => {
     });
     fireEvent.click(within(admin.container).getByRole("button", { name: "Update Status" }));
     expect(
-      await within(admin.container).findByRole("heading", { name: "Admin Access Forbidden" }),
+      await within(admin.container).findByRole("heading", { name: "No Admin Access" }),
     ).toBeTruthy();
-    expect(within(admin.container).queryByText("Moderator Workflow")).toBeNull();
+    expect(within(admin.container).queryByText("Case Actions")).toBeNull();
     expect(getCase(opened.disputeId)).toEqual(beforeCase);
     expect(store.events.get(opened.disputeId)).toEqual(beforeEvents);
     expect(JSON.stringify(Array.from(runtime.convex.subscriptions.entries()))).toBe(
@@ -1557,7 +1592,7 @@ describe("C19 participant-to-administrator acceptance", () => {
 
   it.each([
     ["unauthorized", 401, "Authentication Required"],
-    ["forbidden", 403, "Admin Access Forbidden"],
+    ["forbidden", 403, "No Admin Access"],
   ] as const)("prevents protected queue reads for a %s session", async (mode, status, heading) => {
     httpRuntime.sessionMode = mode;
     const fetchMock = installHttpMock();
@@ -1621,11 +1656,11 @@ describe("C19 participant-to-administrator acceptance", () => {
     const accepted = await openAcceptedCase(fixture);
     const participant = renderParticipant("client", accepted.disputeId);
     const evidenceForm = within(participant.container)
-      .getByRole("textbox", { name: "Note (optional)" })
+      .getByRole("textbox", { name: "Note (Optional)" })
       .closest("form");
     if (!evidenceForm) throw new Error("Expected evidence form.");
     await uploadFile(evidenceForm, "rejected-follow-up.pdf");
-    fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (optional)" }), {
+    fireEvent.change(within(evidenceForm).getByRole("textbox", { name: "Note (Optional)" }), {
       target: { value: "Retry this evidence." },
     });
     httpRuntime.evidenceMode = "rejected";
@@ -1644,11 +1679,11 @@ describe("C19 participant-to-administrator acceptance", () => {
 
     const pendingParticipant = renderParticipant("client", accepted.disputeId);
     const pendingForm = within(pendingParticipant.container)
-      .getByRole("textbox", { name: "Note (optional)" })
+      .getByRole("textbox", { name: "Note (Optional)" })
       .closest("form");
     if (!pendingForm) throw new Error("Expected pending evidence form.");
     await uploadFile(pendingForm, "pending-follow-up.pdf");
-    fireEvent.change(within(pendingForm).getByRole("textbox", { name: "Note (optional)" }), {
+    fireEvent.change(within(pendingForm).getByRole("textbox", { name: "Note (Optional)" }), {
       target: { value: "Pending duplicate evidence." },
     });
     httpRuntime.evidenceMode = "pending";
@@ -1693,7 +1728,7 @@ describe("C19 participant-to-administrator acceptance", () => {
       await within(participant.container).findAllByText("freelancer-response.pdf"),
     ).toHaveLength(2);
     expect(within(participant.container).getByText("Freelancer response evidence.")).toBeTruthy();
-    expect(within(participant.container).getByText("Evidence added")).toBeTruthy();
+    expect(within(participant.container).getByText("Evidence Added")).toBeTruthy();
     expect(
       within(participant.container).getAllByText(
         formatDisputeDate(getCase(opened.disputeId).updatedAt),
@@ -1761,9 +1796,9 @@ describe("C23 administrator resolution-result contract", () => {
       );
 
       const admin = renderAdminDetail(disputeId);
-      await within(admin.container).findByRole("button", { name: "Resolve On-Chain" });
+      await within(admin.container).findByRole("button", { name: "Review Settlement" });
       setAdminResolution(admin.container, status, freelancerShareBps);
-      fireEvent.click(within(admin.container).getByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel(admin.container);
       expect(
         await within(admin.container).findByText(
           "Dispute settlement was verified on Stellar and recorded.",
@@ -1795,7 +1830,7 @@ describe("C23 administrator resolution-result contract", () => {
             ? "Resolved: Freelancer"
             : "Split Resolution";
       expect(await within(client.container).findByText(expectedStatus)).toBeTruthy();
-      expect(within(client.container).getByText("Dispute opened")).toBeTruthy();
+      expect(within(client.container).getByText("Dispute Opened")).toBeTruthy();
       expect(within(client.container).getByText(expectedStatus)).toBeTruthy();
       expect(within(client.container).getByText(new RegExp(ADMIN_WALLET))).toBeTruthy();
       expect(
@@ -1843,8 +1878,8 @@ describe("C23 administrator resolution-result contract", () => {
       );
 
       const admin = renderAdminDetail(disputeId);
-      await within(admin.container).findByRole("button", { name: "Resolve On-Chain" });
-      fireEvent.click(within(admin.container).getByRole("button", { name: "Resolve On-Chain" }));
+      await within(admin.container).findByRole("button", { name: "Review Settlement" });
+      await settleFromPanel(admin.container);
       await waitFor(() => expect(httpRuntime.resolutionRequests.length).toBeGreaterThan(0));
       await waitFor(() => expect(getCase(disputeId).status).toBe("under_review"));
 

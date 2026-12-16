@@ -5,7 +5,7 @@ import * as React from "react";
 type TTooltipTone = "default" | "neutral" | "warning" | "danger" | "success";
 
 const TOOLTIP_TONE_CONTENT: Record<TTooltipTone, string> = {
-  default: "bg-highrable-orange-1 text-background",
+  default: "bg-highrable-orange-1 text-white",
   neutral: "bg-popover text-popover-foreground border border-border shadow-sm",
   warning: "bg-amber-50 text-amber-800 border border-amber-200",
   danger: "bg-red-50 text-red-600 border border-red-200",
@@ -54,7 +54,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md px-3 py-1.5 text-xs text-balance font-sans fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+          "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md px-3 py-1.5 font-sans text-xs text-balance fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           TOOLTIP_TONE_CONTENT[tone],
           className,
         )}

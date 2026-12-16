@@ -1,13 +1,8 @@
 "use client";
 
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import {
-  ProductPageHero,
-  showErrorToast,
-  showSuccessToast,
-  showWarningToast,
-} from "@/features/common";
-import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
+import { ProductPageHero, showWarningToast } from "@/features/common";
+import { toApplyErrorMessage } from "@/features/marketplace/components/apply-to-job-form";
 import {
   compareJobsBySafetyThenNewest,
   getApplicationTrustSafetyNoticeType,
@@ -17,7 +12,8 @@ import {
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { useAppMode } from "@/features/mode";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import {
   Select,
@@ -28,23 +24,31 @@ import {
 } from "@repo/ui/components/ui/select";
 import { useMutation, useQuery } from "convex/react";
 import { Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import React from "react";
 
 import type { TMarketplaceJobRow } from "@/features/marketplace/types";
 
-import { CreateJobForm } from "./components/create-job-form";
-import { JobApplicationDialog } from "./components/job-application-dialog";
 import { JobList } from "./components/job-list";
+
+const CreateJobForm = dynamic(
+  () => import("./components/create-job-form").then((module) => module.CreateJobForm),
+  { loading: () => <p role="status">Loading the job form…</p> },
+);
+const JobApplicationDialog = dynamic(
+  () => import("./components/job-application-dialog").then((module) => module.JobApplicationDialog),
+  { loading: () => <p role="status">Loading the application form…</p> },
+);
 
 type TMarketplaceFilter = "all" | "verified_funded";
 type TMarketplaceSortOption = "safest" | "budget_high" | "budget_low";
 
 const SORT_OPTIONS = [
-  { value: "safest", label: "Safest first" },
-  { value: "budget_high", label: "Highest budget" },
-  { value: "budget_low", label: "Lowest budget" },
+  { value: "safest", label: "Safest First" },
+  { value: "budget_high", label: "Highest Budget" },
+  { value: "budget_low", label: "Lowest Budget" },
 ] as const;
 
 const MARKETPLACE_SORTERS: Record<
@@ -85,6 +89,11 @@ export function MarketplacePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateJobOpen, setIsCreateJobOpen] = useState(false);
   const searchInputId = "marketplace-search-input";
+  const hasActiveFilters = filter !== "all" || searchTerm.trim().length > 0;
+  const clearFilters = () => {
+    setFilter("all");
+    setSearchTerm("");
+  };
 
   const visibleRows = useMemo(() => {
     if (!marketplaceRows) {
@@ -153,7 +162,7 @@ export function MarketplacePage() {
 
   const handleApplyFromList = async (proposal: string, showcasedWorkEscrowId: string | null) => {
     if (!walletIdentity.walletAddress || !selectedJobForApply) {
-      return;
+      return false;
     }
 
     setApplyingJobId(selectedJobForApply._id);
@@ -167,18 +176,11 @@ export function MarketplacePage() {
         ...(showcasedWorkEscrowId ? { showcasedWorkEscrowId } : {}),
         proposal,
       });
-      showSuccessToast(`Application submitted for "${selectedJobForApply.title}".`);
-      setSelectedJobForApplyId(null);
+      // The window stays open and shows "Proposal Sent".
+      return true;
     } catch (error) {
-      const readableError = getReadableErrorMessage(
-        error,
-        "Failed to apply to this job. Please try again.",
-      );
-      const nextError = readableError.toLowerCase().includes("already applied")
-        ? "You already applied to this job."
-        : readableError;
-      setApplyError(nextError);
-      showErrorToast(nextError);
+      setApplyError(toApplyErrorMessage(error));
+      return false;
     } finally {
       setApplyingJobId(null);
     }
@@ -187,7 +189,7 @@ export function MarketplacePage() {
   return (
     <div className="space-y-6">
       <ProductPageHero
-        title={mode === "client" ? "Jobs" : "Find work"}
+        title={mode === "client" ? "Jobs" : "Find Work"}
         description={
           mode === "client"
             ? "Post work, review applicants, and set the payment aside once you have chosen someone."
@@ -195,13 +197,13 @@ export function MarketplacePage() {
         }
         actions={
           mode === "client" ? (
-            <AppButton
+            <Button
               type="button"
-              className="hr-v2-button-primary h-10 rounded-xl px-5 font-semibold"
+              className="h-11 rounded-full px-6 font-semibold"
               onClick={() => setIsCreateJobOpen((open) => !open)}
             >
-              {isCreateJobOpen ? "Close job form" : "Post a job"}
-            </AppButton>
+              {isCreateJobOpen ? "Close Job Form" : "Post a Job"}
+            </Button>
           ) : undefined
         }
       />
@@ -212,10 +214,15 @@ export function MarketplacePage() {
         />
       ) : null}
 
-      <section className="hr-card-surface space-y-5 rounded-3xl p-5 sm:p-7">
+      <section
+        aria-labelledby="open-jobs-title"
+        className="space-y-5 rounded-hr-lg border border-line bg-surface p-4 sm:p-6"
+      >
         <div>
-          <h2 className="hr-text-primary text-xl font-bold">Open jobs</h2>
-          <p className="hr-text-secondary mt-1 text-sm">
+          <h2 id="open-jobs-title" className="text-section-title text-ink">
+            Open Jobs
+          </h2>
+          <p className="mt-1 text-body-sm text-ink-2">
             Search by brief, asset, or client wallet, then compare payment safety before opening a
             proposal.
           </p>
@@ -223,14 +230,17 @@ export function MarketplacePage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label htmlFor={searchInputId} className="relative w-full sm:max-w-md">
             <span className="sr-only">Search jobs</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-3"
+              aria-hidden="true"
+            />
             <AppInput
               id={searchInputId}
               type="search"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search title, description, currency or wallet"
-              className="w-full bg-card pr-3 pl-9 font-sans"
+              className="h-10 w-full bg-surface pr-3 pl-9"
             />
           </label>
 
@@ -238,7 +248,7 @@ export function MarketplacePage() {
             value={sortBy}
             onValueChange={(value: TMarketplaceSortOption) => setSortBy(value)}
           >
-            <SelectTrigger className="w-full bg-card font-sans sm:w-44" aria-label="Sort jobs">
+            <SelectTrigger className="h-10 w-full bg-surface sm:w-44" aria-label="Sort jobs">
               <SelectValue placeholder="Sort" />
             </SelectTrigger>
             <SelectContent>
@@ -253,7 +263,7 @@ export function MarketplacePage() {
           <div
             role="radiogroup"
             aria-label="Filter jobs"
-            className="flex items-center gap-1 rounded-2xl border bg-muted/70 p-1 sm:ml-auto"
+            className="flex items-center gap-1 rounded-full border border-line bg-surface-sunken p-1 sm:ml-auto"
           >
             {(["all", "verified_funded"] as TMarketplaceFilter[]).map((f) => (
               <button
@@ -262,28 +272,31 @@ export function MarketplacePage() {
                 role="radio"
                 aria-checked={filter === f}
                 onClick={() => setFilter(f)}
-                className={`flex-1 rounded-xl px-4 py-2 text-sm whitespace-nowrap transition-colors sm:flex-none ${
+                className={`flex-1 rounded-full px-4 py-1.5 text-label whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-none ${
                   filter === f
-                    ? "hr-v2-button-primary font-semibold shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-accent-fill font-semibold text-accent-on"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
-                {f === "all" ? "All jobs" : "Payment on hold"}
+                {f === "all" ? "All Jobs" : "Payment on Hold"}
               </button>
             ))}
           </div>
         </div>
 
-        {applyError ? (
-          <p role="alert" className="text-sm text-red-700">
-            {applyError}
-          </p>
-        ) : null}
+        {applyError ? <Notice tone="danger">{applyError}</Notice> : null}
 
         {marketplaceRows !== undefined ? (
-          <p className="hr-text-secondary text-sm">
-            {visibleRows.length} {visibleRows.length === 1 ? "job" : "jobs"}
-          </p>
+          <div className="flex min-h-8 flex-wrap items-center gap-2">
+            <p className="text-body-sm text-ink-2">
+              {visibleRows.length} {visibleRows.length === 1 ? "job" : "jobs"}
+            </p>
+            {hasActiveFilters ? (
+              <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         <JobList
@@ -292,25 +305,32 @@ export function MarketplacePage() {
           onApply={openApplyDialogFromList}
           applyingJobId={applyingJobId}
           appliedJobIds={appliedJobIdSet}
+          {...(hasActiveFilters ? { onClearFilters: clearFilters } : {})}
         />
       </section>
 
-      <JobApplicationDialog
-        isOpen={!!selectedJobForApply}
-        isSubmitting={!!applyingJobId}
-        jobTitle={selectedJobForApply?.title ?? "this job"}
-        trustSafetyNoticeType={getApplicationTrustSafetyNoticeType(
-          selectedRowForApply ? getJobSafetyStatus(selectedRowForApply).status : "unfunded",
-        )}
-        errorMessage={applyError}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setSelectedJobForApplyId(null);
-            setApplyError(null);
-          }
-        }}
-        onSubmit={handleApplyFromList}
-      />
+      {selectedRowForApply ? (
+        <JobApplicationDialog
+          key={selectedRowForApply.job._id}
+          isOpen
+          isSubmitting={!!applyingJobId}
+          jobTitle={selectedRowForApply.job.title}
+          budget={selectedRowForApply.job.totalBudget ?? selectedRowForApply.job.budget}
+          asset={selectedRowForApply.job.asset}
+          deadlineAt={selectedRowForApply.job.deadlineAt}
+          trustSafetyNoticeType={getApplicationTrustSafetyNoticeType(
+            getJobSafetyStatus(selectedRowForApply).status,
+          )}
+          errorMessage={applyError}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setSelectedJobForApplyId(null);
+              setApplyError(null);
+            }
+          }}
+          onSubmit={handleApplyFromList}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { api, type TConvexId } from "@repo/convex-client";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { TagChip } from "@repo/ui/components/highrable/social-primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
@@ -7,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/
 import { Skeleton } from "@repo/ui/components/ui/skeleton";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useConvex, useMutation, usePaginatedQuery } from "convex/react";
-import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2, ThumbsUp } from "lucide-react";
+import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -17,27 +18,18 @@ import type { FormEvent, ReactNode } from "react";
 
 import { MediaSkeleton, PostListSkeleton, ThreadSkeleton } from "./loading-skeletons";
 import { readMedia, uploadMedia } from "./media-client";
+import { ReactionImage, ReactionPicker, type ReactionKind } from "./reaction-picker";
 import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
 
 const Composer = dynamic(() => import("./composer").then((module) => module.Composer));
 type Post = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.post>>;
-const reactions = ["Like", "Celebrate", "Support", "Love", "Insightful", "Funny"] as const;
-type Reaction = (typeof reactions)[number];
-const reactionEmoji: Record<(typeof reactions)[number], string> = {
-  Like: "👍",
-  Celebrate: "🎉",
-  Support: "🙌",
-  Love: "❤️",
-  Insightful: "💡",
-  Funny: "😂",
-};
 type Media = Post["media"][number];
 const postVideoThreshold = 0.5;
 let playingPostVideo: HTMLVideoElement | null = null;
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong. Please retry.";
+  e instanceof Error ? e.message : "Something went wrong. Try again.";
 export function MediaItem({
   media,
   auto = false,
@@ -389,7 +381,7 @@ type CommentRecord = {
   updatedAt: number;
   author: Post["author"];
   reactionCount: number;
-  viewerReaction: Reaction | null;
+  viewerReaction: ReactionKind | null;
 };
 function CommentReactions({ comment }: { comment: CommentRecord }) {
   const { token } = useSocialSession();
@@ -404,7 +396,7 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
       : comment.viewerReaction;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function choose(kind: Reaction | null) {
+  async function choose(kind: ReactionKind | null) {
     if (!token || busy) return;
     const previous = selected;
     setReactionState({ server: comment.viewerReaction, selected: kind });
@@ -421,51 +413,12 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!token || busy}
-            aria-label="React to comment"
-            className="h-7 px-2"
-          >
-            {selected ? reactionEmoji[selected] : "👍"} {selected ?? "React"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" aria-label="Choose a comment reaction">
-          <div role="group" aria-label="Comment reactions" className="flex gap-1">
-            {reactions.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={busy}
-                aria-label={`React ${kind}`}
-                aria-pressed={selected === kind}
-                title={kind}
-                className="text-xl"
-                onClick={() => void choose(kind)}
-              >
-                {reactionEmoji[kind]}
-              </Button>
-            ))}
-            {selected && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => void choose(null)}
-              >
-                Remove
-              </Button>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <ReactionPicker
+        size="comment"
+        selected={selected}
+        disabled={!token || busy}
+        onSelect={(kind) => void choose(kind)}
+      />
       <span className="text-xs text-muted-foreground">{comment.reactionCount}</span>
       {error && (
         <span role="alert" className="text-xs text-destructive">
@@ -482,6 +435,7 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
   const [editBody, setEditBody] = useState(comment.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   async function run(action: () => Promise<unknown>) {
     if (!token) return;
     setBusy(true);
@@ -592,19 +546,28 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
               size="sm"
               disabled={busy}
               className="h-7 px-2 text-xs text-destructive"
-              onClick={() => {
-                if (window.confirm("Delete this comment and its replies?"))
-                  void run(() =>
-                    client.mutation(api.newsfeed.mutations.editComment, {
-                      token,
-                      commentId: comment._id,
-                      deleted: true,
-                    }),
-                  );
-              }}
+              onClick={() => setConfirmingDelete(true)}
             >
               Delete
             </Button>
+            <ConfirmDialog
+              open={confirmingDelete}
+              onOpenChange={setConfirmingDelete}
+              title="Delete This Comment?"
+              description="Its replies are deleted too. This can't be undone."
+              confirmLabel="Delete Comment"
+              tone="danger"
+              onConfirm={() => {
+                setConfirmingDelete(false);
+                void run(() =>
+                  client.mutation(api.newsfeed.mutations.editComment, {
+                    token,
+                    commentId: comment._id,
+                    deleted: true,
+                  }),
+                );
+              }}
+            />
           </>
         )}
         {viewer && (
@@ -869,6 +832,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [reactionState, setReactionState] = useState({
     server: post.viewerReaction,
     confirmed: post.viewerReaction,
@@ -961,7 +926,24 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                 : relativePostTime(published)}
             </time>
           </Link>
-          <Popover>
+          <ConfirmDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+            title="Delete This Post?"
+            description="It is removed from the newsfeed. This can't be undone."
+            confirmLabel="Delete Post"
+            tone="danger"
+            onConfirm={() => {
+              setConfirmingDelete(false);
+              void run(() =>
+                client.mutation(api.newsfeed.mutations.deletePost, {
+                  token,
+                  postId: post._id,
+                }),
+              );
+            }}
+          />
+          <Popover open={optionsOpen} onOpenChange={setOptionsOpen}>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Post options">
                 <MoreHorizontal aria-hidden="true" />
@@ -994,13 +976,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                     className="justify-start text-destructive"
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm("Delete this post?"))
-                        void run(() =>
-                          client.mutation(api.newsfeed.mutations.deletePost, {
-                            token,
-                            postId: post._id,
-                          }),
-                        );
+                      setOptionsOpen(false);
+                      setConfirmingDelete(true);
                     }}
                   >
                     Delete post
@@ -1104,12 +1081,12 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-engagement flex items-center justify-between border-b py-3 text-sm text-muted-foreground ${variant === "detail" ? "px-5 sm:px-7" : "px-4 sm:px-5"}`}
       >
         <span className="flex items-center gap-1.5">
-          {post.reactionCount > 0 && (
-            <span className="text-base" aria-hidden="true">
-              👍❤️
-            </span>
+          {post.reactionCount > 0 && selectedReaction && (
+            <ReactionImage kind={selectedReaction as ReactionKind} size={20} />
           )}
-          <span>{post.reactionCount} reactions</span>
+          <span>
+            {post.reactionCount} {post.reactionCount === 1 ? "reaction" : "reactions"}
+          </span>
         </span>
         <button type="button" className="hover:underline" onClick={() => setComments(true)}>
           {post.commentCount} comments
@@ -1119,54 +1096,11 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-actions grid ${viewer ? "grid-cols-3" : "grid-cols-1"} gap-1 border-b py-1 ${variant === "detail" ? "px-5 sm:px-7" : "px-3 sm:px-4"}`}
       >
         {viewer && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-12 w-full min-w-0 flex-col justify-center gap-0 px-1 text-[11px] leading-tight sm:h-10 sm:flex-row sm:gap-1 sm:px-2 sm:text-sm"
-              >
-                <span className="text-lg leading-none" aria-hidden="true">
-                  {selectedReaction ? (
-                    reactionEmoji[selectedReaction as (typeof reactions)[number]]
-                  ) : (
-                    <ThumbsUp className="size-4" />
-                  )}
-                </span>
-                <span className="max-w-full truncate text-[10px] sm:text-sm">
-                  {selectedReaction ?? "Like"}
-                </span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-2" aria-label="Choose a reaction">
-              <div role="group" aria-label="Reactions" className="flex gap-1">
-                {reactions.map((kind) => (
-                  <Button
-                    key={kind}
-                    variant="ghost"
-                    size="icon"
-                    disabled={busy}
-                    aria-label={`React ${kind}`}
-                    aria-pressed={selectedReaction === kind}
-                    title={kind}
-                    className="text-xl"
-                    onClick={() => void chooseReaction(kind)}
-                  >
-                    {reactionEmoji[kind]}
-                  </Button>
-                ))}
-                {selectedReaction && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void chooseReaction(null)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <ReactionPicker
+            selected={selectedReaction as ReactionKind | null}
+            disabled={busy}
+            onSelect={(kind) => void chooseReaction(kind)}
+          />
         )}
         <Button
           variant="ghost"

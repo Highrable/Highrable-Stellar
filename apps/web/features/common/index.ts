@@ -13,11 +13,6 @@ export { VerifiedReviewCard } from "./components/reputation/verified-review-card
 export { sanitizeMultilineInput, sanitizeSingleLineInput } from "./lib/sanitize";
 export { showErrorToast, showSuccessToast, showWarningToast } from "./lib/app-toast";
 export {
-  V2_PAGE_CONTAINER_CLASS,
-  V2_SECTION_SPACING_CLASS,
-  V2_THEME,
-} from "@repo/ui/components/highrable/v2-theme";
-export {
   FormStepNav,
   FormStepPanel,
   FormStepTabs,
@@ -26,6 +21,7 @@ export {
 export { PLAIN_TERMS, TermHint, type TPlainTerm } from "./components/term-hint";
 export { SectionCard, SectionHeading } from "./components/section-card";
 export { StatCard } from "./components/stat-card";
+export { StatGrid, type IStatGridItem } from "./components/stat-grid";
 export { WalletAddressTile } from "./components/wallet-address-tile";
 export { StatusText, type TStatusTone } from "./components/status-text";
 export {

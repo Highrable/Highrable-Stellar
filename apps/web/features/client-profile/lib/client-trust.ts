@@ -12,7 +12,7 @@ export function getClientTrustIndicator(stats: TClientTrustStats): TClientTrustI
   if (stats.disputedEscrows > 0) {
     return {
       label: "Dispute Activity Detected",
-      description: "This client has escrow records marked as disputed.",
+      description: "Some of this client's payment holds went to a dispute.",
       tone: "danger",
     };
   }
@@ -24,7 +24,7 @@ export function getClientTrustIndicator(stats: TClientTrustStats): TClientTrustI
   ) {
     return {
       label: "High Cancellation Activity",
-      description: "A high share of this client's escrow records were cancelled.",
+      description: "This client cancelled many of their payment holds.",
       tone: "warning",
     };
   }
@@ -35,16 +35,16 @@ export function getClientTrustIndicator(stats: TClientTrustStats): TClientTrustI
     (stats.cancellationRate === null || stats.cancellationRate < 0.5)
   ) {
     return {
-      label: "Consistent Escrow Activity",
-      description: "This client has repeatedly funded and completed Stellar escrow payments.",
+      label: "Consistent Payment History",
+      description: "This client has funded and paid out several payment holds.",
       tone: "positive",
     };
   }
 
   if (stats.fundedEscrows > 0) {
     return {
-      label: "Has Funded Escrow",
-      description: "This client has funded at least one Highrable escrow.",
+      label: "Has Funded a Payment Hold",
+      description: "This client has funded at least one Highrable payment hold.",
       tone: "positive",
     };
   }
@@ -52,14 +52,14 @@ export function getClientTrustIndicator(stats: TClientTrustStats): TClientTrustI
   if (stats.jobsPosted > 0) {
     return {
       label: "No Funded History Yet",
-      description: "This client has posted work, but no funded escrow is recorded yet.",
+      description: "This client has posted work, but hasn't funded a payment hold yet.",
       tone: "warning",
     };
   }
 
   return {
-    label: "No Escrow Activity Yet",
-    description: "No jobs or funded escrows are recorded for this client wallet yet.",
+    label: "No Payment History Yet",
+    description: "This client hasn't posted or funded any jobs yet.",
     tone: "neutral",
   };
 }

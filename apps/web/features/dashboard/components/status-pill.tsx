@@ -1,4 +1,4 @@
-import { StatusText, type TStatusTone } from "@/features/common";
+import { StatusBadge, type TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
 import React from "react";
 
 const STATUS_TONES: Record<string, TStatusTone> = {
@@ -20,16 +20,19 @@ interface IStatusPillProps {
 }
 
 function toStatusLabel(value: string): string {
-  const text = value.replace(/_/g, " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return value
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 export function StatusPill({ label }: IStatusPillProps) {
   const normalized = label.trim().toLowerCase();
 
   return (
-    <StatusText tone={STATUS_TONES[normalized] ?? "neutral"}>
+    <StatusBadge tone={STATUS_TONES[normalized] ?? "neutral"}>
       {toStatusLabel(normalized)}
-    </StatusText>
+    </StatusBadge>
   );
 }

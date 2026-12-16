@@ -2,11 +2,95 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-11-28
+last_updated: 2026-12-15
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-15
+
+- Fonts now ship with the app (`apps/web/app/fonts/`, `next/font/local`), and landing-v3 no longer loads a second Plus Jakarta Sans; this fixes the CI build failing on Google Fonts links. See [[frontend/Frontend Overview]].
+- Gave the landing-v3 How it works tabs and panels stable IDs so their ARIA links match across hydration. See [[frontend/Frontend Overview]].
+
+## 2026-12-14
+
+- Landing-v3: simplified the hero on phones, and gentle wheel or trackpad scrolls now move one section instead of sliding back (see [[frontend/Frontend Overview]]).
+
+## 2026-12-11
+
+- Frontend Overview: added `docs/ui/UI-GUIDE.md` (Step 7).
+- Feature Slices: Admin wording (Step 6 done).
+- Feature Slices: Dashboard and small shared pieces wording.
+- Feature Slices: Cancellations and Work Submissions wording.
+- Feature Slices: Disputes wording.
+- Feature Slices: Onboarding wording.
+- Feature Slices: Wallet wording.
+- Feature Slices: Profiles wording.
+- Feature Slices: Payment Proof wording.
+- Feature Slices: Post a Job wording (Fund the Payment, USDC naming).
+- Feature Slices: Step 6 wording rules (payment hold, Payment Secured, View on Stellar).
+- Frontend Overview, Feature Slices: RichTextEditor decision recorded (keep Quill editor, restyle only).
+- Feature Slices: smaller shared pieces (attachments, reminders, talent, mode, reputation, top-up panel) moved to tokens.
+- Feature Slices: wallet send panel and transfer activity restyled.
+- Feature Slices: payment proof page restyled with tokens and library parts.
+- Feature Slices: Post a Job form and page restyled; section headings now label their sections.
+
+- Feature Slices: job detail page restyled; `FormStepTabs` follows the mode accent.
+
+- Feature Slices: Find Work restyled; `StatusText` forwards to library `StatusBadge`.
+
+- Feature Slices: client and freelancer profiles restyled; new shared `StatGrid`.
+
+- Wallet and Stellar Client Layer: wallet connect picker and passkey card restyled with design-system parts (no behaviour change).
+
+- Feature Slices: newsfeed delete confirmations moved from browser `confirm()` to `ConfirmDialog`.
+
+- Feature Slices: dashboards restyled (StatRow earnings, library EmptyState and StatusBadge, token WorkList rows shared with profile pages).
+
+- Onboarding moved to one `Modal` with `Steps` (two steps) and library fields; the "Checking onboarding..." guard screen uses tokens (no more white flash in dark mode); `WalletConnectTrigger` default style updated. Corrected the stale "onboarding remains three steps" notes. Same save and registration calls.
+
+- Admin dispute detail page fully moved to tokens: `AdminSection` is now the shared admin card, case brief/linked records/assignment (collapsible history)/moderator/progress/timeline restyled, page-level `RouteCallout`s replaced by `Notice` ("Dispute not found" keeps `role="alert"`). Queue filter selects now fill their column. Same handlers and API calls.
+
+- Admin team page (`/admin/admins`) moved to `Card`/`Field`, `StatusBadge` tables for access state and operation status, `Notice`/`EmptyState`, and a "Revoke Dispute Access?" `ConfirmDialog` before a revoke starts. Same membership API and contract calls.
+
+- Admin overview moved to `StatRow` totals, `SectionHeading`s, `Notice`/`EmptyState`, recent disputes above the breakdowns, and breakdown cards with share bars. `AdminMetricRail` removed (no other users). Same metrics call.
+
+- Admin dispute queue moved to labelled token filters with a count and Clear Filters, `StatRow` counts, `Notice` messages, an `EmptyState`, and case cards in `AdminDisputeQueue` (shortened wallets with the full address on hover). Same filters and API calls.
+
+- Admin settlement moved to `ChoiceCard` outcomes (Refund Client / Pay Freelancer / Split), a "Who Gets What" preview (`features/admin/lib/settlement-preview.ts`, same floor rounding as the contract) and a "Settle This Dispute?" confirm before `settlement.resolve()`. Same request data (basis points, optional note). No backend change.
+
+- Admin access screens and admin route loading/error states moved to library components. No change to session or capability checks.
+
+- Participant dispute screens (open window, list, detail, composers, marking status, timeline) moved to shared library components and tokens. No change to dispute or Stellar logic; two admin integration tests got extra icon and `Modal` stand-ins.
+
+- Cancel work moved to the shared `Modal` with plain status names, a compact request status on the job page and confirm steps for the freelancer's answer. No backend change.
+
+- Work agreement panel and review page moved to the shared `Modal`, `Steps` and `DetailList`, with plain status names (`agreement-status.ts`) and confirm steps before actions that can't be undone. No backend change.
+
+- Submit Work panel moved to the shared `Modal` with steps, plain status names (`submission-status.ts`) and clearer send, review and record sections. No behaviour change.
+
+- UI consistency pass, Step 5 (apply, all entry points): the Find Work list and single milestones now use the same two-step `ProposalFlow` window as the job page. Same mutations and proposal rules; the milestone form became a button that opens the window (see [[frontend/Feature Slices]]).
+- UI consistency pass, Step 5 (apply): Apply to a Job is now two steps, Write Your Proposal then Review & Send, with a preview of what the client sees and a Proposal Sent screen. Text is kept when the window is closed (see [[frontend/Feature Slices]]).
+- UI consistency pass, Step 5 (hire): applicants show by name with a proposal preview, and Hire now asks "Hire {name}?" with a summary before the existing selection call runs. Empty applicant lists offer Copy Job Link (see [[frontend/Feature Slices]]).
+- UI consistency pass, Step 5 (release payment): new Release Payment window for quick jobs and milestones with a who-gets-what summary, can't-be-undone warning, star rating, friendly errors and a Payment Released screen. The `approveAndRelease` call and the rating/feedback rules are unchanged (see [[frontend/Feature Slices]]).
+- UI consistency pass, Step 5 (client funding): the client funds a job from one `FundPaymentFlow` window with two clicks, Create Payment Hold then Lock the Money, with a balance check, plain-language hints, friendly errors and a Payment Secured screen. Contract calls and guards are unchanged. `TransactionProgress` gained a `next` step state; `FundPaymentModal` gained optional `fundLabel`, `description`, `blockedReason`, `notice` and `onRefreshBalance` (see [[frontend/Feature Slices]]).
+- UI consistency pass, Step 4 (workflows): added `docs/ui/WORKFLOWS.md`, Post a Job drafts saved on the device, the `toFriendlyError` helper, `MONEY_WORDS`, and five new `PLAIN_TERMS`. `FundPaymentModal` no longer says the freelancer is paid only on approval; it mentions the cancellation and dispute rules (see [[frontend/Feature Slices]], [[frontend/Frontend Overview]]).
+- UI consistency pass, Step 3 (component library): built the agreed components in `packages/ui/src/components/highrable/{core,forms,modals,social,admin,profile}`. None are used by pages yet; that happens in Step 5. Added the `danger` Button variant, the `.hr-social` motion styles and the `hr-shimmer` keyframes, and taught `cn()`'s tailwind-merge the custom type, radius and shadow classes. Old look-alikes (`SectionCard`, `SectionHeading`, `RoutePanel*`, `RouteCallout`, `RouteEmptyState`, `StatusText`, `StatCard`, `AdminSection`, `HighrableV2IconNotice`, `RichTextContent`, `ui/alert`) are marked `@deprecated` without visual changes (see [[frontend/Frontend Overview]], [[architecture/Frontend Architecture]]).
+- UI consistency pass, Step 3 (same-look merges): `AppButton` imports became `Button`; `primary` is the default variant and `default` is an alias; the two Dialog implementations merged into `ui/dialog.tsx`, then the unused `ui-customs/dialog.tsx` and the direct `@radix-ui/react-dialog` dependency were removed (see [[frontend/Frontend Overview]]).
+- UI consistency pass, Step 3 (unused code): deleted the unrouted `features/landing-v2` slice (`LandingConnectButton` moved into `features/landing-v3/components`), `features/newsfeed/people-search.tsx` and its test, `core/stellar/components/usdc-onboarding-card.tsx`, the `apps/web/hooks` re-export shims, and the unused hookstate `apps/web/store` with its `@hookstate/*` dependencies. Removed dead exports from `@repo/ui` `v2-marketing` / `v2-theme`, `PaymentReleasedNotice`, and the unused agreement components (hash badge, mismatch warning, version compare, amendment dialog/review, change summary). `DisputeTimeline` and `V2_BUTTON_PRIMARY_CLASS` are still used and stay (see [[frontend/Frontend Overview]], [[frontend/Feature Slices]]).
+- UI consistency pass, Step 2: design tokens centralised in `packages/ui/src/styles/tokens.css` (design tokens, `data-mode` accents, legacy aliases, legacy `--mode-*` moved from `apps/web/app/globals.css`) and mapped into Tailwind; Plus Jakarta Sans and JetBrains Mono now load app-wide from `app/layout.tsx`. Legacy tokens whose values differ are listed as not yet migrated (see [[frontend/Frontend Overview]], [[architecture/Frontend Architecture]]).
+- Landing-v3: how it works and the final invitation joined the pinned stage as full-screen panels, so every step above the footer crossfades instead of scrolling (see [[frontend/Frontend Overview]]).
+- Landing-v3: the hero joined the pinned stage as step 0 (`components/v3-stage.tsx`), so the phone stays still from the hero through all five strengths; text hand-off is staggered and the hero waves pause once hidden (see [[frontend/Frontend Overview]]).
+
+## 2026-12-10
+
+- Landing-v3: the five strengths now share one pinned stage whose phone stays still while copy, screen and notification crossfade per snap step; hero and final invitation are white with the orange-gradient button, and the hero uses the landing-v2 `GradientWaves` background (see [[frontend/Frontend Overview]]).
+- Rebuilt landing-v3 as a single-column, full-screen deck with native CSS scroll-snap (one section per scroll, `proximity` fallback on short viewports), a section rail / mobile progress bar, and one-glance slides. This replaces the sticky-phone story and the earlier no-scroll-snap rule for this page (see [[frontend/Frontend Overview]], [[frontend/Feature Slices]]).
+- Replaced the routed landing page with `features/landing-v3` (`/` and `/home`). Documented its sticky-phone story, dark-mode-safe phone screens, reduced-motion handling, page-scoped Plus Jakarta Sans loading, and the verified-claims-only copy policy (see [[frontend/Frontend Overview]], [[frontend/Feature Slices]]).
+
+- Documented initial HTML rendering through the shared wallet providers, the narrower waitlist Proxy matcher, and on-demand product data and forms in [[architecture/Frontend Architecture]] and [[frontend/Frontend Overview]].
+- Added the shared illustrated Newsfeed reaction picker for posts, comments, and showcases, with hover and keyboard-focus access. Clicking the main button applies Kudos or clears the active reaction; selecting the active picker option also clears it. The selected post icon hides when cleared. Existing Convex reaction values are preserved. See [[frontend/Feature Slices]].
 
 ## 2026-11-28
 
@@ -193,6 +277,10 @@ source_of_truth: repository
 ## 2026-10-18
 
 - Documented the UI-only Freelancer/Client mode system, yellow client theme, stepped forms, and plain-language term hints in [[frontend/Feature Slices]].
+
+## 2026-12-09
+
+- Documented milestone project workflow tabs, the product radius/color token scale, and removal of unused UI components (`MilestoneTimeline`, `HeaderProfileLink`, the legacy `landing` slice, unused `@repo/ui` primitives/samples). Corrected stale landing scroll-snap notes in [[frontend/Frontend Overview]].
 
 ## Maintenance rule
 

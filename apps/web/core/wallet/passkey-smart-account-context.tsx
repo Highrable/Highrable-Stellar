@@ -211,7 +211,7 @@ export function PasskeySmartAccountProvider({ children }: { readonly children: R
   const [isContractPickerOpen, setIsContractPickerOpen] = useState(false);
   const restoreAttemptedRef = useRef(false);
   const recordWalletIdentity = useMutation(api.users.recordWalletIdentity);
-  const isSupported = isWebAuthnSupported();
+  const [isSupported, setIsSupported] = useState(false);
   const hasConfig = hasSmartAccountConfig();
 
   const setConnectedState = useCallback(
@@ -248,7 +248,7 @@ export function PasskeySmartAccountProvider({ children }: { readonly children: R
   );
 
   const restorePasskeySession = useCallback(async (): Promise<string | null> => {
-    if (!isSupported || !hasConfig) {
+    if (!isWebAuthnSupported() || !hasConfig) {
       return null;
     }
 
@@ -287,7 +287,7 @@ export function PasskeySmartAccountProvider({ children }: { readonly children: R
       }));
       return null;
     }
-  }, [hasConfig, isSupported, setConnectedState]);
+  }, [hasConfig, setConnectedState]);
 
   const createPasskeyAccount = useCallback(async (): Promise<string> => {
     const signal = beginWebSignIn();
@@ -514,6 +514,7 @@ export function PasskeySmartAccountProvider({ children }: { readonly children: R
   }, []);
 
   useEffect(() => {
+    setIsSupported(isWebAuthnSupported());
     if (restoreAttemptedRef.current) {
       return;
     }

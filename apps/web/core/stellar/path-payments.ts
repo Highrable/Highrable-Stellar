@@ -193,7 +193,7 @@ function getErrorText(error: unknown): string {
     }
   }
 
-  return "Stellar path payment failed. Please try again.";
+  return "The XLM to USDC conversion failed. Try again.";
 }
 
 export function getPathPaymentConfig(): TPathPaymentConfig {

@@ -31,9 +31,9 @@ class ParticipantActionsErrorBoundary extends Component<
       return (
         <div
           role="alert"
-          className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pl-3 text-sm text-red-800"
+          className="rounded-hr-md border border-danger-line bg-danger-soft px-4 py-3 text-body-sm text-danger-text"
         >
-          <p>Unable to check whether you can add evidence or respond.</p>
+          <p>Couldn't check whether you can add evidence or respond.</p>
           <button
             type="button"
             className="mt-2 underline"
@@ -41,7 +41,7 @@ class ParticipantActionsErrorBoundary extends Component<
               this.setState(({ retryKey }) => ({ hasError: false, retryKey: retryKey + 1 }))
             }
           >
-            Retry participant actions
+            Retry Actions
           </button>
         </div>
       );
@@ -65,21 +65,21 @@ function ParticipantActionsQuery({
 
   if (permission === undefined) {
     return (
-      <p role="status" className="hr-text-secondary text-sm">
-        Checking participant actions...
+      <p role="status" className="m-0 text-body-sm text-ink-2">
+        Checking what you can do…
       </p>
     );
   }
   if (!permission.allowed || !permission.role) {
     return (
-      <p className="hr-text-secondary text-sm">
-        {permission.reason ?? "This dispute is not accepting new evidence or responses."}
+      <p className="m-0 text-body-sm text-ink-2">
+        {permission.reason ?? "This dispute isn't taking new evidence or responses."}
       </p>
     );
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4">
       <DisputeEvidenceComposer
         disputeId={disputeId}
         walletAddress={walletAddress}

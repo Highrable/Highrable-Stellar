@@ -30,11 +30,16 @@ import { MediaItem } from "./feed";
 import { ImageEditor } from "./image-editor";
 import { MediaSkeleton, ShowcaseTraySkeleton, ShowcaseViewerSkeleton } from "./loading-skeletons";
 import { uploadMedia } from "./media-client";
+import {
+  ReactionImage,
+  ReactionPicker,
+  reactionChoices,
+  type ReactionKind,
+} from "./reaction-picker";
 import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
 
 type Groups = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.activeStories>>;
-type Story = Groups[number]["stories"][number];
 type FileDraft = {
   key: string;
   file: File;
@@ -43,16 +48,7 @@ type FileDraft = {
   progress: number;
   id?: TConvexId<"socialMedia">;
 };
-const kinds = ["Like", "Celebrate", "Support", "Love", "Insightful", "Funny"] as const;
-const emoji: Record<(typeof kinds)[number], string> = {
-  Like: "👍",
-  Celebrate: "🎉",
-  Support: "🙌",
-  Love: "❤️",
-  Insightful: "💡",
-  Funny: "😂",
-};
-const errorText = (error: unknown) => (error instanceof Error ? error.message : "Please retry.");
+const errorText = (error: unknown) => (error instanceof Error ? error.message : "Try again.");
 function relativeStoryTime(timestamp: number) {
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
   if (minutes < 1) return "Just now";
@@ -529,7 +525,7 @@ function StoryViewer({
       window.clearTimeout(timeout);
     };
   }, [loadedImageId, media?._id, move]);
-  async function reactTo(kind: Story["viewerReaction"]) {
+  async function reactTo(kind: ReactionKind | null) {
     if (!token || reactionBusy) return;
     setError("");
     setReactionBusy(true);
@@ -702,49 +698,27 @@ function StoryViewer({
             <div className="mb-2 flex items-center justify-between gap-2 text-xs text-white/80">
               <span>{activeStory.reactionCount} reactions</span>
               <div className="flex gap-1" aria-label="Showcase reaction counts">
-                {kinds.map(
-                  (kind) =>
+                {reactionChoices.map(
+                  ({ kind, label }) =>
                     activeStory.reactionCounts[kind] > 0 && (
-                      <span key={kind}>
-                        {emoji[kind]} {activeStory.reactionCounts[kind]}
+                      <span
+                        key={kind}
+                        className="inline-flex items-center gap-0.5"
+                        aria-label={`${label} ${activeStory.reactionCounts[kind]}`}
+                      >
+                        <ReactionImage kind={kind} size={18} /> {activeStory.reactionCounts[kind]}
                       </span>
                     ),
                 )}
               </div>
             </div>
             {viewer && (
-              <div
-                role="group"
-                aria-label="React to showcase"
-                className="flex justify-between gap-1"
-              >
-                {kinds.map((kind) => (
-                  <Button
-                    key={kind}
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={reactionBusy}
-                    aria-label={`React ${kind}`}
-                    aria-pressed={selectedReaction === kind}
-                    className="text-lg"
-                    onClick={() => void reactTo(kind)}
-                  >
-                    {emoji[kind]}
-                  </Button>
-                ))}
-                {selectedReaction && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={reactionBusy}
-                    onClick={() => void reactTo(null)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
+              <ReactionPicker
+                selected={selectedReaction as ReactionKind | null}
+                disabled={reactionBusy}
+                size="comment"
+                onSelect={(kind) => void reactTo(kind)}
+              />
             )}
             {error && (
               <p role="alert" className="mt-2 text-sm text-red-300">

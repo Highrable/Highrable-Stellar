@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteEmptyState, SectionHeading } from "@/features/common";
 import {
   LoadMoreButton,
   WorkList,
@@ -13,6 +12,10 @@ import { useClientPostedJobs } from "@/features/dashboard/hooks/use-client-poste
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { DeadlineBadge } from "@/features/deadlines";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { SectionHeading } from "@repo/ui/components/highrable/core/section-heading";
+import { Button } from "@repo/ui/components/ui/button";
+import { FilePlus2 } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -25,19 +28,21 @@ export function PostedJobsSection() {
     useClientPostedJobs();
 
   return (
-    <section className="hr-card-surface min-w-0 space-y-5 rounded-3xl p-5 sm:p-6">
-      <SectionHeading title="Posted jobs" />
+    <section className="min-w-0 space-y-5 rounded-hr-lg border border-line bg-surface p-4 sm:p-5">
+      <SectionHeading title="Posted Jobs" />
 
       {isInitialLoading ? (
         <WorkListSkeleton />
       ) : items.length === 0 ? (
-        <RouteEmptyState
-          title="You have not posted a job yet"
+        <EmptyState
+          icon={FilePlus2}
+          tone="accent"
+          title="No Jobs Posted Yet"
           description="Once you post a job, applications and payment progress show up here."
           action={
-            <Link href="/post-job" className="hr-mode-text text-sm font-medium hover:underline">
-              Post your first job
-            </Link>
+            <Button asChild className="rounded-full">
+              <Link href="/post-job">Post Your First Job</Link>
+            </Button>
           }
         />
       ) : (
@@ -53,7 +58,7 @@ export function PostedJobsSection() {
                   <StatusPill label={item.jobStatus} />
                   {item.escrowStatus ? (
                     <>
-                      <span className="hr-text-muted text-xs">Payment hold</span>
+                      <span className="text-caption text-ink-3">Payment Hold</span>
                       <StatusPill label={item.escrowStatus} />
                     </>
                   ) : null}

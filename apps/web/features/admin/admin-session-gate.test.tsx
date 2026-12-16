@@ -138,7 +138,7 @@ describe("AdminSessionGate", () => {
 
     renderGate();
 
-    expect(await screen.findByRole("heading", { name: "Admin Access Forbidden" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No Admin Access" })).toBeTruthy();
     expect(screen.queryByTestId("protected-content")).toBeNull();
   });
 
@@ -201,7 +201,7 @@ describe("AdminSessionGate", () => {
 
     expect(
       await screen.findByText(
-        "The signed session belongs to a different wallet. Authenticate the connected external wallet to check its admin access.",
+        "You're signed in with a different wallet. Sign in with the connected wallet to check its admin access.",
       ),
     ).toBeTruthy();
     expect(screen.queryByTestId("protected-content")).toBeNull();
@@ -358,7 +358,7 @@ describe("AdminSessionGate", () => {
 
     renderGate("owner");
 
-    expect(await screen.findByRole("heading", { name: "Admin Access Forbidden" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No Admin Access" })).toBeTruthy();
     expect(screen.queryByTestId("protected-content")).toBeNull();
   });
 });

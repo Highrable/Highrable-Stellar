@@ -44,18 +44,19 @@ import {
 } from "@/features/deadlines";
 import { EscrowActionProgress } from "@/features/marketplace/components/escrow-action-progress";
 import { runAtomicOpenEscrowPosting } from "@/features/marketplace/lib/atomic-escrow-posting";
+import { useCreateJobDraft } from "@/features/marketplace/lib/create-job-draft";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import {
   analyzeJobScamSignals,
   DISALLOWED_JOB_POST_MESSAGE,
 } from "@/features/marketplace/lib/scam-signals";
 import { api, type TConvexId } from "@repo/convex-client";
-import {
-  HighrableV2Badge,
-  HighrableV2IconNotice,
-} from "@repo/ui/components/highrable/v2-marketing";
+import { IconTile } from "@repo/ui/components/highrable/core/icon-tile";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
+import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
 import { DateTimePicker } from "@repo/ui/components/ui-customs/date-time-picker";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input as AppInput } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
 import { Switch as AppSwitch } from "@repo/ui/components/ui/switch";
@@ -162,6 +163,31 @@ function createClientRequestId(action: "create_escrow", jobId: string): string {
   return `${action}:${jobId}:${uniqueId}`;
 }
 
+function createEmptyFormState(): TCreateJobFormState {
+  return {
+    title: "",
+    description: "",
+    budget: "",
+    asset: DEFAULT_STABLECOIN_ASSET,
+    deadlineAt: "",
+    fundEscrowNow: false,
+    jobType: "micro_gig",
+    revisionPolicy: "fixed",
+    revisionLimit: "2",
+    milestones: [
+      {
+        id: "initial",
+        title: "",
+        description: "",
+        amount: "",
+        deadlineAt: "",
+        revisionPolicy: "fixed",
+        revisionLimit: "2",
+      },
+    ],
+  };
+}
+
 function createDraftMilestone(): TCreateMilestoneFormState {
   const uniqueId =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -221,13 +247,13 @@ const CREATE_JOB_STEPS: readonly IFormStep[] = [
   },
   {
     id: "pay",
-    title: "Budget & Payment",
+    title: "Budget and Payment",
     hint: "Set how much you will pay, when it is due, and in which currency.",
   },
   {
     id: "review",
-    title: "Review & Post",
-    hint: "Check everything, then decide how to secure the payment.",
+    title: "Review and Post",
+    hint: "Check everything, then choose when to fund the payment.",
   },
 ] as const;
 
@@ -262,14 +288,11 @@ function getErrorStepIndexes(errors: TCreateJobFormErrors): Set<number> {
 // Sub-components
 
 /** Thin labelled divider used as a section header */
-function SectionDivider({ label }: { label: string }) {
+function SectionDivider({ label, id }: { label: string; id?: string }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <div className="h-2 w-2 bg-highrable-text-accent" />
-      <span className="text-sm font-semibold whitespace-nowrap text-highrable-text-accent">
-        {label}
-      </span>
-    </div>
+    <h3 id={id} className="mb-3 text-card-title text-ink">
+      {label}
+    </h3>
   );
 }
 
@@ -305,10 +328,10 @@ function RevisionPolicyControls({
             type="button"
             disabled={disabled}
             onClick={() => onPolicyChange(option.value)}
-            className={`rounded-lg border px-4 py-2.5 text-left font-sans text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`rounded-hr-md border px-4 py-2.5 text-left text-label transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 ${
               revisionPolicy === option.value
-                ? "border-highrable-orange-3 bg-highrable-orange-2 text-[var(--mode-on)]"
-                : "border-border bg-card text-muted-foreground hover:border-highrable-orange-2/50"
+                ? "border-(--accent-fill) bg-accent-fill font-semibold text-accent-on"
+                : "border-line bg-surface text-ink-2 hover:border-line-strong"
             }`}
             aria-pressed={revisionPolicy === option.value}
           >
@@ -318,7 +341,7 @@ function RevisionPolicyControls({
       </div>
       {revisionPolicy === "fixed" ? (
         <div className="max-w-40">
-          <Label htmlFor={`${idPrefix}-revision-limit`}>Revision limit</Label>
+          <Label htmlFor={`${idPrefix}-revision-limit`}>Revision Limit</Label>
           <AppInput
             id={`${idPrefix}-revision-limit`}
             type="number"
@@ -333,12 +356,12 @@ function RevisionPolicyControls({
         </div>
       ) : null}
       {revisionPolicy === "unlimited" ? (
-        <div className="mt-4 border-l-2 border-amber-400 bg-amber-50/60 p-2 pr-3 pl-3 font-sans text-sm text-amber-800">
-          Unlimited revisions can delay completion. Use this only when both parties agree on a
-          flexible review process.
-        </div>
+        <Notice tone="warning" role="note">
+          Unlimited revisions can delay the end of the job. Choose this only if you and the
+          freelancer both agree.
+        </Notice>
       ) : null}
-      {error ? <p className="mt-1 text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="mt-1 text-body-sm text-danger-text">{error}</p> : null}
     </div>
   );
 }
@@ -388,28 +411,25 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
   const stablecoinValidation = useMemo(() => validateStablecoinConfig(), []);
   const isStablecoinConfigured = useMemo(() => hasStablecoinConfig(), []);
   const supportedEscrowAssets = useMemo(() => getSupportedEscrowAssets(), []);
-  const [formState, setFormState] = useState<TCreateJobFormState>({
-    title: "",
-    description: "",
-    budget: "",
-    asset: DEFAULT_STABLECOIN_ASSET,
-    deadlineAt: "",
-    fundEscrowNow: false,
-    jobType: "micro_gig",
-    revisionPolicy: "fixed",
-    revisionLimit: "2",
-    milestones: [
-      {
-        id: "initial",
-        title: "",
-        description: "",
-        amount: "",
-        deadlineAt: "",
-        revisionPolicy: "fixed",
-        revisionLimit: "2",
-      },
-    ],
+  const [formState, setFormState] = useState<TCreateJobFormState>(createEmptyFormState);
+  const { clearDraft, wasRestored, hasDraft } = useCreateJobDraft({
+    wallet: walletIdentity.walletAddress,
+    formState,
+    setFormState,
+    isAssetAllowed: isSupportedEscrowAsset,
   });
+  /** A job now exists, so its draft must not be offered again. */
+  const finishCreated = (jobId: string) => {
+    clearDraft();
+    onCreated(jobId);
+  };
+  const startOver = () => {
+    clearDraft();
+    setFormState(createEmptyFormState());
+    setDraftAttachments([]);
+    setErrors({});
+    setStepIndex(0);
+  };
   const isSelectedEscrowAssetSupported = isSupportedEscrowAsset(formState.asset);
   const selectedEscrowAssetMeta = useMemo(
     () => getEscrowAssetByContractId(formState.asset),
@@ -451,12 +471,12 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const helperText = useMemo(() => {
     if (isStablecoinConfigured && stablecoinConfig.tokenContractId) {
-      return `${stablecoinConfig.symbol} escrow is recommended because the job value stays stable (${shortenContractId(
+      return `${stablecoinConfig.symbol} is recommended because the job value stays steady (${shortenContractId(
         stablecoinConfig.tokenContractId,
       )}).`;
     }
 
-    return "Enter the digital dollar token contract ID only if you need an off-chain draft before central config is set.";
+    return "Enter the USDC token contract ID only if you need a draft before USDC is set up for everyone.";
   }, [isStablecoinConfigured]);
 
   const isMilestoneProject = formState.jobType === "milestone_project";
@@ -470,7 +490,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const budgetHelperText = isMilestoneProject
     ? "Project budget is calculated from milestone amounts."
-    : "This amount will be held safely after the client pays.";
+    : "This amount goes into the payment hold when you fund it.";
   const shouldShowStablecoinFundingReadiness =
     !isMilestoneProject &&
     hasPositiveBudget(formState.budget) &&
@@ -676,7 +696,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
   const attachDraftAttachmentsToJob = async (jobId: string) => {
     if (!walletIdentity.walletAddress) {
-      throw new Error("Missing wallet identity.");
+      throw new Error("Connect your wallet to continue.");
     }
 
     const attachmentIds = draftAttachments
@@ -703,13 +723,13 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
     } catch (error) {
       const nextError = `Job was created, but attachments could not be linked. ${getReadableErrorMessage(
         error,
-        "Please try attaching them again.",
+        "Try attaching them again.",
       )}`;
       setErrors({
         submit: nextError,
       });
       showErrorToast(nextError);
-      onCreated(jobId);
+      finishCreated(jobId);
       return false;
     }
   };
@@ -722,15 +742,13 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
     }
 
     if (!walletIdentity.isConnected || !walletIdentity.walletAddress) {
-      setFormWarning({ submit: "Connect wallet to create a job." });
+      setFormWarning({ submit: "Connect your wallet to post a job." });
       return;
     }
 
     if (!isStablecoinConfigured && !formState.asset.trim()) {
       setFormWarning({
-        asset:
-          stablecoinValidation.message ??
-          "Payment currency is required until digital dollar configuration is set.",
+        asset: stablecoinValidation.message ?? "Choose a payment currency. USDC isn't set up yet.",
       });
       return;
     }
@@ -848,7 +866,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         });
         setDraftAttachments([]);
         showSuccessToast(`Job "${payload.title}" created.`);
-        onCreated(createdJobId);
+        finishCreated(createdJobId);
         return;
       }
 
@@ -868,7 +886,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         if (walletIdentity.walletType === "passkey_smart_account") {
           setFormWarning({
             submit:
-              "Create the job with your passkey account, then create and fund payment hold from the payment hold action panel.",
+              "Post the job with your passkey account. Then create and fund the payment hold from the job page.",
           });
           setIsSubmitting(false);
           return;
@@ -876,7 +894,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (!walletIdentity.canSignEscrowTransactions || !address || !isConnected) {
           setFormWarning({
-            submit: "Connect a Stellar wallet before funding payment hold.",
+            submit: "Connect a Stellar wallet before you fund the payment hold.",
           });
           setIsSubmitting(false);
           return;
@@ -892,7 +910,8 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (walletState.isFunded === false) {
           setFormWarning({
-            submit: "Fund your Stellar testnet account with Friendbot before funding payment hold.",
+            submit:
+              "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
           });
           setIsSubmitting(false);
           return;
@@ -900,8 +919,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         if (walletState.canWriteContracts === false) {
           setFormWarning({
-            submit:
-              "This wallet can view jobs but cannot sign payment hold contract actions right now.",
+            submit: "This wallet can't approve payment hold actions right now.",
           });
           setIsSubmitting(false);
           return;
@@ -969,17 +987,17 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         if (outcome.kind !== "success") {
           const nextError =
             outcome.kind === "recovery_failed"
-              ? `Job was posted and Stellar confirmed the atomic escrow transaction, but the escrow ID could not be recovered. The local funded escrow record was not saved. Do not submit this transaction again. Transaction: ${outcome.txHash}. ${outcome.message}`
+              ? `The job was posted and Stellar confirmed the payment hold, but Highrable couldn't find its ID or save it. Don't send this transaction again. Transaction: ${outcome.txHash}. ${outcome.message}`
               : outcome.kind === "bookkeeping_failed"
                 ? outcome.escrowRecordSaved
-                  ? `Job was posted and escrow #${outcome.escrowId} was funded on Stellar, but transaction history could not be updated. Transaction: ${outcome.txHash}. ${outcome.message}`
-                  : `Job was posted and escrow #${outcome.escrowId} was created and funded on Stellar, but the local escrow record could not be saved. Transaction: ${outcome.txHash}. ${outcome.message}`
+                  ? `The job was posted and payment hold #${outcome.escrowId} was funded on Stellar, but Highrable couldn't update the transaction history. Transaction: ${outcome.txHash}. ${outcome.message}`
+                  : `The job was posted and payment hold #${outcome.escrowId} was created and funded on Stellar, but Highrable couldn't save it. Transaction: ${outcome.txHash}. ${outcome.message}`
                 : outcome.kind === "pending"
-                  ? `Job was posted, but the atomic escrow transaction is awaiting confirmation. Do not submit it again while its status is uncertain.${outcome.txHash ? ` Transaction: ${outcome.txHash}.` : ""} ${outcome.message}`
-                  : `Job was posted, but atomic escrow creation and funding failed. No escrow was created by this transaction. You can create and fund escrow from the job page. ${outcome.message}`;
+                  ? `The job was posted, but Stellar hasn't confirmed the payment hold yet. Don't send it again until its status is known.${outcome.txHash ? ` Transaction: ${outcome.txHash}.` : ""} ${outcome.message}`
+                  : `The job was posted, but creating and funding the payment hold failed. No payment hold was created. You can create and fund it from the job page. ${outcome.message}`;
           setErrors({ submit: nextError });
           showErrorToast(nextError);
-          onCreated(createdJobId);
+          finishCreated(createdJobId);
           return;
         }
       }
@@ -998,9 +1016,9 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
       });
       setDraftAttachments([]);
       showSuccessToast(`Job "${payload.title}" created.`);
-      onCreated(createdJobId);
+      finishCreated(createdJobId);
     } catch (error) {
-      const nextError = getReadableErrorMessage(error, "Failed to create job. Please try again.");
+      const nextError = getReadableErrorMessage(error, "Couldn't create the job. Try again.");
       setErrors({ submit: nextError });
       showErrorToast(nextError);
     } finally {
@@ -1011,18 +1029,18 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
   };
 
   return (
-    <section className="hr-card-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
-        <p className="hr-text-secondary font-sans text-sm">
+    <section className="overflow-hidden rounded-hr-lg border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
+        <p className="text-body-sm text-ink-2">
           You can go back and change any step before you post.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
           {!isStablecoinConfigured ? (
             <HighrableV2IconNotice
-              label="Digital dollar configuration warning"
+              label="USDC setup warning"
               tone="warning"
-              message="The digital-dollar payment option is not set up yet. You can still post jobs, but holding the payment is switched off until it is configured."
+              message="USDC payments aren't set up yet. You can still post jobs, but payment holds stay off until USDC is set up."
             />
           ) : null}
           {walletIdentity.walletType === "passkey_smart_account" ? (
@@ -1038,7 +1056,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
             <HighrableV2IconNotice
               label="Funded account warning"
               tone="warning"
-              message="You can post the job, but approving payments later needs a funded practice account (test XLM)."
+              message="You can post the job. To approve payments later, add free test XLM to your account."
             />
           ) : null}
         </div>
@@ -1046,10 +1064,13 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
       {/* Wallet gate */}
       {!walletIdentity.isConnected ? (
-        <div className="mx-5 mt-5 border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-800 sm:mx-6">
-          <p className="mb-3">Connect your wallet or passkey to post a job.</p>
-          <WalletConnectTrigger className="hr-v2-button-primary rounded-md px-4 py-2 text-sm" />
-        </div>
+        <Notice
+          tone="warning"
+          className="mx-5 mt-5 sm:mx-6"
+          action={<WalletConnectTrigger className="h-10 px-5" />}
+        >
+          Connect your wallet or passkey to post a job.
+        </Notice>
       ) : null}
 
       <form
@@ -1081,26 +1102,22 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         <FormStepPanel stepId="type" isActive={stepIndex === 0} idPrefix={CREATE_JOB_ID_PREFIX}>
           {/* ── Section: Work mode ── */}
           <section aria-labelledby="section-work-mode">
-            <SectionDivider label="What kind of job is this?" />
+            <SectionDivider id="section-work-mode" label="What Kind of Job Is This?" />
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => updateJobType("micro_gig")}
-                className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors ${
+                className={`flex items-start gap-3 rounded-hr-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   formState.jobType === "micro_gig"
-                    ? "border-(--mode-solid) bg-accent ring-1 ring-(--mode-solid)"
-                    : "border-border bg-card hover:border-highrable-orange-2/50"
+                    ? "border-(--accent-fill) bg-accent-soft ring-1 ring-(--accent-fill)"
+                    : "border-line bg-surface hover:border-line-strong"
                 }`}
                 aria-pressed={formState.jobType === "micro_gig"}
               >
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-highrable-orange-2/10 text-highrable-orange-2">
-                  <Zap className="h-4 w-4" />
-                </div>
+                <IconTile icon={Zap} tone="accent" />
                 <div>
-                  <span className="hr-text-primary block font-sans text-sm font-semibold">
-                    Quick Job
-                  </span>
-                  <span className="hr-text-secondary mt-0.5 block font-sans text-xs">
+                  <span className="block text-card-title text-ink">Quick Job</span>
+                  <span className="mt-0.5 block text-body-sm text-ink-2">
                     One task, one freelancer, one payment.
                   </span>
                 </div>
@@ -1109,21 +1126,17 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               <button
                 type="button"
                 onClick={() => updateJobType("milestone_project")}
-                className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors ${
+                className={`flex items-start gap-3 rounded-hr-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   formState.jobType === "milestone_project"
-                    ? "border-(--mode-solid) bg-accent ring-1 ring-(--mode-solid)"
-                    : "border-border bg-card hover:border-highrable-orange-2/50"
+                    ? "border-(--accent-fill) bg-accent-soft ring-1 ring-(--accent-fill)"
+                    : "border-line bg-surface hover:border-line-strong"
                 }`}
                 aria-pressed={formState.jobType === "milestone_project"}
               >
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-highrable-orange-2/10 text-highrable-orange-2">
-                  <Layers className="h-4 w-4" />
-                </div>
+                <IconTile icon={Layers} tone="accent" />
                 <div>
-                  <span className="hr-text-primary block font-sans text-sm font-semibold">
-                    Milestone Project
-                  </span>
-                  <span className="hr-text-secondary mt-0.5 block font-sans text-xs">
+                  <span className="block text-card-title text-ink">Milestone Project</span>
+                  <span className="mt-0.5 block text-body-sm text-ink-2">
                     A bigger project paid in milestones. Each milestone is paid when it is done.
                   </span>
                 </div>
@@ -1135,10 +1148,10 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
         <FormStepPanel stepId="details" isActive={stepIndex === 1} idPrefix={CREATE_JOB_ID_PREFIX}>
           {/* ── Section: Job details ── */}
           <section aria-labelledby="section-job-details">
-            <SectionDivider label="Job details" />
+            <SectionDivider id="section-job-details" label="Job Details" />
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="marketplace-job-title">Job title</Label>
+                <Label htmlFor="marketplace-job-title">Job Title</Label>
                 <AppInput
                   id="marketplace-job-title"
                   value={formState.title}
@@ -1147,7 +1160,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                   placeholder="Build a responsive frontend with Stellar wallet integration"
                 />
                 {errors.title ? (
-                  <p className="font-sans text-xs text-red-600">{errors.title}</p>
+                  <p className="text-caption text-danger-text">{errors.title}</p>
                 ) : null}
               </div>
 
@@ -1162,7 +1175,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                   placeholder="What needs to be done, what you expect to receive, and how you will decide it is finished"
                 />
                 {errors.description ? (
-                  <p className="font-sans text-xs text-red-600">{errors.description}</p>
+                  <p className="text-caption text-danger-text">{errors.description}</p>
                 ) : null}
               </div>
 
@@ -1190,7 +1203,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       </span>
                     }
                   />
-                  <span className="text-xs text-muted-foreground">Review safety language</span>
+                  <span className="text-caption text-ink-2">Check the Wording</span>
                 </div>
               ) : null}
             </div>
@@ -1199,7 +1212,10 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {/* ── Section: Revision policy (micro gig only) ── */}
           {!isMilestoneProject ? (
             <section aria-labelledby="section-revision-policy">
-              <SectionDivider label="How many changes can you ask for?" />
+              <SectionDivider
+                id="section-revision-policy"
+                label="How Many Changes Can You Ask For?"
+              />
               <RevisionPolicyControls
                 idPrefix="micro-gig"
                 revisionPolicy={formState.revisionPolicy}
@@ -1214,7 +1230,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
           {/* ── Section: Attachments ── */}
           <section aria-labelledby="section-attachments">
-            <SectionDivider label="Files (optional)" />
+            <SectionDivider id="section-attachments" label="Files (Optional)" />
             <AttachmentUploader
               value={draftAttachments}
               onChange={setDraftAttachments}
@@ -1227,7 +1243,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {/* ── Section: Budget & deadline ── */}
           {!isMilestoneProject ? (
             <section aria-labelledby="section-budget-deadline">
-              <SectionDivider label="How much and by when?" />
+              <SectionDivider id="section-budget-deadline" label="How Much and by When?" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="marketplace-job-budget">Budget</Label>
@@ -1239,9 +1255,9 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                     onChange={(event) => updateField("budget", event.target.value)}
                     placeholder="500"
                   />
-                  <p className="font-sans text-xs text-muted-foreground">{budgetHelperText}</p>
+                  <p className="text-caption text-ink-2">{budgetHelperText}</p>
                   {errors.budget ? (
-                    <p className="font-sans text-xs text-red-600">{errors.budget}</p>
+                    <p className="text-caption text-danger-text">{errors.budget}</p>
                   ) : null}
                 </div>
 
@@ -1255,11 +1271,11 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                       updateField("deadlineAt", clampDeadlineInputValue(value))
                     }
                   />
-                  <p className="font-sans text-xs text-muted-foreground">
+                  <p className="text-caption text-ink-2">
                     Shown in your local time ({getLocalTimezoneLabel()}).
                   </p>
                   {errors.deadlineAt ? (
-                    <p className="font-sans text-xs text-red-600">{errors.deadlineAt}</p>
+                    <p className="text-caption text-danger-text">{errors.deadlineAt}</p>
                   ) : null}
                 </div>
               </div>
@@ -1268,7 +1284,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
           {/* ── Section: Payment asset ── */}
           <section aria-labelledby="section-payment-asset">
-            <SectionDivider label="Payment currency" />
+            <SectionDivider id="section-payment-asset" label="Payment Currency" />
             {isStablecoinConfigured ? (
               <div className="space-y-3">
                 {supportedEscrowAssets.map((asset) => {
@@ -1287,44 +1303,44 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                           updateField("asset", asset.tokenContractId);
                         }
                       }}
-                      className={`rounded-lg border p-4 text-left transition-colors ${
+                      className={`rounded-hr-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         isDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                       } ${
                         isSelected
-                          ? "border-(--mode-solid) bg-accent ring-1 ring-(--mode-solid)"
-                          : "border-border bg-card hover:border-highrable-orange-2/50"
+                          ? "border-(--accent-fill) bg-accent-soft ring-1 ring-(--accent-fill)"
+                          : "border-line bg-surface hover:border-line-strong"
                       }`}
                       aria-pressed={isSelected}
                     >
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="hr-text-primary font-medium">{asset.displayName}</span>
+                        <span className="text-card-title text-ink">{asset.displayName}</span>
                         {asset.isPrimary ? (
-                          <HighrableV2Badge>Recommended</HighrableV2Badge>
+                          <StatusBadge tone="success">Recommended</StatusBadge>
                         ) : (
-                          <HighrableV2Badge tone="solid">Advanced</HighrableV2Badge>
+                          <StatusBadge>Advanced</StatusBadge>
                         )}
                         {asset.kind === "native_xlm" && asset.isConfigured ? (
                           <HighrableV2IconNotice
                             label="XLM value warning"
                             tone="warning"
-                            message="XLM payment hold is available, but the job value may fluctuate."
+                            message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today."
                             onClick={(e) => e.stopPropagation()}
                           />
                         ) : null}
                       </span>
-                      <span className="hr-text-secondary mt-1 block text-sm">
+                      <span className="mt-1 block text-body-sm text-ink-2">
                         {asset.kind === "stablecoin"
-                          ? "A digital dollar. The price stays steady, so nobody loses out. Recommended."
+                          ? "A digital dollar. Its price stays steady, so nobody loses out."
                           : asset.isConfigured
                             ? "Advanced. The value of the job can go up or down with the XLM price."
                             : "This currency is not available right now."}
                       </span>
                       {asset.tokenContractId ? (
                         <details className="mt-1" onClick={(event) => event.stopPropagation()}>
-                          <summary className="cursor-pointer font-sans text-xs text-muted-foreground">
-                            Technical details
+                          <summary className="cursor-pointer text-caption text-ink-3">
+                            Technical Details
                           </summary>
-                          <span className="mt-1 block font-mono text-xs break-all text-muted-foreground">
+                          <span className="mt-1 block font-mono text-xs break-all text-ink-3">
                             {asset.tokenContractId}
                           </span>
                         </details>
@@ -1335,7 +1351,7 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label htmlFor="marketplace-job-asset">Currency code (advanced)</Label>
+                <Label htmlFor="marketplace-job-asset">Currency Code (Advanced)</Label>
                 <AppInput
                   id="marketplace-job-asset"
                   value={formState.asset}
@@ -1345,9 +1361,9 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                 />
               </div>
             )}
-            <p className="mt-2 font-sans text-xs text-muted-foreground">{helperText}</p>
+            <p className="mt-2 text-caption text-ink-2">{helperText}</p>
             {errors.asset ? (
-              <p className="mt-1 font-sans text-xs text-red-600">{errors.asset}</p>
+              <p className="mt-1 text-caption text-danger-text">{errors.asset}</p>
             ) : null}
           </section>
 
@@ -1366,24 +1382,21 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {isMilestoneProject ? (
             <section aria-labelledby="section-milestones">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-2 w-2 bg-highrable-text-accent" />
-                  <span className="text-sm font-semibold text-highrable-text-accent">
-                    Milestones
-                  </span>
-                </div>
-                <AppButton
+                <h3 id="section-milestones" className="text-card-title text-ink">
+                  Milestones
+                </h3>
+                <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   onClick={addMilestone}
-                  className="hr-v2-button-secondary w-full text-sm font-semibold sm:w-auto"
+                  className="w-full rounded-full font-semibold sm:w-auto"
                 >
                   <Plus className="h-4 w-4" />
                   Add Milestone
-                </AppButton>
+                </Button>
               </div>
 
-              <p className="mb-4 font-sans text-sm text-muted-foreground">
+              <p className="mb-4 text-body-sm text-ink-2">
                 Split the project into milestones. Each milestone has its own goal, deadline and
                 payment. You pay for a milestone after freelancers apply to it.
               </p>
@@ -1392,23 +1405,24 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                 {formState.milestones.map((milestone, index) => (
                   <div
                     key={milestone.id}
-                    className="space-y-4 rounded-lg border border-border bg-muted/30 p-4"
+                    className="space-y-4 rounded-hr-lg border border-line bg-surface-sunken p-4"
                   >
                     {/* Milestone header */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-muted-foreground">
+                      <span className="text-label font-semibold text-ink">
                         Milestone {index + 1}
                       </span>
-                      <AppButton
+                      <Button
                         type="button"
-                        variant="secondary"
+                        variant="ghost"
+                        size="sm"
                         disabled={formState.milestones.length === 1}
                         onClick={() => removeMilestone(milestone.id)}
-                        className="gap-1.5 rounded-lg bg-destructive/10 text-xs font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-50"
+                        className="gap-1.5 rounded-full font-semibold text-danger-text hover:bg-danger-soft hover:text-danger-text"
                       >
-                        <Trash2 className="h-2 w-2" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Remove
-                      </AppButton>
+                      </Button>
                     </div>
 
                     {/* Title + amount */}
@@ -1470,16 +1484,12 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                           )
                         }
                       />
-                      <p className="font-mono text-xs text-muted-foreground">
-                        {getLocalTimezoneLabel()}
-                      </p>
+                      <p className="text-caption text-ink-3">{getLocalTimezoneLabel()}</p>
                     </div>
 
                     {/* Revision policy */}
                     <div>
-                      <p className="mb-3 text-xs font-semibold text-muted-foreground">
-                        Revision policy
-                      </p>
+                      <p className="mb-3 text-label font-semibold text-ink">Revision Policy</p>
                       <RevisionPolicyControls
                         idPrefix={`milestone-${milestone.id}`}
                         revisionPolicy={milestone.revisionPolicy}
@@ -1498,16 +1508,16 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               </div>
 
               {/* Milestone total */}
-              <div className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-                <span className="hr-text-primary font-sans font-medium">Total project budget:</span>{" "}
-                <span className="hr-text-secondary font-sans">
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 rounded-hr-md border border-line bg-surface px-4 py-3">
+                <span className="text-label font-semibold text-ink">Total Project Budget</span>
+                <span className="text-body font-bold text-ink tabular-nums">
                   {parsedMilestoneTotal.toLocaleString(undefined, { maximumFractionDigits: 7 })}{" "}
                   {formatAssetLabel(formState.asset)}
                 </span>
               </div>
 
               {errors.milestones ? (
-                <p className="mt-2 text-sm text-red-600">{errors.milestones}</p>
+                <p className="mt-2 text-body-sm text-danger-text">{errors.milestones}</p>
               ) : null}
             </section>
           ) : null}
@@ -1515,23 +1525,23 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
 
         <FormStepPanel stepId="review" isActive={stepIndex === 3} idPrefix={CREATE_JOB_ID_PREFIX}>
           <section aria-labelledby="section-review-summary">
-            <SectionDivider label="Your job at a glance" />
-            <dl className="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
+            <SectionDivider id="section-review-summary" label="Your Job at a Glance" />
+            <dl className="grid gap-3 rounded-hr-md border border-line bg-surface-sunken p-4 text-body-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted-foreground">Type</dt>
-                <dd className="hr-text-primary mt-0.5 font-medium">
-                  {isMilestoneProject ? "Milestone project" : "Quick job"}
+                <dt className="text-caption text-ink-2">Type</dt>
+                <dd className="mt-0.5 font-semibold text-ink">
+                  {isMilestoneProject ? "Milestone Project" : "Quick Job"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Title</dt>
-                <dd className="hr-text-primary mt-0.5 font-medium break-words">
+                <dt className="text-caption text-ink-2">Title</dt>
+                <dd className="mt-0.5 font-semibold break-words text-ink">
                   {formState.title.trim() || "Not filled in yet"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Budget</dt>
-                <dd className="hr-text-primary mt-0.5 font-medium">
+                <dt className="text-caption text-ink-2">Budget</dt>
+                <dd className="mt-0.5 font-semibold text-ink">
                   {isMilestoneProject
                     ? parsedMilestoneTotal.toLocaleString(undefined, { maximumFractionDigits: 7 })
                     : formState.budget.trim() || "Not filled in yet"}{" "}
@@ -1539,8 +1549,8 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Due</dt>
-                <dd className="hr-text-primary mt-0.5 font-medium">
+                <dt className="text-caption text-ink-2">Due</dt>
+                <dd className="mt-0.5 font-semibold text-ink">
                   {isMilestoneProject
                     ? `${formState.milestones.length} milestone${formState.milestones.length === 1 ? "" : "s"}, each with its own deadline`
                     : formState.deadlineAt || "Not filled in yet"}
@@ -1552,35 +1562,38 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           {/* ── Section: Escrow funding (micro gig only) ── */}
           {!isMilestoneProject ? (
             <section aria-labelledby="section-escrow">
-              <SectionDivider label="Secure the payment" />
-              <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <SectionDivider id="section-escrow" label="Fund the Payment" />
+              <div className="rounded-hr-md border border-line bg-surface-sunken p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="flex gap-1.5">
-                      <Label htmlFor="fund-escrow-now" className="text-sm font-semibold">
-                        Put the payment on hold now
+                      <Label
+                        htmlFor="fund-escrow-now"
+                        className="text-label font-semibold text-ink"
+                      >
+                        Put the Payment on Hold Now
                       </Label>
                       {walletIdentity.walletType === "passkey_smart_account" ? (
                         <HighrableV2IconNotice
                           label="Passkey payment hold funding notice"
                           tone="warning"
-                          message="Passkey accounts create and fund payment hold after posting so role checks use the passkey account address consistently."
+                          message="With a passkey account, you create and fund the payment hold after the job is posted."
                         />
                       ) : (
                         <HighrableV2IconNotice
                           label="Payment Hold funding info"
                           tone="warning"
-                          message="Setting the budget aside shows applicants you are serious and demonstrates commitment to applicants and secures the payment for the future freelancer."
+                          message="Funding now shows applicants you're serious, and the money is ready for whoever you hire."
                         />
                       )}
                     </div>
-                    <p className="hr-text-secondary mt-1 font-sans text-sm">
+                    <p className="mt-1 text-body-sm text-ink-2">
                       Set the full budget aside in a safe holding account (
                       <TermHint term="escrow">payment hold</TermHint>) while freelancers apply. It
                       is only released to the freelancer when you approve their work.
                     </p>
                     {formState.fundEscrowNow ? (
-                      <p className="mt-2 font-sans text-xs text-muted-foreground">
+                      <p className="mt-2 text-caption text-ink-2">
                         After the job is created, your wallet will ask you to approve one payment.
                       </p>
                     ) : null}
@@ -1601,22 +1614,39 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
               </div>
             </section>
           ) : (
-            <div>
-              <SectionDivider label="Secure the payment" />
-              <div className="border-l-2 border-amber-400 bg-amber-50/60 p-2 pr-3 pl-3 font-sans text-sm text-amber-800">
-                Project milestones are not paid upfront. You will choose a freelancer and secure the
-                payment for each milestone separately after applications arrive.
-              </div>
-            </div>
+            <section aria-labelledby="section-escrow">
+              <SectionDivider id="section-escrow" label="Fund the Payment" />
+              <Notice tone="info" role="note">
+                Milestones aren't paid upfront. After people apply, you choose a freelancer and fund
+                each milestone on its own.
+              </Notice>
+            </section>
           )}
 
           {/* Error summary */}
-          {errors.submit ? (
-            <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-              {errors.submit}
-            </p>
-          ) : null}
+          {errors.submit ? <Notice tone="danger">{errors.submit}</Notice> : null}
         </FormStepPanel>
+
+        {hasDraft ? (
+          <p className="text-caption text-ink-2">
+            Saved on this device.
+            {draftAttachments.length > 0
+              ? " Files aren't saved, so attach them again if you leave."
+              : null}
+            {wasRestored ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={startOver}
+                  className="font-medium text-ink underline underline-offset-2"
+                >
+                  Start Over
+                </button>
+              </>
+            ) : null}
+          </p>
+        ) : null}
 
         <FormStepNav
           activeIndex={stepIndex}
@@ -1626,21 +1656,21 @@ export function CreateJobForm({ onCreated }: { onCreated: (jobId: string) => voi
           finalAction={
             <div className="flex flex-wrap items-center justify-end gap-3">
               <EscrowActionProgress progress={escrowProgress} />
-              <AppButton
+              <Button
                 type="submit"
                 disabled={isSubmitting || !walletIdentity.isConnected}
-                className="hr-v2-button-primary rounded-lg px-6 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-full px-6 font-semibold"
               >
                 {isSubmitting
                   ? formState.fundEscrowNow
-                    ? "Posting and Funding..."
+                    ? "Posting and Funding…"
                     : "Submitting..."
                   : formState.fundEscrowNow
-                    ? "Post Job and Secure Payment"
+                    ? "Post Job and Fund Payment"
                     : isMilestoneProject
                       ? "Create Milestone Project"
                       : "Create Job"}
-              </AppButton>
+              </Button>
             </div>
           }
         />

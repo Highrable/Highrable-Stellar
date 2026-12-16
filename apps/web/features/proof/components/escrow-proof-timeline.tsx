@@ -61,10 +61,10 @@ function buildTimeline(proof: TEscrowProof): TTimelineItem[] {
   return [
     ...items,
     {
-      label: "Funds Protected",
+      label: "Payment Secured",
       description: `${formatAmount(proof.escrow.amount)} ${formatAssetLabel(
         proof.escrow.asset,
-      )} was set aside for this work.`,
+      )} went into the payment hold for this work.`,
       timestamp: proof.escrow.fundTxHash ? proof.escrow.updatedAt : undefined,
       txHash: proof.escrow.fundTxHash,
       state: getTimelineEventState("funded", proof.escrow, Boolean(proof.reputationRecord)),
@@ -84,8 +84,8 @@ function buildTimeline(proof: TEscrowProof): TTimelineItem[] {
       state: getTimelineEventState("released", proof.escrow, Boolean(proof.reputationRecord)),
     },
     {
-      label: "Review Can Be Trusted",
-      description: "Highrable can show this as a paid work record after payment release.",
+      label: "Paid Work Recorded",
+      description: "After the payment is released, Highrable records this as paid work.",
       timestamp: proof.reputationRecord?.createdAt,
       txHash: proof.reputationRecord?.txHash ?? proof.escrow.releaseTxHash,
       state: getTimelineEventState("reputation", proof.escrow, Boolean(proof.reputationRecord)),
@@ -97,30 +97,31 @@ export function EscrowProofTimeline({ proof }: { readonly proof: TEscrowProof })
   const timeline = buildTimeline(proof);
 
   return (
-    <section aria-labelledby="proof-timeline-title" className="space-y-1">
-      <h2 id="proof-timeline-title" className="hr-text-primary text-base font-semibold">
+    <section
+      aria-labelledby="proof-timeline-title"
+      className="space-y-1 rounded-hr-lg border border-line bg-surface p-5 sm:p-6"
+    >
+      <h2 id="proof-timeline-title" className="text-section-title font-semibold text-ink">
         Timeline
       </h2>
-      <p className="hr-text-secondary max-w-2xl text-sm leading-relaxed">
+      <p className="max-w-2xl text-body-sm leading-relaxed text-ink-2">
         {getPaymentProofCopy(proof.proofStatus)}
       </p>
 
-      <dl className="mt-4 grid gap-4 border-y py-3 text-sm sm:grid-cols-3">
+      <dl className="mt-4 grid gap-4 rounded-hr-md bg-surface-sunken p-4 text-body-sm sm:grid-cols-3">
         <div>
-          <dt className="flex items-center gap-2 text-xs text-[#7f7f7f]">Amount</dt>
-          <dd className="hr-text-primary font-medium">
+          <dt className="text-caption text-ink-3">Amount</dt>
+          <dd className="font-mono font-medium text-ink tabular-nums">
             {formatAmount(proof.escrow.amount)} {formatAssetLabel(proof.escrow.asset)}
           </dd>
         </div>
         <div>
-          <dt className="flex items-center gap-2 text-xs text-[#7f7f7f]">Payment status</dt>
-          <dd className="hr-text-primary font-medium">
-            {getPaymentStatusLabel(proof.escrow.status)}
-          </dd>
+          <dt className="text-caption text-ink-3">Payment Status</dt>
+          <dd className="font-medium text-ink">{getPaymentStatusLabel(proof.escrow.status)}</dd>
         </div>
         <div>
-          <dt className="flex items-center gap-2 text-xs text-[#7f7f7f]">Currency</dt>
-          <dd className="hr-text-primary font-medium">{formatAssetLabel(proof.escrow.asset)}</dd>
+          <dt className="text-caption text-ink-3">Currency</dt>
+          <dd className="font-medium text-ink">{formatAssetLabel(proof.escrow.asset)}</dd>
         </div>
       </dl>
 
@@ -130,35 +131,36 @@ export function EscrowProofTimeline({ proof }: { readonly proof: TEscrowProof })
             <div
               className={cn(
                 "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
-                item.state === "complete" && "border-emerald-200 bg-emerald-50 text-emerald-700",
-                item.state === "current" && "hr-mode-text border-highrable-orange-2/30 bg-accent",
-                item.state === "pending" && "border-[#e8e8e8] bg-[#fafafa] text-[#9f9f9f]",
+                item.state === "complete" &&
+                  "border-success-line bg-success-soft text-success-text",
+                item.state === "current" && "border-accent-line bg-accent-soft text-accent-text",
+                item.state === "pending" && "border-line bg-surface-sunken text-ink-3",
               )}
             >
               {item.state === "complete" ? (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Circle className="h-3.5 w-3.5" />
+                <Circle className="h-3.5 w-3.5" aria-hidden="true" />
               )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="hr-text-primary text-sm font-medium">{item.label}</p>
-                <p className="text-xs text-[#7f7f7f]">{formatProofDate(item.timestamp)}</p>
+                <p className="text-body-sm font-semibold text-ink">{item.label}</p>
+                <p className="text-caption text-ink-3">{formatProofDate(item.timestamp)}</p>
               </div>
-              <p className="mt-1 text-sm text-[#5f5f5f]">{item.description}</p>
+              <p className="mt-1 text-body-sm text-ink-2">{item.description}</p>
               {item.txHash ? (
                 <a
                   href={getTxExplorerUrl(item.txHash)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hr-mode-text mt-2 inline-flex items-center gap-1 text-sm font-medium hover:text-highrable-orange-4"
+                  className="mt-2 inline-flex items-center gap-1 text-body-sm font-medium text-accent-text hover:underline"
                 >
-                  View payment receipt
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  View on Stellar
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : (
-                <p className="mt-2 text-xs text-[#9f9f9f]">Receipt link not available yet.</p>
+                <p className="mt-2 text-caption text-ink-3">Receipt link not available yet.</p>
               )}
             </div>
           </li>

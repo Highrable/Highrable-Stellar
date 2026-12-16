@@ -61,7 +61,7 @@ function getReadableTransferError(error: unknown): string {
       ? error.message
       : typeof error === "string"
         ? error
-        : "Transfer failed. Please check the network status and try again.";
+        : "Transfer failed. Check the Stellar network status and try again.";
   const normalizedMessage = message.toLowerCase();
 
   if (normalizedMessage.includes("cancel") || normalizedMessage.includes("abort")) {
@@ -81,7 +81,7 @@ function getReadableTransferError(error: unknown): string {
   }
 
   if (normalizedMessage.includes("insufficient")) {
-    return "Insufficient balance.";
+    return "Not enough balance for this amount.";
   }
 
   if (normalizedMessage.includes("reconnect")) {
@@ -92,7 +92,7 @@ function getReadableTransferError(error: unknown): string {
     return message.trim();
   }
 
-  return "Transfer failed. Please check the network status and try again.";
+  return "Transfer failed. Check the Stellar network status and try again.";
 }
 
 function resolveRecipientType(address: string): TWalletTransferRecipientType | null {
@@ -124,7 +124,7 @@ export function usePasskeySmartWalletTransfer({
   }>({
     isChecking: false,
     canSend: false,
-    reason: "Checking smart account transfer readiness.",
+    reason: "Checking whether this account can send.",
     usesRelayer: null,
     feeSourceAddress: null,
   });
@@ -187,7 +187,7 @@ export function usePasskeySmartWalletTransfer({
     if (draft.recipientAddress.trim().toUpperCase() === smartAccountAddress) {
       return {
         isValid: false,
-        message: "Self-transfers are not enabled from Wallet Details.",
+        message: "You can't send to your own account.",
         recipientType,
         amountAtomic: null,
       };
@@ -208,7 +208,7 @@ export function usePasskeySmartWalletTransfer({
     if (selectedBalanceAtomic !== null && amountAtomic > selectedBalanceAtomic) {
       return {
         isValid: false,
-        message: "Insufficient balance.",
+        message: "Not enough balance for this amount.",
         recipientType,
         amountAtomic,
       };
@@ -323,7 +323,7 @@ export function usePasskeySmartWalletTransfer({
       const result = await sendPasskeySmartWalletTransfer(validatedRequest);
       if (result.status !== "success") {
         const message =
-          result.errorMessage ?? "Transfer failed. Please check the network status and try again.";
+          result.errorMessage ?? "Transfer failed. Check the Stellar network status and try again.";
         await updateTransactionStatus({
           clientRequestId,
           status: "failed",

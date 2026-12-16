@@ -20,15 +20,15 @@ export function StatusBadge({ label, ariaLabel }: IStatusBadgeProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="rounded-sm underline decoration-border decoration-dotted underline-offset-4 hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-label={accessibleLabel}
         >
           <StatusText tone={meta.tone}>{meta.label}</StatusText>
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" sideOffset={8} className="max-w-xs text-sm leading-relaxed">
-        <p className="font-medium">{meta.label}</p>
-        <p className="mt-1 text-muted-foreground">{meta.description}</p>
+      <PopoverContent side="top" sideOffset={8} className="max-w-xs text-body-sm">
+        <p className="font-semibold text-ink">{meta.label}</p>
+        <p className="mt-1 text-ink-2">{meta.description}</p>
       </PopoverContent>
     </Popover>
   );

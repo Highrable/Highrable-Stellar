@@ -135,7 +135,7 @@ describe("settlement eligibility", () => {
   it.each([
     ["disconnected wallet", { isConnected: false }, "Connect a signing-capable external"],
     ["passkey wallet", { activeWalletType: "passkey_smart_account" }, "external Stellar wallet"],
-    ["non-signing wallet", { canWriteContracts: false }, "cannot sign"],
+    ["non-signing wallet", { canWriteContracts: false }, "can't sign"],
     ["wrong network", { isTestnet: false }, "Switch wallet network"],
     ["different connected address", { connectedWalletAddress: `G${"B".repeat(55)}` }, "Reconnect"],
     ["different verified session", { verifiedWallet: `G${"B".repeat(55)}` }, "Authenticate"],
@@ -186,14 +186,14 @@ describe("settlement eligibility", () => {
         ...baseInput,
         detail: { ...baseDetail, escrow: null },
       }).blockingReason,
-    ).toContain("mirror is missing");
+    ).toContain("no saved copy");
 
     expect(
       deriveSettlementEligibility({
         ...baseInput,
         detail: { ...baseDetail, escrow: { status: "funded" } },
       }).blockingReason,
-    ).toContain("mirror is disputed");
+    ).toContain("shows Disputed");
   });
 
   it.each(["started", "signed", "submission_unknown", "submitted"] as const)(

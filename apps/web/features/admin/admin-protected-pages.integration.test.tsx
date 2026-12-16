@@ -84,13 +84,6 @@ vi.mock("@/features/disputes", () => ({
     createElement("span", undefined, status),
 }));
 
-vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", undefined, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", undefined, children),
-}));
-
 vi.mock("@repo/ui/components/ui/button", () => ({
   Button: ({
     asChild,
@@ -130,6 +123,8 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/core/config/stellar-contracts", () => ({
+  STABLECOIN_ASSET_CODE: "USDC",
+  STABLECOIN_ISSUER: `G${"B".repeat(55)}`,
   getRequiredAdminContractConfig: () => ({
     rpcUrl: "http://localhost",
     network: "testnet",
@@ -188,6 +183,11 @@ type TAdminEscrow = NonNullable<IAdminDisputeDetail["escrow"]>;
 
 function syntheticId<TTable extends TConvexTableName>(value: string): TConvexId<TTable> {
   return value as TConvexId<TTable>;
+}
+
+async function settleFromPanel(): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: "Review Settlement" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Settle Dispute" }));
 }
 
 function response(body: unknown, status = 200): Response {
@@ -779,7 +779,7 @@ describe("protected administrator pages", () => {
     const detail = renderPage("detail", queue.queryClient);
     expect(await screen.findByRole("link", { name: "Open case-proof.pdf" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Update Status" }));
-    expect(await screen.findByRole("heading", { name: "Admin Access Forbidden" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No Admin Access" })).toBeTruthy();
     expect(screen.queryByText("case-proof.pdf")).toBeNull();
     expect(vi.mocked(resolveDisputeOnChain)).not.toHaveBeenCalled();
     expect(resolutionRequests).toHaveLength(0);
@@ -803,12 +803,12 @@ describe("protected administrator pages", () => {
       },
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
     expect(await screen.findByText(/Settlement is unresolved/)).toBeTruthy();
     expect(
       screen.queryByText("Dispute settlement was verified on Stellar and recorded."),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Resolve On-Chain" }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "Review Settlement" }).hasAttribute("disabled")).toBe(
       true,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Reconcile" }));
@@ -839,7 +839,7 @@ describe("protected administrator pages", () => {
       await screen.findByText("Dispute settlement was verified on Stellar and recorded."),
     ).toBeTruthy();
     expect(await screen.findByText("Verified client refund recorded.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Resolve On-Chain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reconcile" })).toBeNull();
     expect(resolutionRequests.map((request) => request.phase)).toEqual([
       "started",
@@ -870,7 +870,7 @@ describe("protected administrator pages", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderPage("detail");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+    await settleFromPanel();
 
     expect(
       await screen.findByText(/The connected wallet is not an active on-chain dispute admin\./),
@@ -893,11 +893,11 @@ describe("protected administrator pages", () => {
       vi.stubGlobal("fetch", fetchMock);
       const rendered = renderPage("detail");
 
-      fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       expect(screen.queryByText("Protected detail record")).toBeNull();
@@ -957,7 +957,7 @@ describe("protected administrator pages", () => {
         });
       vi.stubGlobal("fetch", fetchMock);
       const rendered = renderPage("detail");
-      fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
       await waitFor(() =>
         expect(
           pauseAt === "membership"
@@ -1060,7 +1060,7 @@ describe("protected administrator pages", () => {
         });
       vi.stubGlobal("fetch", fetchMock);
       const rendered = renderPage("detail");
-      fireEvent.click(await screen.findByRole("button", { name: "Resolve On-Chain" }));
+      await settleFromPanel();
       await waitFor(() =>
         expect(
           pauseAt !== "signed_recording"
@@ -1180,7 +1180,7 @@ describe("protected administrator pages", () => {
       expect(screen.getByText("Not linked")).toBeTruthy();
       expect(screen.getByText(c07ClientOpeningEvent.message)).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Resolve On-Chain" }).hasAttribute("disabled"),
+        screen.getByRole("button", { name: "Review Settlement" }).hasAttribute("disabled"),
       ).toBe(true);
       clientDetail.unmount();
 
@@ -1196,7 +1196,7 @@ describe("protected administrator pages", () => {
       expect(screen.getByText(c07Milestone.title)).toBeTruthy();
       expect(screen.getByText(c07FreelancerOpeningEvent.message)).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Resolve On-Chain" }).hasAttribute("disabled"),
+        screen.getByRole("button", { name: "Review Settlement" }).hasAttribute("disabled"),
       ).toBe(true);
 
       expect(fetchMock.mock.calls.every(([, init]) => !init?.method || init.method === "GET")).toBe(
@@ -1238,7 +1238,7 @@ describe("protected administrator pages", () => {
       await screen.findByText("Dispute detail could not be verified for consistency."),
     ).toBeTruthy();
     expect(screen.queryByText(c07ClientDisputeDocument.title)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Resolve On-Chain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review Settlement" })).toBeNull();
     expect(screen.getByRole("link", { name: "Return to the dispute queue" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry read" })).toBeTruthy();
 
@@ -1361,7 +1361,7 @@ describe("protected administrator pages", () => {
 
   it.each([
     ["queue", 401, "Authentication Required"],
-    ["detail", 403, "Admin Access Forbidden"],
+    ["detail", 403, "No Admin Access"],
   ] as const)(
     "removes cached protected %s data after a page-level %s",
     async (page, status, heading) => {
@@ -1430,7 +1430,7 @@ describe("protected administrator pages", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       await waitFor(() => {
@@ -1663,7 +1663,7 @@ describe("protected administrator pages", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: status === 401 ? "Authentication Required" : "Admin Access Forbidden",
+          name: status === 401 ? "Authentication Required" : "No Admin Access",
         }),
       ).toBeTruthy();
       expect(screen.queryByText("Protected queue record")).toBeNull();
@@ -1711,7 +1711,7 @@ describe("protected administrator pages", () => {
     await waitFor(() => expect(membershipReads).toBe(3));
     expect(screen.getByText("Protected queue record")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Authentication Required" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Admin Access Forbidden" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "No Admin Access" })).toBeNull();
   });
 
   it("retries only retryable queue reads and performs no writes", async () => {

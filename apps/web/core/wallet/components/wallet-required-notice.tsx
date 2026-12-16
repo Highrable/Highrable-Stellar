@@ -14,11 +14,11 @@ export function WalletRequiredNotice({
   return (
     <div className="max-w-lg space-y-4 py-6">
       <div className="space-y-1">
-        <h1 className="hr-text-primary font-sans text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="hr-text-secondary font-sans text-sm leading-relaxed">{description}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        <p className="text-body-sm leading-relaxed text-ink-2">{description}</p>
       </div>
       <WalletConnectTrigger />
-      <p className="hr-text-muted font-sans text-xs leading-relaxed">
+      <p className="text-caption leading-relaxed text-ink-3">
         Your <TermHint term="wallet">wallet</TermHint> is your Highrable account. There is no
         password to remember.
       </p>

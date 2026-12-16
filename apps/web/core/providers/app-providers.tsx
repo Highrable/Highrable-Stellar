@@ -1,6 +1,6 @@
 "use client";
 
-import { HighrableDebugger } from "@/core/debugger/highrable-debugger";
+import { isHighrableDebuggerEnabled } from "@/core/debugger/highrable-debugger-visibility";
 import { SocialSessionProvider } from "@/features/newsfeed/session";
 import { OnboardingRouteGuard } from "@/features/onboarding/components/onboarding-route-guard";
 import { getConvexClient } from "@repo/convex-client";
@@ -9,9 +9,10 @@ import { ConvexProvider } from "convex/react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-const WalletProvider = dynamic(
-  () => import("@/core/providers/wallet-provider").then((module) => module.WalletProvider),
-  { ssr: false },
+import { WalletProvider } from "./wallet-provider";
+
+const HighrableDebugger = dynamic(() =>
+  import("@/core/debugger/highrable-debugger").then((module) => module.HighrableDebugger),
 );
 
 /** Composes shared UI concerns with Highrable's wallet runtime. */
@@ -25,7 +26,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
           <SocialSessionProvider>
             <OnboardingRouteGuard>{children}</OnboardingRouteGuard>
           </SocialSessionProvider>
-          <HighrableDebugger />
+          {isHighrableDebuggerEnabled() ? <HighrableDebugger /> : null}
         </UiProviders>
       </WalletProvider>
     </ConvexProvider>

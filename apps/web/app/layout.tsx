@@ -7,12 +7,32 @@ import {
   SEO_CONFIG,
   SeoJsonLd,
 } from "@/core/seo";
-import { AppShell } from "@/features/common";
+import { AppShell } from "@/features/common/components/layout/app-shell";
 import { Analytics } from "@vercel/analytics/next";
 import "@repo/ui/globals.css";
+import localFont from "next/font/local";
+
 import type { Metadata } from "next";
 
 import "./globals.css";
+
+// App-wide fonts. The variables feed --hr-font-sans / --hr-font-mono in @repo/ui tokens.css.
+// They ship with the app (see app/fonts/README.md) so the build never fetches from Google Fonts.
+const plusJakartaSans = localFont({
+  src: "./fonts/PlusJakartaSans-Variable.woff2",
+  weight: "200 800",
+  display: "swap",
+  variable: "--font-jakarta",
+  fallback: ["system-ui", "sans-serif"],
+});
+
+const jetBrainsMono = localFont({
+  src: "./fonts/JetBrainsMono-Regular.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-jetbrains",
+  fallback: ["ui-monospace", "monospace"],
+});
 
 export const metadata: Metadata = {
   metadataBase: SEO_CONFIG.siteUrl,
@@ -52,7 +72,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
+    >
       <body>
         <AppProviders>
           <SeoJsonLd id="website-json-ld" data={buildWebsiteJsonLd()} />

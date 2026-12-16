@@ -90,7 +90,7 @@ type TSettlementExecutionToken = {
 const PHASE_LABELS: Record<TAdminSettlementPhase, string> = {
   idle: "Settlement ready",
   preparing: "Preparing settlement",
-  simulation: "Simulating transaction",
+  simulation: "Checking transaction",
   signing: "Waiting for wallet signature",
   recording_signed_identity: "Recording signed transaction",
   submission: "Submitting transaction",
@@ -141,7 +141,7 @@ function assertWalletExecutionReady(params: {
     throw new Error(`Switch wallet network to Stellar ${params.network}.`);
   }
   if (params.canWriteContracts === false) {
-    throw new Error("Current wallet cannot sign escrow contract actions.");
+    throw new Error("This wallet can't sign escrow contract actions.");
   }
 }
 
@@ -264,7 +264,9 @@ export function useAdminSettlement(params: IUseAdminSettlementParams): IUseAdmin
   const assertExecutionCurrent = useCallback(
     (token: TSettlementExecutionToken): void => {
       if (!isExecutionCurrent(token)) {
-        throw new Error("Settlement execution context changed; stopping the obsolete attempt.");
+        throw new Error(
+          "The case changed during settlement, so it stopped. Reconcile, then try again.",
+        );
       }
     },
     [isExecutionCurrent],
@@ -309,11 +311,11 @@ export function useAdminSettlement(params: IUseAdminSettlementParams): IUseAdmin
 
       if (detailResult.status === "rejected") {
         setRefreshError(
-          "Settlement state changed, but the dispute detail could not be refreshed. Retry the read; settlement will not be repeated.",
+          "Settlement saved, but the page didn't refresh. Refresh it. Settlement won't run twice.",
         );
       } else if (queueResult.status === "rejected") {
         setRefreshError(
-          "Settlement state changed, but the dispute queue could not be refreshed. Retry the read; settlement will not be repeated.",
+          "Settlement saved, but the queue didn't refresh. Refresh it. Settlement won't run twice.",
         );
       } else {
         setRefreshError(null);

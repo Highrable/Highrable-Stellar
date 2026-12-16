@@ -14,7 +14,7 @@ import { api } from "@repo/convex-client";
 import { HighrableV2Badge } from "@repo/ui/components/highrable/v2-marketing";
 import { V2_BUTTON_PRIMARY_CLASS } from "@repo/ui/components/highrable/v2-theme";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   Sheet,
   SheetClose,
@@ -639,7 +639,7 @@ function MessageComposer({
         <div className="max-h-72 overflow-y-auto rounded-2xl border border-border bg-muted p-3">
           <div className="mb-2 flex items-center justify-between px-1">
             <p className="hr-text-muted text-xs">Attachments</p>
-            <AppButton
+            <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -648,7 +648,7 @@ function MessageComposer({
               aria-label="Hide attachments"
             >
               <X className="h-4 w-4" />
-            </AppButton>
+            </Button>
           </div>
           <AttachmentUploader
             value={attachments}
@@ -661,7 +661,7 @@ function MessageComposer({
       ) : null}
 
       <div className="flex items-end gap-2 rounded-2xl border border-input bg-muted/40 p-1.5 focus-within:ring-2 focus-within:ring-ring/40">
-        <AppButton
+        <Button
           type="button"
           variant="ghost"
           size="icon"
@@ -675,7 +675,7 @@ function MessageComposer({
           aria-label={showAttachments ? "Hide attachment uploader" : "Show attachment uploader"}
         >
           <Paperclip className="h-4 w-4" />
-        </AppButton>
+        </Button>
         <Textarea
           value={body}
           disabled={disabled || isSending}
@@ -690,7 +690,7 @@ function MessageComposer({
           maxLength={MAX_MESSAGE_BODY_LENGTH}
           className="max-h-28 min-h-10 flex-1 resize-none border-0 bg-transparent px-3 py-2 text-sm leading-5 shadow-none focus-visible:ring-0"
         />
-        <AppButton
+        <Button
           type="button"
           disabled={disabled || isSending || hasUploadingAttachments || !canSend}
           onClick={() => void handleSend()}
@@ -701,7 +701,7 @@ function MessageComposer({
           aria-label="Send message"
         >
           {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        </AppButton>
+        </Button>
       </div>
       {readyAttachmentIds.length > 0 && !showAttachments ? (
         <p className="hr-mode-text px-12 text-[0.7rem]">
@@ -719,7 +719,7 @@ function MessageComposer({
               {getReplyPreview(replyToMessage)}
             </p>
           </div>
-          <AppButton
+          <Button
             type="button"
             variant="ghost"
             size="icon"
@@ -728,7 +728,7 @@ function MessageComposer({
             aria-label="Cancel reply"
           >
             <X className="h-3.5 w-3.5" />
-          </AppButton>
+          </Button>
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-3 px-12">
@@ -850,7 +850,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <AppButton
+        <Button
           type="button"
           data-product-ui="preserve"
           aria-label="Open work chat"
@@ -861,7 +861,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
         >
           <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
           Messages
-        </AppButton>
+        </Button>
       </SheetTrigger>
       <SheetContent
         data-product-ui="preserve"
@@ -884,7 +884,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
             </SheetDescription>
           </div>
           <SheetClose asChild>
-            <AppButton
+            <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -892,7 +892,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
               aria-label="Close work chat"
             >
               <X className="h-4 w-4" />
-            </AppButton>
+            </Button>
           </SheetClose>
         </SheetHeader>
 
@@ -923,14 +923,9 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
               >
                 {messageStatus === "CanLoadMore" ? (
                   <div className="text-center">
-                    <AppButton
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => loadMore(50)}
-                    >
+                    <Button type="button" variant="outline" size="sm" onClick={() => loadMore(50)}>
                       Load older messages
-                    </AppButton>
+                    </Button>
                   </div>
                 ) : null}
                 {messageStatus === "LoadingMore" ? (

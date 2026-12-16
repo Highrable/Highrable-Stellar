@@ -3,8 +3,8 @@
 import { AttachmentUploader } from "@/features/attachments/components";
 import { getReadableAttachmentError } from "@/features/attachments/lib";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
-import { Textarea } from "@repo/ui/components/ui/textarea";
+import { TextArea } from "@repo/ui/components/highrable/forms/text-input";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import React, { useId } from "react";
 
@@ -54,28 +54,25 @@ export function DisputeEvidenceComposer({
     } catch (caughtError) {
       session.completeSubmission({
         succeeded: false,
-        error: getReadableAttachmentError(
-          caughtError,
-          "Evidence could not be added. Please retry.",
-        ),
+        error: getReadableAttachmentError(caughtError, "Evidence wasn't added. Try again."),
       });
     }
   };
 
   return (
     <form
-      className="space-y-3 rounded-lg border p-4"
+      className="grid min-w-0 content-start gap-3 rounded-hr-lg border border-line bg-surface p-4"
       aria-describedby={error ? errorId : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         void handleSubmit();
       }}
     >
-      <h2 className="hr-text-primary text-sm font-semibold">Add Evidence</h2>
-      <label className="block text-sm text-[#3f3f3f]" htmlFor="dispute-evidence-message">
-        Note (optional)
+      <h2 className="m-0 text-card-title text-ink">Add Evidence</h2>
+      <label className="text-label text-ink" htmlFor="dispute-evidence-message">
+        Note (Optional)
       </label>
-      <Textarea
+      <TextArea
         id="dispute-evidence-message"
         value={message}
         maxLength={4_000}
@@ -97,18 +94,20 @@ export function DisputeEvidenceComposer({
         context="dispute"
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-red-700">
+        <p id={errorId} role="alert" className="m-0 text-body-sm text-danger-text">
           {error}
         </p>
       ) : null}
-      <AppButton
+      <Button
         type="submit"
+        variant="primary"
+        className="w-fit"
         disabled={
           isSubmitting || attachments.some((attachment) => attachment.status === "uploading")
         }
       >
-        {isSubmitting ? "Adding evidence..." : "Add Evidence"}
-      </AppButton>
+        {isSubmitting ? "Adding Evidence…" : "Add Evidence"}
+      </Button>
     </form>
   );
 }

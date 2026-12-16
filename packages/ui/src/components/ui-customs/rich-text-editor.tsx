@@ -184,10 +184,15 @@ export function RichTextEditor({
   }, [value]);
 
   return (
-    <div className={cn("rounded-xl border border-border bg-background", className)}>
+    <div
+      className={cn(
+        "overflow-hidden rounded-hr-md border border-line bg-surface transition-shadow focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/20",
+        className,
+      )}
+    >
       <div
         id={toolbarId}
-        className="rich-text-toolbar flex flex-wrap items-center gap-1 border-b border-[#f3f4f6] px-2 py-2"
+        className="rich-text-toolbar flex flex-wrap items-center gap-1 border-b border-line bg-surface-sunken px-2 py-2"
       >
         <span className="ql-formats flex items-center gap-1">
           <button type="button" className="ql-bold" aria-label="Bold" />
@@ -212,8 +217,8 @@ export function RichTextEditor({
 
       <div
         className={cn(
-          "rich-text-editor min-h-32 [&_.ql-container]:border-0 [&_.ql-editor]:min-h-32 [&_.ql-editor]:px-3 [&_.ql-editor]:py-2.5 [&_.ql-editor]:text-sm [&_.ql-editor]:leading-6 [&_.ql-editor.ql-blank::before]:right-3 [&_.ql-editor.ql-blank::before]:left-3 [&_.ql-editor.ql-blank::before]:text-[#9ca3af]",
-          disabled && "bg-muted opacity-80",
+          "rich-text-editor min-h-32 [&_.ql-container]:border-0 [&_.ql-editor]:min-h-32 [&_.ql-editor]:px-3 [&_.ql-editor]:py-2.5 [&_.ql-editor]:text-body [&_.ql-editor]:leading-6 [&_.ql-editor]:text-ink [&_.ql-editor.ql-blank::before]:right-3 [&_.ql-editor.ql-blank::before]:left-3 [&_.ql-editor.ql-blank::before]:text-ink-3",
+          disabled && "bg-surface-sunken opacity-80",
           editorClassName,
         )}
       >

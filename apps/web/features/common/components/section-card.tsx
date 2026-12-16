@@ -17,7 +17,10 @@ interface ISectionCardProps {
   readonly id?: string;
 }
 
-/** Bordered container with a plain title row. Use for content that needs its own boundary. */
+/**
+ * Bordered container with a plain title row. Use for content that needs its own boundary.
+ * @deprecated Use `Card` from `@repo/ui/components/highrable/core/card` instead (pages switch in Step 5).
+ */
 export function SectionCard({
   title,
   description,
@@ -31,17 +34,18 @@ export function SectionCard({
   return (
     <section
       id={id}
-      className={cn("hr-card-surface overflow-hidden text-card-foreground", className)}
+      className={cn(
+        "overflow-hidden rounded-hr-lg border border-line bg-surface text-ink",
+        className,
+      )}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0">
-          <h2 className="hr-text-primary flex items-center gap-2 font-sans text-sm font-semibold">
-            {Icon ? <Icon className="hr-text-muted h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+          <h2 className="flex items-center gap-2 text-card-title text-ink">
+            {Icon ? <Icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" /> : null}
             {title}
           </h2>
-          {description ? (
-            <p className="hr-text-secondary mt-0.5 font-sans text-xs leading-snug">{description}</p>
-          ) : null}
+          {description ? <p className="mt-0.5 text-caption text-ink-2">{description}</p> : null}
         </div>
         {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
       </header>
@@ -58,7 +62,10 @@ interface ISectionHeadingProps {
   readonly className?: string;
 }
 
-/** Heading for a group of items that sits on the page rather than inside a container. */
+/**
+ * Heading for a group of items that sits on the page rather than inside a container.
+ * @deprecated Use `SectionHeading` from `@repo/ui/components/highrable/core/section-heading` instead.
+ */
 export function SectionHeading({
   title,
   description,
@@ -69,12 +76,12 @@ export function SectionHeading({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="hr-text-primary flex items-center gap-2 font-sans text-base font-semibold">
-          {Icon ? <Icon className="hr-text-muted h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+          {Icon ? <Icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" /> : null}
           {title}
         </h2>
         {description ? (
-          <p className="hr-text-secondary mt-0.5 font-sans text-sm leading-snug">{description}</p>
+          <p className="mt-0.5 text-body-sm leading-snug text-ink-2">{description}</p>
         ) : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}

@@ -42,13 +42,6 @@ vi.mock("@/features/disputes", () => ({
     createElement("span", null, status),
 }));
 
-vi.mock("@repo/ui/components/highrable/v2-marketing", () => ({
-  HighrableV2Metric: ({ label, value }: { readonly label: string; readonly value: ReactNode }) =>
-    createElement("div", null, `${label}: ${value}`),
-  SectionLabel: ({ children }: { readonly children?: ReactNode }) =>
-    createElement("span", null, children),
-}));
-
 vi.mock("@repo/ui/components/ui/button", () => ({
   Button: ({
     asChild,
@@ -161,7 +154,7 @@ describe("AdminDisputesPage", () => {
 
     renderQueue();
 
-    expect(screen.getByRole("alert").textContent).toContain("Loading disputes");
+    expect(screen.getByRole("status").textContent).toContain("Loading disputes");
     expect(screen.queryByText(/Visible disputes:/)).toBeNull();
 
     resolveResponse(response({ disputes: [], admins: [] }));
@@ -387,7 +380,7 @@ describe("AdminDisputesPage", () => {
     fireEvent.change(assignment, { target: { value: secondAdminWallet } });
 
     expect(await screen.findByText("Case assignment updated.")).toBeTruthy();
-    expect(screen.getByText(`Assigned: ${secondAdminWallet}`)).toBeTruthy();
+    expect(screen.getByTitle(secondAdminWallet)).toBeTruthy();
     expect(invalidateSpy).toHaveBeenNthCalledWith(1, {
       queryKey: ["admin", "disputes", ownerWallet],
       refetchType: "none",
@@ -452,9 +445,9 @@ describe("AdminDisputesPage", () => {
     const assignment = await screen.findByLabelText("Assign DSP-001");
     fireEvent.change(assignment, { target: { value: secondAdminWallet } });
 
-    expect(await screen.findByText(/assignment was saved/)).toBeTruthy();
+    expect(await screen.findByText(/Assignment saved/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry read" }));
-    expect(await screen.findByText(`Assigned: ${secondAdminWallet}`)).toBeTruthy();
+    expect(await screen.findByTitle(secondAdminWallet)).toBeTruthy();
     expect(
       fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/assignment")),
     ).toHaveLength(1);

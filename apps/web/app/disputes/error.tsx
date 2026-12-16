@@ -18,7 +18,7 @@ export default function DisputesError({ reset }: { readonly reset: () => void })
   return (
     <div className="mx-auto max-w-5xl">
       <RouteCallout tone="danger" role="alert">
-        <span>Unable to load disputes. Please try again.</span>
+        <span>Couldn't load disputes. Try again.</span>
         <button type="button" className="ml-3 underline" onClick={reset}>
           Retry
         </button>

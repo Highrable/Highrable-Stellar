@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteEmptyState } from "@/features/common";
 import {
   LoadMoreButton,
   WorkList,
@@ -14,6 +13,8 @@ import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { DeadlineBadge } from "@/features/deadlines";
 import { JobSafetyBadge } from "@/features/marketplace/components/job-safety-badge";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Briefcase } from "lucide-react";
 import React from "react";
 
 function formatDateTime(timestamp: number): string {
@@ -30,8 +31,9 @@ export function OngoingJobsSection() {
 
   if (items.length === 0) {
     return (
-      <RouteEmptyState
-        title="Nothing in progress"
+      <EmptyState
+        icon={Briefcase}
+        title="Nothing in Progress"
         description="Jobs appear here once a client picks you and sets the payment aside."
       />
     );

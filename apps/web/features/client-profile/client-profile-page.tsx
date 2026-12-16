@@ -7,12 +7,13 @@ import { ClientTrustProfileHeader } from "@/features/client-profile/components/c
 import { EditClientProfileForm } from "@/features/client-profile/components/edit-client-profile-form";
 import { getClientTrustIndicator } from "@/features/client-profile/lib/client-trust";
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
-import { RouteEmptyState } from "@/features/common/components/layout/route-surface";
 import { isSameWallet } from "@/features/marketplace/lib/wallet";
 import { ModeSwitchCard } from "@/features/mode";
 import { ProfessionalActivity } from "@/features/newsfeed/profile";
 import { api } from "@repo/convex-client";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
 import { useQuery } from "convex/react";
+import { UserRoundX } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { TClientTrustProfileResponse } from "@/features/client-profile/types";
@@ -39,8 +40,10 @@ export function ClientProfilePage({ walletAddress }: { readonly walletAddress: s
 
   if (!hasWalletAddress) {
     return (
-      <RouteEmptyState
-        title="Client profile not found"
+      <EmptyState
+        icon={UserRoundX}
+        size="page"
+        title="Client Profile Not Found"
         description="Check the wallet address and try again."
       />
     );
@@ -52,8 +55,10 @@ export function ClientProfilePage({ walletAddress }: { readonly walletAddress: s
 
   if (profileData === null) {
     return (
-      <RouteEmptyState
-        title="Client profile not found"
+      <EmptyState
+        icon={UserRoundX}
+        size="page"
+        title="Client Profile Not Found"
         description="This wallet does not have a public client profile yet."
       />
     );
@@ -76,7 +81,7 @@ export function ClientProfilePage({ walletAddress }: { readonly walletAddress: s
         <img
           src={socialProfile.details.coverUrl}
           alt="Profile cover"
-          className="h-40 w-full rounded-xl border border-border object-cover sm:h-56"
+          className="h-40 w-full rounded-hr-lg border border-line object-cover sm:h-56"
         />
       )}
       <ClientTrustProfileHeader
@@ -90,7 +95,7 @@ export function ClientProfilePage({ walletAddress }: { readonly walletAddress: s
         onEdit={() => setIsEditing(true)}
       />
       {socialProfile?.details?.headline && (
-        <p className="text-lg">{socialProfile.details.headline}</p>
+        <p className="text-body text-ink-2">{socialProfile.details.headline}</p>
       )}
 
       {canEdit ? (

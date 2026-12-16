@@ -5,6 +5,7 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
 import { ModeSwitchCard } from "@/features/mode";
 import { api, type TConvexId } from "@repo/convex-client";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
@@ -264,6 +265,7 @@ function ProfileEditor({ token, details }: { token: string; details: Details }) 
   const save = useMutation(api.newsfeed.mutations.saveProfile);
   const remove = useMutation(api.newsfeed.mutations.deleteProfile);
   const [open, setOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [workHistory, setWorkHistory] = useState<WorkItem[]>(details.workHistory);
@@ -324,10 +326,7 @@ function ProfileEditor({ token, details }: { token: string; details: Details }) 
     }
   }
   async function deleteProfile() {
-    if (
-      !window.confirm("Delete your professional profile details? Your newsfeed posts will remain.")
-    )
-      return;
+    setConfirmingDelete(false);
     setBusy(true);
     setError("");
     try {
@@ -351,6 +350,15 @@ function ProfileEditor({ token, details }: { token: string; details: Details }) 
       >
         {open ? "Close editor" : "Edit profile"}
       </Button>
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title="Delete Your Professional Profile?"
+        description="Your professional profile details are deleted. Your newsfeed posts will remain."
+        confirmLabel="Delete Profile"
+        tone="danger"
+        onConfirm={() => void deleteProfile()}
+      />
       {open && (
         <form
           className="mt-5 space-y-6 border-t pt-5"
@@ -783,7 +791,7 @@ function ProfileEditor({ token, details }: { token: string; details: Details }) 
               variant="ghost"
               className="text-destructive"
               disabled={busy}
-              onClick={() => void deleteProfile()}
+              onClick={() => setConfirmingDelete(true)}
             >
               Delete professional profile
             </Button>

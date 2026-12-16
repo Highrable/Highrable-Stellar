@@ -1,5 +1,5 @@
 import { buildPageMetadata, getStaticSeoRoute } from "@/core/seo";
-import { MarketplacePage } from "@/features/marketplace";
+import { MarketplacePage } from "@/features/marketplace/marketplace-page";
 
 import type { Metadata } from "next";
 

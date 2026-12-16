@@ -3,7 +3,7 @@
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
 import { useDashboardMode } from "@/features/dashboard/hooks/use-dashboard-mode";
 import { useDashboardRole } from "@/features/dashboard/hooks/use-dashboard-role";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import type { ReactNode } from "react";
@@ -18,14 +18,6 @@ interface IAppModeContextValue {
 
 const AppModeContext = createContext<IAppModeContextValue | null>(null);
 
-function readRequestedMode(): TAppMode | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  return parseAppMode(new URLSearchParams(window.location.search).get(MODE_QUERY_PARAM));
-}
-
 /**
  * Holds the one place that says whether the person is currently acting as a freelancer or a
  * client. The choice is remembered per wallet (same storage key the dashboard already used).
@@ -34,11 +26,9 @@ function readRequestedMode(): TAppMode | null {
  */
 export function AppModeProvider({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const walletIdentity = useHighrableWalletIdentity();
   const { role } = useDashboardRole();
-  // Read on first render so the page never flashes the wrong mode.
-  const [preferredMode, setPreferredMode] = useState<TAppMode | null>(readRequestedMode);
+  const [preferredMode, setPreferredMode] = useState<TAppMode | null>(null);
   const { selectedMode, isReady, setSelectedMode } = useDashboardMode({
     role,
     address: walletIdentity.walletAddress ?? null,
@@ -48,7 +38,8 @@ export function AppModeProvider({ children }: { readonly children: ReactNode }) 
 
   // Pick up the request on later in-app navigations too, then drop it from the address bar.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
     const requested = parseAppMode(params.get(MODE_QUERY_PARAM));
 
     if (!params.has(MODE_QUERY_PARAM)) {
@@ -60,9 +51,8 @@ export function AppModeProvider({ children }: { readonly children: ReactNode }) 
     }
 
     params.delete(MODE_QUERY_PARAM);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [pathname, router]);
+    window.history.replaceState(null, "", url);
+  }, [pathname]);
 
   const setMode = useCallback(
     (mode: TAppMode) => {

@@ -5,6 +5,16 @@ import * as React from "react";
 import { useMediaQuery } from "../../hooks/use-media-query";
 import { cn } from "../../lib/utils";
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import {
   Drawer,
   DrawerClose,
   DrawerContent,
@@ -14,16 +24,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "../ui/drawer";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "./dialog";
 
 /**
  * Responsive Dialog/Drawer component that automatically switches between
@@ -41,6 +41,7 @@ interface ResponsiveDialogProps {
   readonly onOpenChange?: (open: boolean) => void;
   readonly children: React.ReactNode;
   readonly breakpoint?: string; // Default: "(min-width: 768px)"
+  readonly repositionDrawerInputs?: boolean;
 }
 
 interface ResponsiveDialogTriggerProps extends React.ComponentPropsWithoutRef<
@@ -81,7 +82,10 @@ interface ResponsiveDialogBodyProps {
  * Root component - wraps both Dialog and Drawer
  */
 const ResponsiveDialog = React.forwardRef<HTMLDivElement, ResponsiveDialogProps>(
-  ({ open, onOpenChange, children, breakpoint = "(min-width: 768px)" }, _ref) => {
+  (
+    { open, onOpenChange, children, breakpoint = "(min-width: 768px)", repositionDrawerInputs },
+    _ref,
+  ) => {
     const isDesktop = useMediaQuery(breakpoint);
     const [internalOpen, setInternalOpen] = React.useState(false);
 
@@ -99,7 +103,11 @@ const ResponsiveDialog = React.forwardRef<HTMLDivElement, ResponsiveDialogProps>
     }
 
     return (
-      <Drawer open={controlledOpen} onOpenChange={handleOpenChange}>
+      <Drawer
+        open={controlledOpen}
+        onOpenChange={handleOpenChange}
+        repositionInputs={repositionDrawerInputs}
+      >
         {children}
       </Drawer>
     );
@@ -135,7 +143,7 @@ const ResponsiveDialogContent = React.forwardRef<HTMLDivElement, ResponsiveDialo
         <DialogContent
           ref={ref}
           className={cn(
-            "max-h-[min(90vh,calc(100vh-4rem))] w-[calc(100vw-2rem)] flex flex-col",
+            "flex max-h-[min(90vh,calc(100vh-4rem))] w-[calc(100vw-2rem)] flex-col gap-0 p-0",
             className,
           )}
         >
@@ -145,7 +153,7 @@ const ResponsiveDialogContent = React.forwardRef<HTMLDivElement, ResponsiveDialo
     }
 
     return (
-      <DrawerContent ref={ref} className={cn("max-h-[90dvh] flex flex-col", className)}>
+      <DrawerContent ref={ref} className={cn("flex max-h-[92dvh] flex-col", className)}>
         {children}
       </DrawerContent>
     );
@@ -162,13 +170,18 @@ const ResponsiveDialogHeader = ({ className, ...props }: ResponsiveDialogHeaderP
   if (isDesktop) {
     return (
       <DialogHeader
-        className={cn("border-b border-border px-5 py-4 sm:px-6", className)}
+        className={cn("shrink-0 gap-1.5 border-b border-border px-6 pt-6 pr-16 pb-5", className)}
         {...props}
       />
     );
   }
 
-  return <DrawerHeader className={cn("border-b border-border text-left", className)} {...props} />;
+  return (
+    <DrawerHeader
+      className={cn("shrink-0 gap-1 border-b border-border px-5 pt-3 pb-4 text-left", className)}
+      {...props}
+    />
+  );
 };
 ResponsiveDialogHeader.displayName = "ResponsiveDialogHeader";
 
@@ -183,7 +196,7 @@ const ResponsiveDialogTitle = React.forwardRef<HTMLHeadingElement, ResponsiveDia
       return (
         <DialogTitle
           ref={ref}
-          className={cn("text-xl font-bold font-sans leading-none tracking-tight", className)}
+          className={cn("font-sans text-xl leading-tight font-bold tracking-tight", className)}
           {...props}
         />
       );
@@ -192,7 +205,7 @@ const ResponsiveDialogTitle = React.forwardRef<HTMLHeadingElement, ResponsiveDia
     return (
       <DrawerTitle
         ref={ref}
-        className={cn("text-lg font-bold font-sans leading-none tracking-tight", className)}
+        className={cn("font-sans text-lg leading-tight font-bold tracking-tight", className)}
         {...props}
       />
     );
@@ -213,7 +226,7 @@ const ResponsiveDialogDescription = React.forwardRef<
     return (
       <DialogDescription
         ref={ref}
-        className={cn("text-sm font-sans text-muted-foreground", className)}
+        className={cn("font-sans text-sm leading-relaxed text-muted-foreground", className)}
         {...props}
       />
     );
@@ -222,7 +235,7 @@ const ResponsiveDialogDescription = React.forwardRef<
   return (
     <DrawerDescription
       ref={ref}
-      className={cn("text-sm font-sans text-muted-foreground", className)}
+      className={cn("font-sans text-sm leading-relaxed text-muted-foreground", className)}
       {...props}
     />
   );
@@ -241,7 +254,7 @@ const ResponsiveDialogBody = React.forwardRef<HTMLDivElement, ResponsiveDialogBo
         <div
           ref={ref}
           className={cn(
-            "max-h-[min(90vh,42rem)] overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-5",
+            "min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-6 py-5",
             className,
           )}
         >
@@ -254,7 +267,7 @@ const ResponsiveDialogBody = React.forwardRef<HTMLDivElement, ResponsiveDialogBo
       <div
         ref={ref}
         className={cn(
-          "max-h-[calc(90dvh-8rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4",
+          "min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-4",
           className,
         )}
       >
@@ -274,31 +287,44 @@ const ResponsiveDialogFooter = ({ className, ...props }: ResponsiveDialogFooterP
   if (isDesktop) {
     return (
       <DialogFooter
-        className={cn("border-t border-[#e8e8e8] px-5 py-4 sm:px-6", className)}
+        className={cn("shrink-0 border-t border-border bg-muted/40 px-6 py-4", className)}
         {...props}
       />
     );
   }
 
-  return <DrawerFooter className={cn("border-t border-[#e8e8e8] pt-2", className)} {...props} />;
+  return (
+    <DrawerFooter
+      className={cn(
+        "shrink-0 border-t border-border bg-muted/40 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        className,
+      )}
+      {...props}
+    />
+  );
 };
 ResponsiveDialogFooter.displayName = "ResponsiveDialogFooter";
 
 /**
  * Close button component
  */
-const ResponsiveDialogClose = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof DialogClose>
->((props, ref) => {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+// Same props as DialogClose (button props plus `asChild`), spelled out so the
+// type doesn't depend on the Radix package's internal path.
+type TResponsiveDialogCloseProps = React.ComponentPropsWithoutRef<"button"> & {
+  asChild?: boolean;
+};
 
-  if (isDesktop) {
-    return <DialogClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
-  }
+const ResponsiveDialogClose = React.forwardRef<HTMLButtonElement, TResponsiveDialogCloseProps>(
+  (props, ref) => {
+    const isDesktop = useMediaQuery("(min-width: 768px)");
 
-  return <DrawerClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
-});
+    if (isDesktop) {
+      return <DialogClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
+    }
+
+    return <DrawerClose ref={ref} {...props} style={{ color: "var(--foreground)" }} />;
+  },
+);
 ResponsiveDialogClose.displayName = "ResponsiveDialogClose";
 
 export {

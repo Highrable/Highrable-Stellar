@@ -7,7 +7,7 @@ import {
   type TEscrowPaymentAsset,
 } from "@/core/stellar/payment-assets";
 import { stablecoinConfig, validateStablecoinConfig } from "@/core/stellar/stablecoin-config";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 
 import {
   useStablecoinReadiness,
@@ -54,11 +54,11 @@ export function StablecoinBalancePanel({
       ? "Checking"
       : readiness.hasSufficientBalance
         ? "Ready"
-        : "Insufficient";
+        : "Not Enough";
 
   const readinessClassName =
     readiness.hasSufficientBalance === null
-      ? "border-gray-200 bg-gray-50 text-gray-700"
+      ? "border-border bg-muted/40 text-foreground"
       : readiness.hasSufficientBalance
         ? "border-emerald-200 bg-emerald-50 text-emerald-800"
         : "border-red-200 bg-red-50 text-red-700";
@@ -66,10 +66,10 @@ export function StablecoinBalancePanel({
   const assetLabel = formatAssetLabel(readiness.tokenContractId ?? "");
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#e8e8e8] bg-[#fafafa] p-4">
+    <div className="space-y-3 rounded-2xl border border-[#e8e8e8] bg-[#fafafa] p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-[#0a0a0a]">
-          {escrowAsset?.kind === "native_xlm" ? "XLM escrow balance" : "USDC escrow balance"}
+          {escrowAsset?.kind === "native_xlm" ? "XLM Balance" : "USDC Balance"}
         </h3>
         <span
           className={`inline-flex rounded-full border px-2.5 py-1 text-xs ${readinessClassName}`}
@@ -79,21 +79,21 @@ export function StablecoinBalancePanel({
       </div>
 
       <dl className="grid gap-2 text-sm sm:grid-cols-3">
-        <div className="rounded-lg border border-[#e8e8e8] bg-white p-3">
+        <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3">
           <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Asset</dt>
           <dd className="mt-1 font-medium text-[#0a0a0a]">{assetLabel}</dd>
         </div>
-        <div className="rounded-lg border border-[#e8e8e8] bg-white p-3">
-          <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Wallet balance</dt>
+        <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3">
+          <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Wallet Balance</dt>
           <dd className="mt-1 font-medium text-[#0a0a0a]">
             {readiness.isLoading
-              ? "Checking..."
+              ? "Checking…"
               : readiness.balanceDisplay
                 ? formatTokenAmount(readiness.balanceDisplay, assetLabel, readiness.decimals)
                 : `0 ${assetLabel}`}
           </dd>
         </div>
-        <div className="rounded-lg border border-[#e8e8e8] bg-white p-3">
+        <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3">
           <dt className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Required</dt>
           <dd className="mt-1 font-medium text-[#0a0a0a]">
             {readiness.requiredAmountDisplay
@@ -104,8 +104,8 @@ export function StablecoinBalancePanel({
       </dl>
 
       {readiness.requiredAmountDisplay ? (
-        <div className="rounded-lg border border-[#e8e8e8] bg-white p-3 text-sm">
-          <p className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Missing amount</p>
+        <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3 text-sm">
+          <p className="text-xs tracking-[0.06em] text-[#7f7f7f] uppercase">Still Needed</p>
           <p className="mt-1 font-medium text-[#0a0a0a]">
             {readiness.deficitDisplay
               ? formatTokenAmount(readiness.deficitDisplay, assetLabel, readiness.decimals)
@@ -131,7 +131,7 @@ export function StablecoinBalancePanel({
       ) : null}
 
       <div className="flex justify-end">
-        <AppButton
+        <Button
           type="button"
           variant="secondary"
           className="h-8 rounded-lg px-3 py-1.5 text-xs"
@@ -139,7 +139,7 @@ export function StablecoinBalancePanel({
           onClick={() => void readiness.refresh()}
         >
           {readiness.isLoading ? "Refreshing..." : "Refresh Balance"}
-        </AppButton>
+        </Button>
       </div>
     </div>
   );

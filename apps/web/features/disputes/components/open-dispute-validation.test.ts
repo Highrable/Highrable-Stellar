@@ -65,16 +65,18 @@ describe("participant dispute draft validation", () => {
   });
 
   it("accepts only visible related records from the selected escrow", () => {
-    expect(validateDisputeDraft({ ...validDraft, relatedDataReady: false })).toMatch(/Loading/);
+    expect(validateDisputeDraft({ ...validDraft, relatedDataReady: false })).toMatch(
+      /Still loading/,
+    );
     expect(validateDisputeDraft({ ...validDraft, selectedSubmissionId: "unrelated" })).toMatch(
       /submission/,
     );
     expect(validateDisputeDraft({ ...validDraft, selectedRevisionIds: ["unrelated"] })).toMatch(
-      /revision/,
+      /change requests/,
     );
     expect(
       validateDisputeDraft({ ...validDraft, selectedRevisionIds: ["revision-1", "revision-1"] }),
-    ).toMatch(/revision/);
+    ).toMatch(/change requests/);
     expect(
       validateDisputeDraft({
         ...validDraft,

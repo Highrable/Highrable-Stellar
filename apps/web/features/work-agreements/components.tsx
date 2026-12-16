@@ -7,66 +7,49 @@ import {
   normalizeAttachmentType,
   validateAttachmentFile,
 } from "@/features/attachments/lib";
-import { showWarningToast, StatCard, StatusText } from "@/features/common";
-import { PageLoadingState } from "@/features/common/components/layout/page-loading-state";
+import { showWarningToast } from "@/features/common";
 import { formatAmount } from "@/features/dashboard/lib/format";
 import { shortenWalletAddress } from "@/features/marketplace/lib/wallet";
 import { api } from "@repo/convex-client";
-import { HighrableV2IconNotice } from "@repo/ui/components/highrable/v2-marketing";
+import { DetailList } from "@repo/ui/components/highrable/core/detail-list";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
+import { Steps } from "@repo/ui/components/highrable/core/steps";
+import { ChoiceCard } from "@repo/ui/components/highrable/forms/choice-card";
+import { TextArea, TextInput } from "@repo/ui/components/highrable/forms/text-input";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
+import { Modal } from "@repo/ui/components/highrable/modals/modal";
 import { RichTextContent } from "@repo/ui/components/ui-customs/rich-text-content";
 import { RichTextEditor } from "@repo/ui/components/ui-customs/rich-text-editor";
-import { Badge } from "@repo/ui/components/ui/badge";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { Checkbox } from "@repo/ui/components/ui/checkbox";
-import { Input as AppInput } from "@repo/ui/components/ui/input";
-import { Label } from "@repo/ui/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/popover";
-import { Textarea } from "@repo/ui/components/ui/textarea";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
-} from "@repo/ui/responsive-dialog";
 import { useMutation, useQuery } from "convex/react";
-import {
-  AlertTriangle,
-  Check,
-  Download,
-  FileText,
-  GitBranch,
-  Info,
-  Loader2,
-  Lock,
-  RefreshCw,
-  Send,
-  Upload,
-  X,
-} from "lucide-react";
+import { Download, FileSignature, FileText, Loader2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import React from "react";
 
+import type { TAgreementStatus, TAgreementViewerRole } from "./lib/agreement-status";
 import type { TAttachmentType } from "@/features/attachments/types";
 import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 import type { ReactNode } from "react";
 
+import {
+  agreementNeedsAction,
+  AGREEMENT_STEPS,
+  describeRevisions,
+  getAgreementButtonLabel,
+  getAgreementStatus,
+  getAgreementStep,
+  getAgreementSummary,
+} from "./lib/agreement-status";
+
 type TWalletType = "external_wallet" | "passkey_smart_account";
 type TStorageId = string & { __tableName: "_storage" };
 type TAgreementType = "client_uploaded" | "highrable_generated";
-type TAgreementStatus =
-  | "draft"
-  | "pending_preview"
-  | "ready_to_send"
-  | "pending_acceptance"
-  | "accepted"
-  | "locked"
-  | "superseded"
-  | "rejected"
-  | "cancelled";
 
 type TWorkAgreement = TConvexDoc<"workAgreements"> & {
   contentDelta?: string;
@@ -101,7 +84,6 @@ type TAgreementContext = {
   versionNumber: number;
   fallback?: string | null;
 } | null;
-type TAgreementViewerRole = "client" | "freelancer";
 
 interface IAgreementFreelancerResponsePanelProps {
   agreementId: TConvexId<"workAgreements">;
@@ -140,21 +122,6 @@ function sanitizeRejectionReasonInput(value: string): string {
 
 function getReadableError(error: unknown, fallback: string): string {
   return getReadableAttachmentError(error, fallback);
-}
-
-function getAgreementStatusLabel(status?: TAgreementStatus): string {
-  const labels: Record<TAgreementStatus, string> = {
-    draft: "Draft",
-    pending_preview: "Pending Preview",
-    ready_to_send: "Ready to Send",
-    pending_acceptance: "Pending Acceptance",
-    accepted: "Accepted",
-    locked: "Locked",
-    superseded: "Superseded",
-    rejected: "Rejected",
-    cancelled: "Cancelled",
-  };
-  return status ? labels[status] : "No Agreement";
 }
 
 function getAgreementActionAvailability(agreement: TWorkAgreement): TAgreementActionAvailability {
@@ -307,91 +274,32 @@ function getAgreementRichTextValue(agreement: TWorkAgreement): TAgreementRichTex
 }
 
 export function AgreementStatusBadge({ status }: { status?: TAgreementStatus }) {
-  const tone =
-    status === "accepted" || status === "locked"
-      ? "success"
-      : status === "rejected" || status === "cancelled"
-        ? "danger"
-        : status
-          ? "warning"
-          : "neutral";
-  return <StatusText tone={tone}>{getAgreementStatusLabel(status)}</StatusText>;
+  const { label, tone } = getAgreementStatus(status);
+  return <StatusBadge tone={tone}>{label}</StatusBadge>;
 }
 
 export function AgreementSourceBadge({ type }: { type?: TAgreementType }) {
   const label =
     type === "client_uploaded"
-      ? "Client-uploaded agreement"
+      ? "Uploaded by Client"
       : type === "highrable_generated"
-        ? "Generated work agreement"
-        : "No agreement";
-  return <span className="hr-text-secondary text-xs">{label}</span>;
+        ? "Highrable Template"
+        : "No Agreement";
+  return <span className="text-caption text-ink-2">{label}</span>;
 }
 
 export function AgreementLegalDisclaimer() {
-  return (
-    <div className="hr-text-secondary inline-flex max-w-full items-center gap-1.5 text-sm">
-      <span className="text-xs">{AGREEMENT_TEMPLATE_NOTICE.title}</span>
-      <HighrableV2IconNotice
-        label="Workflow template details"
-        message={AGREEMENT_TEMPLATE_NOTICE.body}
-        tone="warning"
-      />
-    </div>
-  );
+  return <p className="m-0 text-caption text-ink-2">{AGREEMENT_TEMPLATE_NOTICE.body}</p>;
 }
 
-export function AgreementHashBadge({ hash }: { readonly hash?: string | null }) {
-  if (!hash) {
-    return (
-      <Badge className="rounded-md border border-[#d8d8d8] bg-white px-2 py-1 text-xs text-muted-foreground hover:bg-white">
-        No receipt ID
-      </Badge>
-    );
-  }
-  return (
-    <Badge className="text-hr-text-primary max-w-full rounded-md border border-[#d8d8d8] bg-white px-2 py-1 font-mono text-xs break-all hover:bg-white">
-      SHA-256 {hash.slice(0, 12)}...
-    </Badge>
+/** Shows a wallet's profile name, or the short wallet address when there is none. */
+function PartyName({ wallet }: { wallet?: string | null }) {
+  const user = useQuery(
+    api.users.queries.getUserByWallet,
+    wallet ? { walletAddress: wallet } : "skip",
   );
-}
-
-/**
- * Info notice for the Highrable-generated agreement option.
- * Opens on hover (desktop) and on tap (mobile) via controlled Popover.
- */
-function AgreementTemplateNotice({ disabled }: { disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        asChild
-        type="button"
-        disabled={disabled}
-        aria-label={AGREEMENT_TEMPLATE_NOTICE.title}
-        aria-expanded={open}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-highrable-orange-2 transition-colors hover:text-highrable-orange-3 disabled:cursor-not-allowed"
-      >
-        <Info className="h-3.5 w-3.5" aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        sideOffset={8}
-        className="max-w-xs text-sm leading-relaxed"
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-      >
-        {AGREEMENT_TEMPLATE_NOTICE.body}
-      </PopoverContent>
-    </Popover>
-  );
+  if (!wallet) return <span className="text-ink-2">Not chosen yet</span>;
+  return <>{user?.name?.trim() || shortenWalletAddress(wallet)}</>;
 }
 
 function AgreementTypeSelector({
@@ -403,56 +311,29 @@ function AgreementTypeSelector({
   onChange: (value: TAgreementType) => void;
   disabled?: boolean;
 }) {
-  const options = [
-    {
-      value: "client_uploaded" as const,
-      icon: <Upload className="h-4 w-4" />,
-      label: "Upload Agreement",
-      description: "Use a PDF, DOCX, Markdown, or text file stored in Highrable.",
-    },
-    {
-      value: "highrable_generated" as const,
-      icon: <FileText className="h-4 w-4" />,
-      label: "Highrable Work Agreement",
-      description: "Generate a workflow template from the job, payment hold, and milestone data.",
-      notice: <AgreementTemplateNotice disabled={disabled} />,
-    },
-  ];
-
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {options.map((option) => {
-        const isSelected = value === option.value;
-
-        return (
-          <button
-            key={option.value}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange(option.value)}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-              isSelected
-                ? "border-(--mode-solid) bg-accent ring-1 ring-(--mode-solid)"
-                : "border-border bg-card hover:border-highrable-orange-2/50"
-            }`}
-            aria-pressed={isSelected}
-          >
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-highrable-orange-2/10 text-highrable-orange-2">
-              {option.icon}
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="hr-text-primary flex items-center gap-1.5 font-mono text-sm font-semibold">
-                {option.label}
-                {"notice" in option ? option.notice : null}
-              </span>
-              <span className="hr-text-secondary mt-0.5 block font-sans text-xs">
-                {option.description}
-              </span>
-            </div>
-          </button>
-        );
-      })}
-    </div>
+    <ChoiceCard
+      name="agreement-type"
+      legend="How do you want to set the terms?"
+      value={value}
+      onChange={onChange}
+      className="sm:grid-cols-2"
+      options={[
+        {
+          value: "highrable_generated",
+          title: "Use the Highrable Template",
+          description:
+            "We fill in the job, payment and deadlines for you. You can edit the text before sending.",
+          disabled,
+        },
+        {
+          value: "client_uploaded",
+          title: "Upload Your Own",
+          description: "Use your own PDF, Word, Markdown or text file.",
+          disabled,
+        },
+      ]}
+    />
   );
 }
 
@@ -480,7 +361,7 @@ function ClientUploadedAgreementPicker({
 
   const upload = async (file: File) => {
     if (!walletIdentity.walletAddress) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet first.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -488,8 +369,7 @@ function ClientUploadedAgreementPicker({
     const validationError = validateAttachmentFile(file);
     const type = normalizeAttachmentType(file);
     if (!["pdf", "document", "markdown", "file"].includes(type)) {
-      const nextWarning =
-        "Select a supported agreement file, such as PDF, DOCX, Markdown, or text.";
+      const nextWarning = "Choose a PDF, Word, Markdown or text file.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -545,7 +425,7 @@ function ClientUploadedAgreementPicker({
       onUploaded(attachmentId);
       setError(null);
     } catch (uploadError) {
-      const message = getReadableError(uploadError, "Agreement upload failed. Please try again.");
+      const message = getReadableError(uploadError, "The file didn't upload. Try again.");
       setSelectedFile((current) =>
         current ? { ...current, status: "failed", error: message } : current,
       );
@@ -554,7 +434,7 @@ function ClientUploadedAgreementPicker({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="grid gap-3">
       <input
         ref={inputRef}
         type="file"
@@ -567,130 +447,74 @@ function ClientUploadedAgreementPicker({
           event.currentTarget.value = "";
         }}
       />
-      <AppButton
-        type="button"
-        disabled={disabled || !walletIdentity.walletAddress}
-        onClick={() => inputRef.current?.click()}
-        className="hr-button-secondary inline-flex items-center"
-      >
-        <Upload className="mr-1 h-4 w-4" />
-        Select Agreement File
-      </AppButton>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled || !walletIdentity.walletAddress}
+          onClick={() => inputRef.current?.click()}
+        >
+          <Upload className="mr-1 h-4 w-4" aria-hidden="true" />
+          {selectedFile ? "Choose a Different File" : "Choose File"}
+        </Button>
+        {!selectedFile ? (
+          <span className="text-caption text-ink-2">PDF, Word, Markdown or text.</span>
+        ) : null}
+      </div>
 
       {selectedFile ? (
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div className="overflow-hidden rounded-hr-md border border-line">
           <AttachmentPreviewCard attachment={selectedFile} readOnly />
         </div>
-      ) : (
-        <p className="rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
-          No agreement file selected.
+      ) : null}
+      {error ? (
+        <p role="alert" className="m-0 text-body-sm text-danger-text">
+          {error}
         </p>
-      )}
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      ) : null}
     </div>
   );
 }
 
-function AgreementPreviewShell({
-  agreement,
-  children,
-}: {
-  agreement: TWorkAgreement;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <p className="hr-text-muted text-xs">Agreement Workspace</p>
-          <h3 className="text-hr-text-primary mt-2 font-mono text-xl leading-tight font-semibold">
-            {agreement.title}
-          </h3>
-          <p className="mt-1 max-w-2xl font-sans text-sm leading-relaxed text-muted-foreground">
-            Review the key terms first, then use the actions below when both parties are ready.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AgreementSourceBadge type={agreement.agreementType} />
-          <AgreementStatusBadge status={agreement.status} />
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function AgreementWorkspaceSection({
-  title,
-  description,
-  children,
-  actions,
-}: {
-  readonly title: string;
-  readonly description?: string;
-  readonly children: ReactNode;
-  readonly actions?: ReactNode;
-}) {
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <p className="hr-text-muted text-xs">{title}</p>
-            {description ? (
-              <HighrableV2IconNotice
-                label={`${title} details`}
-                message={description}
-                tone="neutral"
-              />
-            ) : null}
-          </div>
-        </div>
-        {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
+/** The agreement text, shown as a page of paper. */
 function AgreementMarkdownPreview({ markdown }: { markdown?: string }) {
   if (!markdown) {
     return (
-      <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-white p-4 text-sm text-muted-foreground">
-        Agreement preview could not be generated. Please try again.
+      <p className="m-0 rounded-hr-md border border-dashed border-line p-4 text-body-sm text-ink-2">
+        The agreement text couldn't be shown. Reload the page to try again.
       </p>
     );
   }
 
   return (
-    <div className="max-h-140 space-y-2 overflow-auto border border-border bg-white p-4 font-mono text-xs leading-relaxed text-[#1f1f1f]">
+    <div className="max-h-[28rem] space-y-2 overflow-auto rounded-hr-md border border-line bg-white p-5 text-body-sm leading-relaxed text-[#1f1f1f]">
       {markdown.split("\n").map((line, index) => {
         const key = `${index}-${line.slice(0, 12)}`;
         if (line.startsWith("# ")) {
           return (
-            <h2 key={key} className="text-hr-text-primary pt-2 text-lg font-semibold">
+            <h2 key={key} className="pt-2 text-lg font-semibold">
               {line.replace(/^# /, "")}
             </h2>
           );
         }
         if (line.startsWith("## ")) {
           return (
-            <h3 key={key} className="text-hr-text-primary pt-4 text-sm font-semibold">
+            <h3 key={key} className="pt-4 text-base font-semibold">
               {line.replace(/^## /, "")}
             </h3>
           );
         }
         if (line.startsWith("### ")) {
           return (
-            <h4 key={key} className="text-hr-text-primary pt-3 text-xs font-semibold">
+            <h4 key={key} className="pt-3 font-semibold">
               {line.replace(/^### /, "")}
             </h4>
           );
         }
         if (line.startsWith("- ")) {
           return (
-            <p key={key} className="pl-3">
-              <span className="hr-mode-text">-</span> {line.slice(2)}
+            <p key={key} className="pl-4 -indent-3">
+              <span aria-hidden="true">•</span> {line.slice(2)}
             </p>
           );
         }
@@ -703,11 +527,11 @@ function AgreementMarkdownPreview({ markdown }: { markdown?: string }) {
 function AgreementRichTextPreview({ agreement }: { agreement: TWorkAgreement }) {
   if (agreement.contentHtml?.trim()) {
     return (
-      <div className="max-h-140 overflow-auto border border-border bg-white p-4">
+      <div className="max-h-[28rem] overflow-auto rounded-hr-md border border-line bg-white p-5">
         <RichTextContent
           html={agreement.contentHtml}
           fallbackText={getPlainTextFromMarkdown(agreement.contentMarkdown)}
-          emptyLabel="Agreement preview could not be generated. Please try again."
+          emptyLabel="The agreement text couldn't be shown. Reload the page to try again."
           className="text-[#1f1f1f]"
         />
       </div>
@@ -717,35 +541,70 @@ function AgreementRichTextPreview({ agreement }: { agreement: TWorkAgreement }) 
   return <AgreementMarkdownPreview markdown={agreement.contentMarkdown} />;
 }
 
-function AgreementTermsDisclosure({ agreement }: { agreement: TWorkAgreement }) {
+/** Payment, people, deadline and revisions: the terms everything else relies on. */
+function AgreementKeyTerms({
+  agreement,
+  extra = [],
+}: {
+  agreement: TWorkAgreement;
+  extra?: readonly { label: string; value: ReactNode }[];
+}) {
   return (
-    <details className="group rounded-sm border border-border bg-muted/50 p-4">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <span>
-          <span className="hr-text-secondary block text-xs font-medium">Full terms</span>
-          <span className="mt-1 block font-sans text-xs text-muted-foreground">
-            Scope, payment, proof, revisions, cancellation, disputes, IP, and template notes.
-          </span>
-        </span>
-        <span className="hr-text-muted text-xs group-open:hidden">Show</span>
-        <span className="hr-text-muted hidden text-xs group-open:block">Hide</span>
-      </summary>
-      <div className="mt-4">
-        <AgreementRichTextPreview agreement={agreement} />
-      </div>
-    </details>
+    <DetailList
+      items={[
+        {
+          label: "Payment",
+          value: `${formatAmount(agreement.paymentAmount)} ${agreement.paymentAssetSymbol}`,
+        },
+        { label: "Client", value: <PartyName wallet={agreement.clientWallet} /> },
+        { label: "Freelancer", value: <PartyName wallet={agreement.freelancerWallet} /> },
+        {
+          label: "Deadline",
+          value: agreement.deadlineAt
+            ? new Date(agreement.deadlineAt).toLocaleString()
+            : "Each milestone has its own deadline, if set.",
+        },
+        {
+          label: "Changes",
+          value: describeRevisions(agreement.revisionPolicy, agreement.revisionLimit),
+        },
+        ...(agreement.acceptedByFreelancerAt
+          ? [
+              {
+                label: "Accepted",
+                value: new Date(agreement.acceptedByFreelancerAt).toLocaleString(),
+              },
+            ]
+          : []),
+        ...extra,
+      ]}
+    />
   );
 }
 
-function AgreementSummaryCard({ agreement }: { agreement: TWorkAgreement }) {
+/** The text of the agreement: an uploaded file, or the generated template. */
+function AgreementTermsBody({ agreement }: { agreement: TWorkAgreement }) {
+  if (agreement.agreementType === "client_uploaded") {
+    return (
+      <div className="grid gap-3">
+        <p className="m-0 text-body-sm text-ink-2">
+          The client uploaded this file and is responsible for what it says. Highrable keeps it with
+          the work record but doesn't review it or give legal advice.
+        </p>
+        {agreement.sourceAttachment ? (
+          <div className="overflow-hidden rounded-hr-md border border-line">
+            <AttachmentPreviewCard attachment={agreement.sourceAttachment} readOnly />
+          </div>
+        ) : (
+          <p className="m-0 text-body-sm text-ink-2">The uploaded file isn't available.</p>
+        )}
+      </div>
+    );
+  }
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <StatCard
-        label="Payment"
-        value={formatAmount(agreement.paymentAmount) + " " + agreement.paymentAssetSymbol}
-      />
-      <StatCard label="Client" value={shortenWalletAddress(agreement.clientWallet)} />
-      <StatCard label="Freelancer" value={shortenWalletAddress(agreement.freelancerWallet)} />
+    <div className="grid gap-3">
+      <AgreementLegalDisclaimer />
+      <AgreementRichTextPreview agreement={agreement} />
     </div>
   );
 }
@@ -759,162 +618,95 @@ export function AgreementReferenceCard({
 }) {
   if (context === undefined) {
     return (
-      <section className="border border-border bg-white p-4 text-sm text-muted-foreground">
-        Loading agreement context...
+      <section className="rounded-hr-lg border border-line bg-surface p-4">
+        <SkeletonGroup label="Loading agreement">
+          <Skeleton variant="title" width="40%" />
+          <Skeleton />
+          <Skeleton width="70%" />
+        </SkeletonGroup>
       </section>
     );
   }
   if (!context) {
     return (
-      <section className="border border-dashed border-[#d8d8d8] bg-muted/50 p-4 text-sm text-muted-foreground">
-        <p className="hr-text-muted text-xs">Agreement</p>
-        <p className="mt-2">{emptyMessage}</p>
+      <section className="rounded-hr-lg border border-dashed border-line bg-surface p-4">
+        <h3 className="m-0 text-card-title text-ink">Agreement</h3>
+        <p className="mt-1 mb-0 text-body-sm text-ink-2">{emptyMessage}</p>
       </section>
     );
   }
 
   const agreement = context.agreement;
   const version = context.version;
+  const revisionPolicy = version?.revisionPolicy ?? agreement.revisionPolicy;
+  const revisionLimit = version?.revisionLimit ?? agreement.revisionLimit;
+  const deadlineAt = version?.deadlineAt ?? agreement.deadlineAt;
   return (
-    <section className="space-y-4 border border-border bg-white p-4">
+    <section className="grid gap-4 rounded-hr-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="hr-text-muted text-xs">Agreement</p>
-          <h3 className="text-hr-text-primary mt-2 text-base font-semibold">{context.label}</h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            The agreed payment, deadline, and revision terms linked to this receipt.
+        <div className="min-w-0">
+          <h3 className="m-0 text-card-title text-ink">{context.label}</h3>
+          <p className="mt-1 mb-0 text-body-sm text-ink-2">
+            The agreed payment, deadline and change terms linked to this record.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <AgreementStatusBadge status={version?.status ?? agreement.status} />
-        </div>
+        <AgreementStatusBadge status={version?.status ?? agreement.status} />
       </div>
-      <dl className="grid gap-3 border-t border-border pt-4 text-sm">
-        <div className="border border-border bg-muted/50 p-3">
-          <dt className="hr-text-secondary text-xs">Payment</dt>
-          <dd className="hr-text-primary">
-            {formatAmount(version?.paymentAmount ?? agreement.paymentAmount)}{" "}
-            {version?.paymentAssetSymbol ?? agreement.paymentAssetSymbol}
-          </dd>
-        </div>
-        <div className="border border-border bg-muted/50 p-3">
-          <dt className="hr-text-secondary text-xs">Revisions</dt>
-          <dd className="hr-text-primary">
-            {version?.revisionPolicy ?? agreement.revisionPolicy ?? "Not specified"}
-            {version?.revisionLimit !== undefined || agreement.revisionLimit !== undefined
-              ? ` (limit ${version?.revisionLimit ?? agreement.revisionLimit ?? "none"})`
-              : ""}
-          </dd>
-        </div>
-        <div className="border border-border bg-muted/50 p-3">
-          <dt className="hr-text-secondary text-xs">Deadline</dt>
-          <dd className="hr-text-primary">
-            {(version?.deadlineAt ?? agreement.deadlineAt)
-              ? new Date(version?.deadlineAt ?? agreement.deadlineAt ?? 0).toLocaleString()
-              : "Milestone deadlines apply if configured."}
-          </dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-        <HighrableV2IconNotice
-          label="Agreement access details"
-          message={`Agreement v${context.versionNumber} is the version Highrable uses for payment, revisions, deadlines, and protected delivery access.`}
-          tone="neutral"
-        />
-        <p className="text-hr-text-primary/50 text-xs leading-relaxed">
-          Agreement v{context.versionNumber} is linked to this receipt.
-        </p>
-      </div>
-      {context.fallback ? <p className="text-sm text-amber-700">{context.fallback}</p> : null}
+      <DetailList
+        items={[
+          {
+            label: "Payment",
+            value: `${formatAmount(version?.paymentAmount ?? agreement.paymentAmount)} ${
+              version?.paymentAssetSymbol ?? agreement.paymentAssetSymbol
+            }`,
+          },
+          { label: "Changes", value: describeRevisions(revisionPolicy, revisionLimit) },
+          {
+            label: "Deadline",
+            value: deadlineAt
+              ? new Date(deadlineAt).toLocaleString()
+              : "Each milestone has its own deadline, if set.",
+          },
+        ]}
+      />
+      <p className="m-0 text-caption text-ink-2">
+        Version {context.versionNumber} of the agreement is the one Highrable uses for payment,
+        changes, deadlines and access to protected work.
+      </p>
+      {context.fallback ? <Notice tone="warning">{context.fallback}</Notice> : null}
     </section>
   );
 }
 
-export function AgreementMismatchWarning({
-  agreementDeadlineAt,
-  productDeadlineAt,
-}: {
-  readonly agreementDeadlineAt?: number | null;
-  readonly productDeadlineAt?: number | null;
-}) {
-  if (!agreementDeadlineAt || !productDeadlineAt || agreementDeadlineAt === productDeadlineAt) {
-    return null;
-  }
-  return (
-    <div className="flex gap-2 border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-950">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-      <p>
-        Product deadline differs from the locked agreement deadline. Update deadlines only through
-        the agreement-aware deadline workflow.
-      </p>
-    </div>
-  );
-}
-
 export function AgreementAmendmentBanner({
-  agreementId,
+  agreementId: _agreementId,
 }: {
   readonly agreementId?: TConvexId<"workAgreements">;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-muted/50 p-4 text-sm">
-      <div className="flex items-center gap-2">
-        <p className="hr-text-secondary text-xs font-medium">Change Control</p>
-        <HighrableV2IconNotice
-          label="Agreement change control"
-          message="Locked terms stay fixed for payment hold and dispute review. Any future term changes will require both parties to approve a new version."
-          tone="neutral"
-        />
-      </div>
-      {agreementId ? (
-        <Badge className="rounded-sm border border-border bg-white px-2 py-1 text-xs text-muted-foreground hover:bg-white">
-          Record {shortenWalletAddress(agreementId)}
-        </Badge>
-      ) : null}
-    </div>
+    <p className="m-0 text-body-sm text-ink-2">
+      Locked terms stay fixed for the payment hold and any dispute. Changing them later will need
+      both sides to approve a new version.
+    </p>
   );
 }
 
 export function AgreementVersionCard({ version }: { readonly version: TAgreementVersion }) {
   return (
-    <article className="border-b border-border p-4 transition-colors last:border-b-0 hover:bg-muted/50">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-hr-text-primary text-base font-semibold">
-              Version {version.versionNumber}
-            </p>
-            <span className="hr-text-secondary text-xs">{version.paymentAssetSymbol}</span>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="hr-text-muted">
-                ·
-              </span>
-              Created {new Date(version.createdAt).toLocaleString()}
-            </span>
-            {version.agreementHash ? (
-              <span className="inline-flex items-center gap-2 break-all">
-                <span aria-hidden="true" className="hr-text-muted">
-                  ·
-                </span>
-                SHA-256 {version.agreementHash.slice(0, 12)}...
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className="hr-text-muted">
-                  ·
-                </span>
-                No receipt ID
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2 lg:justify-end">
-          <AgreementStatusBadge status={version.status} />
-        </div>
+    <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <p className="m-0 text-body-sm font-semibold text-ink">Version {version.versionNumber}</p>
+        <p className="m-0 text-caption text-ink-2">
+          Created {new Date(version.createdAt).toLocaleString()}
+        </p>
+        <p className="m-0 font-mono text-caption break-all text-ink-3">
+          {version.agreementHash
+            ? `Fingerprint ${version.agreementHash.slice(0, 12)}…`
+            : "No fingerprint yet"}
+        </p>
       </div>
-    </article>
+      <AgreementStatusBadge status={version.status} />
+    </li>
   );
 }
 
@@ -933,92 +725,23 @@ export function AgreementVersionTimeline({
 
   if (!walletIdentity.walletAddress || !versions || versions.length === 0) return null;
   return (
-    <section className="border border-border bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-border p-4">
-        <div className="flex items-center gap-2">
-          <GitBranch className="hr-mode-text h-4 w-4" />
-          <h3 className="hr-text-primary text-sm font-semibold">Agreement Version History</h3>
-        </div>
-        <span className="hr-text-muted text-xs">
-          {versions.length} {versions.length === 1 ? "record" : "records"}
-        </span>
-      </div>
-      <div>
+    <section className="grid gap-2">
+      <h4 className="m-0 text-label text-ink">Versions</h4>
+      <ol className="m-0 divide-y divide-line rounded-hr-md border border-line p-0">
         {versions.map((version) => (
           <AgreementVersionCard
             key={version._id ?? `${version.agreementId}-${version.versionNumber}`}
             version={version}
           />
         ))}
-      </div>
+      </ol>
     </section>
   );
 }
 
-export function AgreementChangeSummary({
-  previousVersion,
-  proposedVersion,
-}: {
-  readonly previousVersion?: TAgreementVersion | null;
-  readonly proposedVersion?: TAgreementVersion | null;
-}) {
-  if (!previousVersion || !proposedVersion) {
-    return (
-      <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-muted/50 p-3 text-sm text-muted-foreground">
-        No amendment comparison is available yet.
-      </p>
-    );
-  }
-
-  const changes = [
-    previousVersion.deadlineAt !== proposedVersion.deadlineAt ? "Deadline terms changed" : null,
-    previousVersion.revisionPolicy !== proposedVersion.revisionPolicy
-      ? "Revision policy changed"
-      : null,
-    previousVersion.revisionLimit !== proposedVersion.revisionLimit
-      ? "Revision limit changed"
-      : null,
-    previousVersion.paymentAmount !== proposedVersion.paymentAmount ||
-    previousVersion.paymentAssetContractId !== proposedVersion.paymentAssetContractId
-      ? "Payment terms changed"
-      : null,
-    previousVersion.contentDelta !== proposedVersion.contentDelta ||
-    previousVersion.contentHtml !== proposedVersion.contentHtml ||
-    previousVersion.contentMarkdown !== proposedVersion.contentMarkdown
-      ? "Agreement text changed"
-      : null,
-  ].filter(Boolean);
-
-  return (
-    <ul className="text-hr-text-primary space-y-2 rounded-lg border border-[#d8d8d8] bg-white p-3 text-sm">
-      {(changes.length > 0 ? changes : ["No section-level changes detected."]).map((change) => (
-        <li key={change}>{change}</li>
-      ))}
-    </ul>
-  );
-}
-
-export function AgreementVersionCompare({
-  previousVersion,
-  proposedVersion,
-}: {
-  readonly previousVersion?: TAgreementVersion | null;
-  readonly proposedVersion?: TAgreementVersion | null;
-}) {
-  return (
-    <section className="space-y-3 rounded-lg border border-[#d8d8d8] bg-muted/50 p-4">
-      <p className="hr-text-secondary text-xs">Version Compare</p>
-      <AgreementChangeSummary previousVersion={previousVersion} proposedVersion={proposedVersion} />
-    </section>
-  );
-}
-
-export function AgreementAmendmentDialog() {
-  return <AgreementAmendmentBanner />;
-}
-
-export function AgreementAmendmentReview() {
-  return <AgreementAmendmentBanner />;
+function toSentenceLabel(type: string): string {
+  const words = type.replace(/_/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function AgreementAuditTimeline({
@@ -1036,48 +759,55 @@ export function AgreementAuditTimeline({
 
   if (!walletIdentity.walletAddress || !events || events.length === 0) return null;
   return (
-    <section className="rounded-sm border border-border">
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/50 p-4">
-        <h3 className="hr-text-primary text-sm font-semibold">Agreement Audit Timeline</h3>
-        <span className="hr-text-muted text-xs">
-          {events.length} {events.length === 1 ? "event" : "events"}
-        </span>
-      </div>
-
-      <ol>
+    <section className="grid gap-2">
+      <h4 className="m-0 text-label text-ink">Activity</h4>
+      <ol className="m-0 divide-y divide-line rounded-hr-md border border-line p-0">
         {events.map((event) => (
           <li
             key={event._id}
-            className="border-b border-border p-4 text-sm transition-colors last:border-b-0 hover:bg-muted/50"
+            className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
           >
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0">
-                <p className="text-hr-text-primary font-sans font-medium">{event.message}</p>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
-                  <span className="inline-flex items-center gap-2 font-sans">
-                    <span aria-hidden="true" className="hr-text-muted">
-                      ·
-                    </span>
-                    {event.type.replace(/_/g, " ")}
-                  </span>
-                  {event.newVersion ? (
-                    <span className="inline-flex items-center gap-2 font-sans">
-                      <span aria-hidden="true" className="hr-text-muted">
-                        ·
-                      </span>
-                      Version {event.newVersion}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              <span className="text-hr-text-primary/50 shrink-0 font-mono text-[11px] lg:text-right">
-                {new Date(event.createdAt).toLocaleString()}
-              </span>
+            <div className="min-w-0">
+              <p className="m-0 text-body-sm text-ink">{event.message}</p>
+              <p className="m-0 text-caption text-ink-2">
+                {toSentenceLabel(event.type)}
+                {event.newVersion ? `, version ${event.newVersion}` : ""}
+              </p>
             </div>
+            <span className="shrink-0 text-caption text-ink-3">
+              {new Date(event.createdAt).toLocaleString()}
+            </span>
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+/** Version history, activity and export, folded away under one heading. */
+function AgreementHistory({ agreement }: { agreement: TWorkAgreement }) {
+  return (
+    <details className="group rounded-hr-md border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+        <span className="text-label text-ink">History and Export</span>
+        <span className="text-caption text-ink-2 group-open:hidden">Show</span>
+        <span className="hidden text-caption text-ink-2 group-open:inline">Hide</span>
+      </summary>
+      <div className="grid gap-4 border-t border-line p-4">
+        <AgreementAmendmentBanner agreementId={agreement._id} />
+        {agreement.agreementHash ? (
+          <p className="m-0 text-caption text-ink-2">
+            Agreement fingerprint (SHA-256):{" "}
+            <span className="font-mono break-all text-ink">{agreement.agreementHash}</span>
+          </p>
+        ) : null}
+        <div>
+          <AgreementExportButton agreement={agreement} />
+        </div>
+        <AgreementVersionTimeline agreementId={agreement._id} />
+        <AgreementAuditTimeline agreementId={agreement._id} />
+      </div>
+    </details>
   );
 }
 
@@ -1147,16 +877,20 @@ export function AgreementExportButton({ agreement }: { readonly agreement: TWork
 
   if (!canExport) return null;
   return (
-    <AppButton type="button" variant="outline" onClick={() => void exportMarkdown()}>
-      <Download className="mr-1 h-4 w-4" />
-      Export Agreement
-    </AppButton>
+    <Button type="button" variant="outline" onClick={() => void exportMarkdown()}>
+      <Download className="mr-1 h-4 w-4" aria-hidden="true" />
+      Download Agreement
+    </Button>
   );
 }
 
+type TConfirmKind = "regenerate" | "lock" | "cancel" | "abandon";
+
+/** The client's buttons. Anything that can't be undone asks first. */
 function AgreementActions({
   agreement,
   disabled,
+  pending,
   canRevise = true,
   onRegenerate,
   onSend,
@@ -1167,6 +901,7 @@ function AgreementActions({
 }: {
   agreement: TWorkAgreement;
   disabled?: boolean;
+  pending?: boolean;
   canRevise?: boolean;
   onRegenerate: () => Promise<void>;
   onSend: () => Promise<void>;
@@ -1176,81 +911,145 @@ function AgreementActions({
   onAbandon: () => Promise<void>;
 }) {
   const availability = getAgreementActionAvailability(agreement);
+  const [confirm, setConfirm] = useState<TConfirmKind | null>(null);
+  const runConfirmed = (action: () => Promise<void>) => {
+    void action().finally(() => setConfirm(null));
+  };
+
+  const confirmCopy: Record<
+    TConfirmKind,
+    {
+      title: string;
+      description: string;
+      confirmLabel: string;
+      pendingLabel: string;
+      tone: "primary" | "danger";
+      run: () => Promise<void>;
+    }
+  > = {
+    regenerate: {
+      title: "Rebuild the Terms?",
+      description:
+        "This replaces the text with a fresh template from the current job details. Any edits you made will be lost.",
+      confirmLabel: "Rebuild Terms",
+      pendingLabel: "Rebuilding…",
+      tone: "primary",
+      run: onRegenerate,
+    },
+    lock: {
+      title: "Lock These Terms?",
+      description: "Once locked, the terms can't change.",
+      confirmLabel: "Lock Terms",
+      pendingLabel: "Locking…",
+      tone: "primary",
+      run: onLock,
+    },
+    cancel: {
+      title: "Cancel This Agreement?",
+      description:
+        agreement.status === "pending_acceptance" || agreement.status === "accepted"
+          ? "The freelancer can no longer accept or rely on these terms. This can't be undone."
+          : "This draft will be cancelled. This can't be undone.",
+      confirmLabel: "Cancel Agreement",
+      pendingLabel: "Cancelling…",
+      tone: "danger",
+      run: onCancel,
+    },
+    abandon: {
+      title: "Choose Another Freelancer?",
+      description: "This cancels the agreement so you can hire someone else. This can't be undone.",
+      confirmLabel: "Choose Another Freelancer",
+      pendingLabel: "Cancelling…",
+      tone: "danger",
+      run: onAbandon,
+    },
+  };
+  const active = confirm ? confirmCopy[confirm] : null;
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {availability.rejected ? (
-        <>
-          <AppButton
+    <>
+      <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
+        {availability.cancellable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => setConfirm("cancel")}
+          >
+            Cancel Agreement
+          </Button>
+        ) : null}
+        {availability.rejected ? (
+          <Button
             type="button"
             variant="outline"
+            disabled={disabled}
+            onClick={() => setConfirm("abandon")}
+          >
+            Choose Another Freelancer
+          </Button>
+        ) : null}
+        {availability.editable && agreement.agreementType === "highrable_generated" ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => setConfirm("regenerate")}
+          >
+            Rebuild Terms
+          </Button>
+        ) : null}
+        {availability.reviewable ? (
+          <Button asChild type="button" variant="outline">
+            <Link href={`/work-agreements/${agreement._id}/review`}>Open Review Page</Link>
+          </Button>
+        ) : null}
+        {availability.accepted ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => setConfirm("lock")}
+          >
+            Lock Terms
+          </Button>
+        ) : null}
+        {availability.rejected ? (
+          <Button
+            type="button"
+            variant="primary"
             disabled={disabled || !canRevise}
             onClick={() => void onRevise()}
           >
-            <RefreshCw className="mr-1 h-4 w-4" />
-            Revise Agreement
-          </AppButton>
-          <AppButton
-            type="button"
-            variant="destructive"
-            disabled={disabled}
-            onClick={() => void onAbandon()}
-          >
-            <X className="mr-1 h-4 w-4" />
-            Abandon / Choose Another Freelancer
-          </AppButton>
-        </>
+            {pending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            Revise Terms
+          </Button>
+        ) : null}
+        {availability.sendable ? (
+          <Button type="button" variant="primary" disabled={disabled} onClick={() => void onSend()}>
+            {pending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {pending ? "Sending…" : "Send to Freelancer"}
+          </Button>
+        ) : null}
+      </div>
+
+      {active ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !pending) setConfirm(null);
+          }}
+          title={active.title}
+          description={active.description}
+          confirmLabel={active.confirmLabel}
+          cancelLabel="Go Back"
+          tone={active.tone}
+          pending={pending}
+          pendingLabel={active.pendingLabel}
+          onConfirm={() => runConfirmed(active.run)}
+        />
       ) : null}
-      {availability.editable && agreement.agreementType === "highrable_generated" ? (
-        <AppButton
-          type="button"
-          variant="default"
-          disabled={disabled}
-          onClick={() => void onRegenerate()}
-        >
-          <RefreshCw className="mr-1 h-4 w-4" />
-          Regenerate
-        </AppButton>
-      ) : null}
-      {availability.sendable ? (
-        <AppButton
-          type="button"
-          variant="primary"
-          disabled={disabled}
-          onClick={() => void onSend()}
-        >
-          <Send className="mr-1 h-4 w-4" />
-          Send Agreement
-        </AppButton>
-      ) : null}
-      {availability.accepted ? (
-        <AppButton
-          type="button"
-          disabled={disabled}
-          onClick={() => void onLock()}
-          className="bg-hr-text-primary rounded-none text-white hover:bg-highrable-orange-2"
-        >
-          <Lock className="mr-1 h-4 w-4" />
-          Lock Agreement
-        </AppButton>
-      ) : null}
-      {availability.cancellable ? (
-        <AppButton
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => void onCancel()}
-        >
-          <X className="mr-1 h-4 w-4" />
-          Cancel
-        </AppButton>
-      ) : null}
-      {availability.reviewable ? (
-        <AppButton asChild type="button" variant="primary">
-          <Link href={`/work-agreements/${agreement._id}/review`}>Review link</Link>
-        </AppButton>
-      ) : null}
-    </div>
+    </>
   );
 }
 
@@ -1267,16 +1066,17 @@ function AgreementFreelancerResponsePanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDeclineOpen, setIsDeclineOpen] = useState(false);
 
   const run = async (action: "accept" | "reject") => {
     if (!walletAddress || !walletType) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet first.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
     }
     if (action === "accept" && !accepted) {
-      const nextWarning = "Review and accept the agreement terms before continuing.";
+      const nextWarning = "Tick the box to confirm you've read the terms.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1286,8 +1086,8 @@ function AgreementFreelancerResponsePanel({
     setMessage(null);
     try {
       if (action === "accept") {
-        const result = await acceptAgreement({ agreementId, walletAddress, walletType });
-        setMessage(`Agreement accepted. Hash: ${result.agreementHash}`);
+        await acceptAgreement({ agreementId, walletAddress, walletType });
+        setMessage("You accepted the agreement.");
       } else {
         const rejectionReason = sanitizeRejectionReasonInput(reason);
         await rejectAgreement({
@@ -1296,67 +1096,88 @@ function AgreementFreelancerResponsePanel({
           walletType,
           ...(rejectionReason ? { rejectionReason } : {}),
         });
-        setMessage("Agreement rejected.");
+        setMessage("You declined the agreement.");
       }
     } catch (actionError) {
-      setError(getReadableError(actionError, "Agreement action failed."));
+      setError(getReadableError(actionError, "That didn't work. Try again."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-4 border border-[#d8d8d8] p-4">
-      <label htmlFor="accept-work-agreement" className="text-hr-text-primary flex gap-3 text-sm">
+    <div className="grid gap-4">
+      <label
+        htmlFor="accept-work-agreement"
+        className="flex cursor-pointer gap-3 rounded-hr-md border border-line bg-surface p-4 text-body-sm text-ink"
+      >
         <Checkbox
           id="accept-work-agreement"
           checked={accepted}
           onCheckedChange={(value) => setAccepted(value === true)}
+          className="mt-0.5"
         />
         <span>
           I have reviewed the work agreement and accept the scope, payment terms, deadlines,
           revision policy, cancellation rules, dispute process, and Highrable workflow terms.
         </span>
       </label>
-      <Textarea
-        value={reason}
-        onChange={(event) => setReason(event.target.value.slice(0, REJECTION_REASON_MAX_LENGTH))}
-        placeholder="Optional rejection reason"
-        maxLength={REJECTION_REASON_MAX_LENGTH}
-        className="rounded-none border-[#d8d8d8]"
-      />
-      <div className="flex flex-wrap gap-2">
+
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      {message ? <Notice tone="success">{message}</Notice> : null}
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
         {showReviewLink ? (
-          <AppButton asChild type="button" variant="outline" className="rounded-none">
-            <Link href={`/work-agreements/${agreementId}/review`}>Review agreement</Link>
-          </AppButton>
+          <Button asChild type="button" variant="ghost">
+            <Link href={`/work-agreements/${agreementId}/review`}>Open Full Page</Link>
+          </Button>
         ) : null}
-        <AppButton
+        <Button
           type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => setIsDeclineOpen(true)}
+        >
+          Decline
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
           disabled={isSubmitting || !accepted}
           onClick={() => void run("accept")}
-          className="bg-hr-text-primary rounded-none text-white hover:bg-highrable-orange-2"
         >
-          {isSubmitting ? (
-            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-          ) : (
-            <Check className="mr-1 h-4 w-4" />
-          )}
-          Accept agreement
-        </AppButton>
-        <AppButton
-          type="button"
-          disabled={isSubmitting}
-          variant="outline"
-          onClick={() => void run("reject")}
-          className="rounded-none"
-        >
-          <X className="mr-1 h-4 w-4" />
-          Reject
-        </AppButton>
+          {isSubmitting && !isDeclineOpen ? (
+            <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : null}
+          {isSubmitting && !isDeclineOpen ? "Accepting…" : "Accept Agreement"}
+        </Button>
       </div>
-      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+
+      <ConfirmDialog
+        open={isDeclineOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsDeclineOpen(open);
+        }}
+        title="Decline This Agreement?"
+        description="The client sees your reason and can send revised terms or choose another freelancer."
+        confirmLabel="Decline Agreement"
+        cancelLabel="Go Back"
+        tone="danger"
+        pending={isSubmitting}
+        pendingLabel="Declining…"
+        onConfirm={() => void run("reject").finally(() => setIsDeclineOpen(false))}
+      >
+        <Field label="Reason" optional hint="What would you like the client to change?">
+          <TextArea
+            value={reason}
+            onChange={(event) =>
+              setReason(event.target.value.slice(0, REJECTION_REASON_MAX_LENGTH))
+            }
+            maxLength={REJECTION_REASON_MAX_LENGTH}
+            rows={4}
+          />
+        </Field>
+      </ConfirmDialog>
     </div>
   );
 }
@@ -1380,99 +1201,93 @@ export function FreelancerAgreementReview({
 
   if (!walletAddress) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Connect the selected freelancer wallet to review this agreement.
-      </p>
+      <EmptyState
+        size="page"
+        icon={FileSignature}
+        title="Connect Your Wallet"
+        description="Connect the wallet of the hired freelancer or the client to see this agreement."
+      />
     );
   }
 
-  if (agreement === undefined) return <PageLoadingState label="agreement" />;
-  if (!agreement) return <p className="text-sm text-muted-foreground">Agreement not found.</p>;
+  if (agreement === undefined) {
+    return (
+      <SkeletonGroup label="Loading agreement" className="grid gap-4">
+        <Skeleton variant="title" width="50%" />
+        <Skeleton width="30%" />
+        <Skeleton variant="media" height={240} />
+      </SkeletonGroup>
+    );
+  }
+  if (!agreement) {
+    return (
+      <EmptyState
+        size="page"
+        icon={FileSignature}
+        title="Agreement Not Found"
+        description="It may have been replaced by a newer version, or this wallet can't view it."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/dashboard">Go to Dashboard</Link>
+          </Button>
+        }
+      />
+    );
+  }
 
   const viewOnce = () => {
     if (!walletAddress || !walletType) return;
     void recordViewed({ agreementId, walletAddress, walletType });
   };
 
+  const step = getAgreementStep(agreement.status);
   return (
-    <section className="space-y-6" onMouseEnter={viewOnce}>
-      <header className="space-y-2 border-b pb-5">
-        <p className="hr-text-muted text-xs">Work agreement</p>
-        <h1 className="hr-text-primary text-2xl leading-tight font-semibold tracking-tight">
-          {agreement.title}
-        </h1>
+    <section className="grid gap-6" onMouseEnter={viewOnce}>
+      <header className="grid gap-2 border-b border-line pb-5">
+        <p className="m-0 text-caption text-ink-2">Work Agreement</p>
+        <h1 className="m-0 text-page-title text-ink">{agreement.title}</h1>
         <div className="flex flex-wrap items-center gap-3">
           <AgreementStatusBadge status={agreement.status} />
           <AgreementSourceBadge type={agreement.agreementType} />
+          <span className="text-caption text-ink-2">Version {agreement.version}</span>
         </div>
       </header>
-      <AgreementSummaryCard agreement={agreement} />
-      <dl className="divide-y border-y text-sm">
-        <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-          <dt className="hr-text-secondary">Revision policy</dt>
-          <dd className="hr-text-primary">
-            {agreement.revisionPolicy ?? "Not specified"}{" "}
-            {agreement.revisionLimit !== undefined
-              ? `(limit ${agreement.revisionLimit ?? "none"})`
-              : ""}
-          </dd>
-        </div>
-        <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-          <dt className="hr-text-secondary">Deadline</dt>
-          <dd className="hr-text-primary">
-            {agreement.deadlineAt
-              ? new Date(agreement.deadlineAt).toLocaleString()
-              : "Milestone deadlines apply if configured."}
-          </dd>
-        </div>
-        <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-          <dt className="hr-text-secondary">Cancellation</dt>
-          <dd className="hr-text-primary">
-            Cancellation follows Highrable workflow rules, funding state, overdue state, and dispute
-            outcome where applicable.
-          </dd>
-        </div>
-        <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-          <dt className="hr-text-secondary">Disputes and protection</dt>
-          <dd className="hr-text-primary">
-            Evidence can include proof, revisions, deadlines, chat, and attachments. Pre-settlement
-            previews may be protected and access-logged.
-          </dd>
-        </div>
-      </dl>
-      {agreement.agreementType === "client_uploaded" ? (
-        <div className="space-y-3">
-          <div className="border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-900">
-            I understand this agreement was uploaded by the client. Highrable stores it as part of
-            the work record but does not provide legal advice.
-          </div>
-          {agreement.sourceAttachment ? (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <AttachmentPreviewCard attachment={agreement.sourceAttachment} readOnly />
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <AgreementLegalDisclaimer />
-          <AgreementRichTextPreview agreement={agreement} />
-        </>
-      )}
-      {agreement.agreementHash ? (
-        <p className="text-hr-text-primary border border-border bg-muted/50 p-3 font-mono text-xs break-all">
-          SHA-256: {agreement.agreementHash}
-        </p>
-      ) : null}
-      <AgreementAmendmentBanner agreementId={agreement._id} />
-      <AgreementVersionTimeline agreementId={agreement._id} />
-      <AgreementAuditTimeline agreementId={agreement._id} />
+
+      {step ? <Steps steps={AGREEMENT_STEPS} current={step} /> : null}
+
+      <AgreementKeyTerms
+        agreement={agreement}
+        extra={[
+          {
+            label: "Cancellation",
+            value:
+              "Follows Highrable's rules, based on whether the payment is funded, whether the work is overdue, and any dispute outcome.",
+          },
+          {
+            label: "Disputes",
+            value:
+              "Evidence can include submitted work, change requests, deadlines, chat and files. Previews sent before payment may be protected, and each view is logged.",
+          },
+        ]}
+      />
+
+      <section className="grid gap-3">
+        <h2 className="m-0 text-section-title text-ink">Terms</h2>
+        <AgreementTermsBody agreement={agreement} />
+      </section>
+
       {agreement.status === "pending_acceptance" ? (
-        <AgreementFreelancerResponsePanel
-          agreementId={agreement._id}
-          walletAddress={walletAddress}
-          walletType={walletType}
-        />
+        <section className="grid gap-3">
+          <h2 className="m-0 text-section-title text-ink">Your Answer</h2>
+          <AgreementFreelancerResponsePanel
+            agreementId={agreement._id}
+            walletAddress={walletAddress}
+            walletType={walletType}
+          />
+        </section>
       ) : null}
+
+      <AgreementHistory agreement={agreement} />
     </section>
   );
 }
@@ -1527,7 +1342,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
 
   const createAgreement = async () => {
     if (!walletAddress || !walletType) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet first.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1538,9 +1353,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
       const sanitizedTitle = sanitizeAgreementTitleInput(title);
       if (agreementType === "client_uploaded") {
         if (!uploadedAttachmentId) {
-          throw new Error(
-            "Select a supported agreement file, such as PDF, DOCX, Markdown, or text.",
-          );
+          throw new Error("Choose a PDF, Word, Markdown or text file.");
         }
         await createUploadedAgreement({
           jobId,
@@ -1558,7 +1371,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
         });
       }
     } catch (createError) {
-      setError(getReadableError(createError, "Agreement could not be created."));
+      setError(getReadableError(createError, "The agreement couldn't be created. Try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -1566,7 +1379,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
 
   const runAgreementAction = async (action: () => Promise<unknown>, fallback: string) => {
     if (!walletAddress || !walletType || !agreement) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet first.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1598,13 +1411,13 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
 
   const saveAgreementContent = async () => {
     if (!walletAddress || !walletType || !agreement || !isClientViewer) {
-      const nextWarning = "Missing wallet identity.";
+      const nextWarning = "Connect your wallet first.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
     }
     if (!agreementContentDraft) {
-      const nextWarning = "Agreement content cannot be empty.";
+      const nextWarning = "The agreement text can't be empty.";
       setError(nextWarning);
       showWarningToast(nextWarning);
       return;
@@ -1621,7 +1434,7 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
       });
       setIsEditingAgreementContent(false);
     } catch (saveError) {
-      setError(getReadableError(saveError, "Agreement content could not be saved."));
+      setError(getReadableError(saveError, "Your changes couldn't be saved. Try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -1634,379 +1447,322 @@ export function WorkAgreementSetupPanel({ jobId, viewerRole }: IWorkAgreementSet
       agreement.status === "pending_preview" ||
       agreement.status === "ready_to_send");
 
+  const clientActions =
+    agreement && isClientViewer && hasClientAgreementActions(agreement) ? (
+      <AgreementActions
+        agreement={agreement}
+        disabled={isSubmitting || isEditingAgreementContent}
+        pending={isSubmitting}
+        canRevise={agreement.agreementType !== "client_uploaded" || Boolean(revisedAttachmentId)}
+        onRegenerate={() =>
+          runAgreementAction(
+            () =>
+              regenerateAgreement({
+                agreementId: agreement._id,
+                walletAddress: walletAddress!,
+                walletType: walletType!,
+              }),
+            "The terms couldn't be rebuilt. Try again.",
+          )
+        }
+        onSend={() =>
+          runAgreementAction(
+            () =>
+              sendAgreement({
+                agreementId: agreement._id,
+                walletAddress: walletAddress!,
+                walletType: walletType!,
+              }),
+            "The agreement couldn't be sent. Try again.",
+          )
+        }
+        onLock={() =>
+          runAgreementAction(
+            () =>
+              lockAgreement({
+                agreementId: agreement._id,
+                walletAddress: walletAddress!,
+                walletType: walletType!,
+                lockedBy: "client",
+                lockReason: "manual_lock",
+              }),
+            "The terms couldn't be locked. Try again.",
+          )
+        }
+        onCancel={() =>
+          runAgreementAction(() => {
+            const args = {
+              agreementId: agreement._id,
+              walletAddress: walletAddress!,
+              walletType: walletType!,
+            };
+            return agreement.status === "draft" || agreement.status === "pending_preview"
+              ? cancelDraft(args)
+              : cancelPending(args);
+          }, "The agreement couldn't be cancelled. Try again.")
+        }
+        onRevise={() =>
+          runAgreementAction(() => {
+            if (agreement.agreementType === "client_uploaded" && !revisedAttachmentId) {
+              throw new Error("Upload a revised agreement file first.");
+            }
+            return reviseRejectedAgreement({
+              agreementId: agreement._id,
+              walletAddress: walletAddress!,
+              walletType: walletType!,
+              ...(agreement.agreementType === "client_uploaded" && revisedAttachmentId
+                ? { sourceAttachmentId: revisedAttachmentId }
+                : {}),
+            });
+          }, "The terms couldn't be revised. Try again.")
+        }
+        onAbandon={() =>
+          runAgreementAction(
+            () =>
+              abandonRejectedAgreement({
+                agreementId: agreement._id,
+                walletAddress: walletAddress!,
+                walletType: walletType!,
+                statusReason: "Client abandoned the rejected agreement.",
+              }),
+            "The agreement couldn't be cancelled. Try again.",
+          )
+        }
+      />
+    ) : null;
+
+  const step = agreement ? getAgreementStep(agreement.status) : null;
+
   return (
-    <section aria-labelledby="work-agreement-title" className="space-y-3">
-      <h2 id="work-agreement-title" className="hr-text-primary font-sans text-base font-semibold">
-        Agreement
-      </h2>
-
-      <div className="space-y-4">
-        {!walletAddress ? (
-          <p className="font-sans text-sm text-muted-foreground">
-            Connect the client or selected freelancer wallet to view agreement details.
+    <section
+      aria-labelledby="work-agreement-title"
+      className="rounded-hr-lg border border-line bg-surface p-4"
+    >
+      {!walletAddress ? (
+        <div className="grid gap-1">
+          <h2 id="work-agreement-title" className="m-0 text-card-title text-ink">
+            Agreement
+          </h2>
+          <p className="m-0 text-body-sm text-ink-2">
+            Connect the client's or the hired freelancer's wallet to see the agreement.
           </p>
-        ) : null}
-
-        {agreement === undefined && walletAddress ? (
-          <p className="text-sm text-gray-500">Loading agreement...</p>
-        ) : null}
-
-        {agreement === null ? <AgreementStatusBadge /> : null}
-
-        {agreement ? (
-          <>
-            <ResponsiveDialog
-              open={isAgreementWorkspaceOpen}
-              onOpenChange={setIsAgreementWorkspaceOpen}
-            >
-              <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="hr-text-primary truncate text-sm font-medium">{agreement.title}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AgreementStatusBadge status={agreement.status} />
-                    <AgreementSourceBadge type={agreement.agreementType} />
-                    <span className="hr-text-muted text-xs">Version {agreement.version}</span>
-                  </div>
-                </div>
-                <ResponsiveDialogTrigger asChild>
-                  <AppButton
-                    type="button"
-                    variant="outline"
-                    className="h-9 shrink-0 self-start rounded-md px-4 text-sm sm:self-center"
-                  >
-                    Open agreement
-                  </AppButton>
-                </ResponsiveDialogTrigger>
+        </div>
+      ) : agreement === undefined ? (
+        <SkeletonGroup label="Loading agreement">
+          <Skeleton variant="title" width="30%" />
+          <Skeleton width="60%" />
+        </SkeletonGroup>
+      ) : agreement ? (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="grid min-w-0 gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="work-agreement-title" className="m-0 text-card-title text-ink">
+                  Agreement
+                </h2>
+                <AgreementStatusBadge status={agreement.status} />
               </div>
-
-              <ResponsiveDialogContent className="max-w-3xl">
-                <ResponsiveDialogHeader>
-                  <ResponsiveDialogTitle>{agreement.title}</ResponsiveDialogTitle>
-                  <ResponsiveDialogDescription>
-                    A focused workspace for terms, approval, version history, and audit trail.
-                  </ResponsiveDialogDescription>
-                </ResponsiveDialogHeader>
-                <ResponsiveDialogBody>
-                  <AgreementPreviewShell agreement={agreement}>
-                    <div className="space-y-6 rounded-lg border border-border p-4">
-                      <AgreementWorkspaceSection
-                        title="Snapshot"
-                        description="The terms both parties will rely on for payment, review, and dispute context."
-                      >
-                        <AgreementSummaryCard agreement={agreement} />
-                      </AgreementWorkspaceSection>
-
-                      <AgreementWorkspaceSection
-                        title="Agreement Terms"
-                        description={
-                          agreement.agreementType === "client_uploaded"
-                            ? "Review the client-uploaded source file attached to this work record."
-                            : "Review the generated template before sending it to the freelancer."
-                        }
-                        actions={
-                          !isEditingAgreementContent && canEditGeneratedAgreement ? (
-                            <AppButton
-                              type="button"
-                              variant="outline"
-                              disabled={isSubmitting}
-                              onClick={beginAgreementContentEdit}
-                              className="text-xs"
-                            >
-                              <FileText className="mr-1 h-4 w-4" />
-                              Edit Agreement
-                            </AppButton>
-                          ) : null
-                        }
-                      >
-                        {agreement.agreementType === "client_uploaded" ? (
-                          <div className="space-y-3">
-                            <div className="flex items-start justify-between gap-3 rounded-md border border-border bg-muted/50 p-3 font-sans text-sm">
-                              <p className="text-muted-foreground">
-                                Highrable stores this file with the work record. The client is
-                                responsible for the agreement text they upload.
-                              </p>
-                              <HighrableV2IconNotice
-                                label="Uploaded agreement notice"
-                                message="Highrable stores uploaded agreements as workflow evidence and does not review them as legal advice."
-                                tone="neutral"
-                              />
-                            </div>
-                            {agreement.sourceAttachment ? (
-                              <div className="overflow-hidden rounded-lg border border-border">
-                                <AttachmentPreviewCard
-                                  attachment={agreement.sourceAttachment}
-                                  readOnly
-                                />
-                              </div>
-                            ) : (
-                              <p className="rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
-                                Uploaded agreement metadata is not available.
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            <AgreementLegalDisclaimer />
-                            {isEditingAgreementContent ? (
-                              <div className="space-y-3">
-                                <RichTextEditor
-                                  value={agreementContentDraft}
-                                  onChange={setAgreementContentDraft}
-                                  placeholder="Edit the generated agreement..."
-                                  disabled={isSubmitting}
-                                  maxLength={AGREEMENT_CONTENT_MAX_LENGTH}
-                                  aria-label="Generated agreement content"
-                                  editorClassName="[&_.ql-container]:max-h-[min(36rem,58svh)] [&_.ql-container]:overflow-hidden [&_.ql-editor]:max-h-[min(36rem,58svh)] [&_.ql-editor]:overflow-y-auto"
-                                />
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                  <p className="text-hr-text-primary/50 text-xs">
-                                    {agreementContentDraft?.text.length ?? 0}/
-                                    {AGREEMENT_CONTENT_MAX_LENGTH}
-                                  </p>
-                                  <div className="flex flex-wrap gap-2">
-                                    <AppButton
-                                      type="button"
-                                      disabled={isSubmitting}
-                                      onClick={() => void saveAgreementContent()}
-                                      className="bg-hr-text-primary rounded-none text-white hover:bg-highrable-orange-2"
-                                    >
-                                      {isSubmitting ? (
-                                        <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                                      ) : (
-                                        <Check className="mr-1 h-4 w-4" />
-                                      )}
-                                      Save changes
-                                    </AppButton>
-                                    <AppButton
-                                      type="button"
-                                      variant="outline"
-                                      disabled={isSubmitting}
-                                      onClick={cancelAgreementContentEdit}
-                                      className="rounded-none"
-                                    >
-                                      <X className="mr-1 h-4 w-4" />
-                                      Cancel
-                                    </AppButton>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <AgreementTermsDisclosure agreement={agreement} />
-                            )}
-                          </div>
-                        )}
-                      </AgreementWorkspaceSection>
-                    </div>
-
-                    {agreement.status === "rejected" ? (
-                      <AgreementWorkspaceSection
-                        title="Freelancer Response"
-                        description="Use the feedback to revise the agreement or choose another freelancer."
-                      >
-                        <div className="space-y-3 border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-                          <p>
-                            {agreement.rejectionReason
-                              ? agreement.rejectionReason
-                              : "No rejection reason was provided."}
-                          </p>
-                          {isClientViewer && agreement.agreementType === "client_uploaded" ? (
-                            <div className="space-y-2">
-                              <p className="text-[#5f1f1f]">
-                                Upload a revised agreement file before creating the replacement
-                                agreement.
-                              </p>
-                              <ClientUploadedAgreementPicker
-                                disabled={isSubmitting}
-                                onUploaded={setRevisedAttachmentId}
-                              />
-                            </div>
-                          ) : null}
-                        </div>
-                      </AgreementWorkspaceSection>
-                    ) : null}
-
-                    {isClientViewer && hasClientAgreementActions(agreement) ? (
-                      <div className="flex items-center justify-end gap-2">
-                        <AgreementActions
-                          agreement={agreement}
-                          disabled={isSubmitting || isEditingAgreementContent}
-                          canRevise={
-                            agreement.agreementType !== "client_uploaded" ||
-                            Boolean(revisedAttachmentId)
-                          }
-                          onRegenerate={() =>
-                            runAgreementAction(
-                              () =>
-                                regenerateAgreement({
-                                  agreementId: agreement._id,
-                                  walletAddress: walletAddress!,
-                                  walletType: walletType!,
-                                }),
-                              "Agreement could not be regenerated.",
-                            )
-                          }
-                          onSend={() =>
-                            runAgreementAction(
-                              () =>
-                                sendAgreement({
-                                  agreementId: agreement._id,
-                                  walletAddress: walletAddress!,
-                                  walletType: walletType!,
-                                }),
-                              "Agreement could not be sent.",
-                            )
-                          }
-                          onLock={() =>
-                            runAgreementAction(
-                              () =>
-                                lockAgreement({
-                                  agreementId: agreement._id,
-                                  walletAddress: walletAddress!,
-                                  walletType: walletType!,
-                                  lockedBy: "client",
-                                  lockReason: "manual_lock",
-                                }),
-                              "Agreement could not be locked.",
-                            )
-                          }
-                          onCancel={() =>
-                            runAgreementAction(() => {
-                              const args = {
-                                agreementId: agreement._id,
-                                walletAddress: walletAddress!,
-                                walletType: walletType!,
-                              };
-                              return agreement.status === "draft" ||
-                                agreement.status === "pending_preview"
-                                ? cancelDraft(args)
-                                : cancelPending(args);
-                            }, "Agreement could not be cancelled.")
-                          }
-                          onRevise={() =>
-                            runAgreementAction(() => {
-                              if (
-                                agreement.agreementType === "client_uploaded" &&
-                                !revisedAttachmentId
-                              ) {
-                                throw new Error(
-                                  "Upload a revised agreement file before continuing.",
-                                );
-                              }
-                              return reviseRejectedAgreement({
-                                agreementId: agreement._id,
-                                walletAddress: walletAddress!,
-                                walletType: walletType!,
-                                ...(agreement.agreementType === "client_uploaded" &&
-                                revisedAttachmentId
-                                  ? { sourceAttachmentId: revisedAttachmentId }
-                                  : {}),
-                              });
-                            }, "Agreement could not be revised.")
-                          }
-                          onAbandon={() =>
-                            runAgreementAction(
-                              () =>
-                                abandonRejectedAgreement({
-                                  agreementId: agreement._id,
-                                  walletAddress: walletAddress!,
-                                  walletType: walletType!,
-                                  statusReason: "Client abandoned the rejected agreement.",
-                                }),
-                              "Agreement could not be abandoned.",
-                            )
-                          }
-                        />
-                      </div>
-                    ) : null}
-
-                    {isFreelancerViewer && agreement.status === "pending_acceptance" ? (
-                      <AgreementWorkspaceSection
-                        title="Your Response"
-                        description="Accept when the scope, payment, deadlines, and revision terms look right."
-                      >
-                        <AgreementFreelancerResponsePanel
-                          agreementId={agreement._id}
-                          walletAddress={walletAddress}
-                          walletType={walletType}
-                          showReviewLink
-                        />
-                      </AgreementWorkspaceSection>
-                    ) : null}
-
-                    <details className="group mt-8 rounded-lg border border-border bg-card p-4">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                        <span>
-                          <span className="hr-text-muted text-xs">More details</span>
-                          <span className="mt-1 block font-sans text-sm text-muted-foreground">
-                            Versions, audit trail, export, and locked-term guidance.
-                          </span>
-                        </span>
-                        <span className="hr-text-muted text-xs group-open:hidden">Show</span>
-                        <span className="hr-text-muted hidden text-xs group-open:block">Hide</span>
-                      </summary>
-
-                      <div className="mt-2 space-y-4">
-                        <div className="flex flex-wrap gap-2">
-                          <AgreementExportButton agreement={agreement} />
-                        </div>
-                        <AgreementAmendmentBanner agreementId={agreement._id} />
-                        <AgreementVersionTimeline agreementId={agreement._id} />
-                        <AgreementAuditTimeline agreementId={agreement._id} />
-                      </div>
-                    </details>
-                  </AgreementPreviewShell>
-                </ResponsiveDialogBody>
-              </ResponsiveDialogContent>
-            </ResponsiveDialog>
-          </>
-        ) : walletAddress && isClientViewer ? (
-          <div className="space-y-4">
-            <AgreementTypeSelector
-              value={agreementType}
-              onChange={setAgreementType}
-              disabled={isSubmitting}
-            />
-            <div className="mt-6 space-y-1.5">
-              <Label htmlFor="agreement-title">Draft title</Label>
-              <AppInput
-                id="agreement-title"
-                value={title}
-                disabled={isSubmitting}
-                maxLength={AGREEMENT_TITLE_MAX_LENGTH}
-                onChange={(event) =>
-                  setTitle(event.target.value.slice(0, AGREEMENT_TITLE_MAX_LENGTH))
-                }
-                placeholder="Highrable Work Agreement"
-              />
+              <p className="m-0 text-body-sm text-ink-2">
+                {getAgreementSummary(agreement.status, viewerRole)}
+              </p>
             </div>
-            {agreementType === "client_uploaded" ? (
-              <ClientUploadedAgreementPicker
-                disabled={isSubmitting}
-                onUploaded={setUploadedAttachmentId}
-              />
-            ) : null}
-            <AppButton
+            <Button
+              type="button"
+              variant={agreementNeedsAction(agreement.status, viewerRole) ? "primary" : "outline"}
+              className="shrink-0 self-start sm:self-center"
+              onClick={() => setIsAgreementWorkspaceOpen(true)}
+            >
+              {getAgreementButtonLabel(agreement.status, viewerRole)}
+            </Button>
+          </div>
+
+          <Modal
+            open={isAgreementWorkspaceOpen}
+            onOpenChange={setIsAgreementWorkspaceOpen}
+            size="lg"
+            title={agreement.title}
+            description={
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                <AgreementSourceBadge type={agreement.agreementType} />
+                <span>Version {agreement.version}</span>
+              </span>
+            }
+            footer={clientActions}
+          >
+            <div className="grid gap-6">
+              {step ? <Steps steps={AGREEMENT_STEPS} current={step} /> : null}
+
+              {error ? (
+                <Notice tone="danger" title="That Didn't Work">
+                  {error}
+                </Notice>
+              ) : null}
+
+              {agreement.status === "rejected" ? (
+                <Notice
+                  tone="danger"
+                  title={isClientViewer ? "The Freelancer Declined" : "You Declined"}
+                >
+                  <p className="m-0 whitespace-pre-wrap">
+                    {agreement.rejectionReason || "No reason was given."}
+                  </p>
+                </Notice>
+              ) : null}
+
+              {agreement.status === "rejected" &&
+              isClientViewer &&
+              agreement.agreementType === "client_uploaded" ? (
+                <section className="grid gap-2">
+                  <h3 className="m-0 text-label text-ink">Upload the Revised File</h3>
+                  <p className="m-0 text-body-sm text-ink-2">
+                    Choose the updated file, then select Revise Terms.
+                  </p>
+                  <ClientUploadedAgreementPicker
+                    disabled={isSubmitting}
+                    onUploaded={setRevisedAttachmentId}
+                  />
+                </section>
+              ) : null}
+
+              <AgreementKeyTerms agreement={agreement} />
+
+              <section className="grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="m-0 text-section-title text-ink">Terms</h3>
+                  {!isEditingAgreementContent && canEditGeneratedAgreement ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isSubmitting}
+                      onClick={beginAgreementContentEdit}
+                    >
+                      <FileText className="mr-1 h-4 w-4" aria-hidden="true" />
+                      Edit Terms
+                    </Button>
+                  ) : null}
+                </div>
+
+                {isEditingAgreementContent ? (
+                  <div className="grid gap-3">
+                    <AgreementLegalDisclaimer />
+                    <RichTextEditor
+                      value={agreementContentDraft}
+                      onChange={setAgreementContentDraft}
+                      placeholder="Edit the agreement…"
+                      disabled={isSubmitting}
+                      maxLength={AGREEMENT_CONTENT_MAX_LENGTH}
+                      aria-label="Agreement text"
+                      editorClassName="[&_.ql-container]:max-h-[min(36rem,58svh)] [&_.ql-container]:overflow-hidden [&_.ql-editor]:max-h-[min(36rem,58svh)] [&_.ql-editor]:overflow-y-auto"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="m-0 text-caption text-ink-2">
+                        {(agreementContentDraft?.text.length ?? 0).toLocaleString()} of{" "}
+                        {AGREEMENT_CONTENT_MAX_LENGTH.toLocaleString()} characters
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={isSubmitting}
+                          onClick={cancelAgreementContentEdit}
+                        >
+                          Discard Changes
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={isSubmitting}
+                          onClick={() => void saveAgreementContent()}
+                        >
+                          {isSubmitting ? (
+                            <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                          ) : null}
+                          {isSubmitting ? "Saving…" : "Save Changes"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <AgreementTermsBody agreement={agreement} />
+                )}
+              </section>
+
+              {isFreelancerViewer && agreement.status === "pending_acceptance" ? (
+                <section className="grid gap-3">
+                  <h3 className="m-0 text-section-title text-ink">Your Answer</h3>
+                  <AgreementFreelancerResponsePanel
+                    agreementId={agreement._id}
+                    walletAddress={walletAddress}
+                    walletType={walletType}
+                    showReviewLink
+                  />
+                </section>
+              ) : null}
+
+              <AgreementHistory agreement={agreement} />
+            </div>
+          </Modal>
+        </>
+      ) : isClientViewer ? (
+        <div className="grid gap-5">
+          <div className="grid gap-1">
+            <h2 id="work-agreement-title" className="m-0 text-card-title text-ink">
+              Agreement
+            </h2>
+            <p className="m-0 text-body-sm text-ink-2">
+              Set the terms for this job. The freelancer accepts them before work starts.
+            </p>
+          </div>
+          <AgreementTypeSelector
+            value={agreementType}
+            onChange={setAgreementType}
+            disabled={isSubmitting}
+          />
+          {agreementType === "highrable_generated" ? <AgreementLegalDisclaimer /> : null}
+          <Field label="Title" optional hint="Leave empty to use the job title.">
+            <TextInput
+              value={title}
+              disabled={isSubmitting}
+              maxLength={AGREEMENT_TITLE_MAX_LENGTH}
+              onChange={(event) =>
+                setTitle(event.target.value.slice(0, AGREEMENT_TITLE_MAX_LENGTH))
+              }
+              placeholder="Highrable Work Agreement"
+            />
+          </Field>
+          {agreementType === "client_uploaded" ? (
+            <ClientUploadedAgreementPicker
+              disabled={isSubmitting}
+              onUploaded={setUploadedAttachmentId}
+            />
+          ) : null}
+          {error ? <Notice tone="danger">{error}</Notice> : null}
+          <div>
+            <Button
               type="button"
               disabled={!canSubmit || isSubmitting}
               onClick={() => void createAgreement()}
               variant="primary"
             >
               {isSubmitting ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-              ) : (
-                <FileText className="mr-1 h-4 w-4" />
-              )}
-              {agreementType === "client_uploaded" ? "Create Uploaded Agreement" : "Generate Draft"}
-            </AppButton>
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : null}
+              {isSubmitting
+                ? "Creating…"
+                : agreementType === "client_uploaded"
+                  ? "Use This File"
+                  : "Create Draft"}
+            </Button>
           </div>
-        ) : walletAddress && isFreelancerViewer ? (
-          <p className="rounded-lg border border-dashed border-[#d8d8d8] bg-muted/50 p-4 font-sans text-sm text-muted-foreground">
-            The client has not sent a work agreement yet.
-          </p>
-        ) : null}
-
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      </div>
+        </div>
+      ) : (
+        <EmptyState
+          icon={FileSignature}
+          title="No Agreement Yet"
+          description="The client hasn't sent the terms yet. You'll review and accept them here."
+        />
+      )}
     </section>
   );
 }

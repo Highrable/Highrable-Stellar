@@ -24,19 +24,16 @@ import {
   validateAvatarFile,
 } from "@/features/profile/lib/profile-identity-form";
 import { api, type TConvexStorageId } from "@repo/convex-client";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@repo/ui/components/ui-customs/dialog";
+import { Field } from "@repo/ui/components/highrable/core/field";
+import { IconTile } from "@repo/ui/components/highrable/core/icon-tile";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Steps } from "@repo/ui/components/highrable/core/steps";
+import { TextInput } from "@repo/ui/components/highrable/forms/text-input";
+import { Modal } from "@repo/ui/components/highrable/modals/modal";
 import { Button } from "@repo/ui/components/ui/button";
-import { Input } from "@repo/ui/components/ui/input";
-import { Label } from "@repo/ui/components/ui/label";
+import { cn } from "@repo/ui/lib/utils";
 import { useMutation, useQuery } from "convex/react";
-import { BriefcaseBusiness, Search, Upload } from "lucide-react";
+import { BriefcaseBusiness, Loader2, Search, Upload, Wallet, type LucideIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as React from "react";
@@ -79,6 +76,11 @@ const FIELD_IDS: Record<TOnboardingTextField, string> = {
   githubUsername: "onboarding-github",
 };
 
+const ONBOARDING_STEPS = [
+  { id: "role", title: "Choose How You'll Start" },
+  { id: "profile", title: "Your Profile" },
+] as const;
+
 function getRoleDestination(role: TAppMode): string {
   return role === "client" ? "/dashboard?mode=client" : "/marketplace?mode=freelancer";
 }
@@ -117,16 +119,15 @@ export function OnboardingPage() {
 
   if (!walletIdentity.isConnected) {
     return (
-      <main className="mx-auto max-w-2xl space-y-5">
-        <header>
-          <h1 className="hr-text-primary text-2xl font-semibold tracking-tight">
-            Create your account
-          </h1>
-          <p className="hr-text-secondary mt-1 text-sm">
+      <main className="mx-auto grid max-w-md justify-items-center gap-4 rounded-hr-lg border border-line bg-surface px-6 py-10 text-center">
+        <IconTile icon={Wallet} tone="accent" size="lg" />
+        <div className="grid gap-1.5">
+          <h1 className="m-0 text-page-title text-ink">Create Your Account</h1>
+          <p className="m-0 text-body text-ink-2">
             Connect a wallet or passkey account to choose how you want to use Highrable.
           </p>
-        </header>
-        <WalletConnectTrigger className="hr-v2-button-primary rounded-md px-4 py-2 text-sm" />
+        </div>
+        <WalletConnectTrigger className="h-11 px-6" />
       </main>
     );
   }
@@ -273,7 +274,7 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
       headers: { "Content-Type": avatarFile.type },
       body: avatarFile,
     });
-    if (!response.ok) throw new Error("Avatar upload failed.");
+    if (!response.ok) throw new Error("Photo upload failed. Try again.");
     const body = (await response.json()) as { storageId: TConvexStorageId };
     return body.storageId;
   }
@@ -356,7 +357,10 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
         completeOnboarding: true,
       });
     } catch (caughtError) {
-      const message = getReadableErrorMessage(caughtError, "Could not complete onboarding.");
+      const message = getReadableErrorMessage(
+        caughtError,
+        "Couldn't finish setting up your account. Try again.",
+      );
       setFormError(message);
       showErrorToast(message);
     } finally {
@@ -375,277 +379,50 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
     setIsDialogOpen(open);
   }
 
-  function fieldError(field: TOnboardingTextField) {
-    const message = fieldErrors[field];
-    return message ? (
-      <p id={`${FIELD_IDS[field]}-error`} role="alert" className="text-xs text-red-700">
-        {message}
-      </p>
-    ) : null;
-  }
-
-  function fieldA11y(field: TOnboardingTextField) {
-    return {
-      "aria-invalid": Boolean(fieldErrors[field]),
-      ...(fieldErrors[field] ? { "aria-describedby": `${FIELD_IDS[field]}-error` } : {}),
-    };
-  }
+  const preparingNotice = !isDraftReady ? (
+    <Notice tone="info">
+      {sessionStatus ?? <span role="status">Preparing your saved profile…</span>}
+    </Notice>
+  ) : null;
+  const submitDisabled = isBusy || registration.isLoading || !isDraftReady;
+  const submitLabel =
+    isPreparingProfile && !registration.isBusy
+      ? "Saving Profile"
+      : registration.isBusy
+        ? registration.stepLabel || "Working…"
+        : "Save Profile and Finish";
 
   return (
     <main className="mx-auto max-w-3xl">
       {!isDialogOpen ? (
         <section
-          className="hr-card-surface space-y-3 p-6"
+          className="grid justify-items-start gap-3 rounded-hr-lg border border-line bg-surface p-6"
           aria-labelledby="resume-onboarding-title"
         >
-          <h1 id="resume-onboarding-title" className="hr-text-primary text-xl font-semibold">
-            Continue account setup
+          <h1 id="resume-onboarding-title" className="m-0 text-section-title text-ink">
+            Continue Account Setup
           </h1>
-          <p className="hr-text-secondary text-sm">
+          <p className="m-0 text-body text-ink-2">
             Your details stay in this form while you pause.
           </p>
-          <Button onClick={() => setIsDialogOpen(true)} className="hr-v2-button-primary rounded-md">
-            Continue setup
-          </Button>
+          <Button onClick={() => setIsDialogOpen(true)}>Continue Setup</Button>
         </section>
       ) : null}
 
-      <Dialog open={isDialogOpen && dialogStep === "role"} onOpenChange={handleDialogOpenChange}>
-        <DialogContent className="hr-card-surface max-h-[min(90dvh,48rem)] max-w-2xl overflow-y-auto">
-          <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="hr-text-primary text-2xl tracking-tight">
-              How will you use Highrable?
-            </DialogTitle>
-            <DialogDescription className="hr-text-secondary leading-relaxed">
-              Choose where you want to start. You can switch between both modes later.
-            </DialogDescription>
-          </DialogHeader>
-
-          {!isDraftReady ? (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
-              {sessionStatus ?? <p role="status">Preparing your saved profile…</p>}
-            </div>
-          ) : null}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={!isDraftReady}
-              aria-pressed={selectedRole === "freelancer"}
-              onClick={() => selectRole("freelancer")}
-              className="group rounded-xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Search className="mb-4 size-6 text-primary" aria-hidden="true" />
-              <span className="hr-text-primary block text-lg font-semibold">Freelancer</span>
-              <span className="hr-text-secondary mt-1 block text-sm">
-                Find work, send proposals, and get paid for your skills.
-              </span>
-            </button>
-            <button
-              type="button"
-              disabled={!isDraftReady}
-              aria-pressed={selectedRole === "client"}
-              onClick={() => selectRole("client")}
-              className="group rounded-xl border border-border p-5 text-left transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <BriefcaseBusiness className="mb-4 size-6 text-primary" aria-hidden="true" />
-              <span className="hr-text-primary block text-lg font-semibold">Client</span>
-              <span className="hr-text-secondary mt-1 block text-sm">
-                Post work, meet freelancers, and manage projects.
-              </span>
-            </button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Your wallet or passkey stays connected for either role.
-          </p>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isDialogOpen && dialogStep === "profile"} onOpenChange={handleDialogOpenChange}>
-        <DialogContent className="hr-card-surface max-h-[min(92dvh,54rem)] max-w-2xl overflow-y-auto">
-          <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="hr-text-primary text-2xl tracking-tight">
-              Set up your profile
-            </DialogTitle>
-            <DialogDescription className="hr-text-secondary leading-relaxed">
-              {selectedRole === "client" ? "Client" : "Freelancer"} profile · Step 2 of 2. You can
-              update these details later.
-            </DialogDescription>
-          </DialogHeader>
-
-          {!isDraftReady ? (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
-              {sessionStatus ?? <p role="status">Preparing your saved profile…</p>}
-            </div>
-          ) : null}
-
-          <form noValidate onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor={FIELD_IDS.firstName}>
-                  First name <RequiredMark />
-                </Label>
-                <Input
-                  id={FIELD_IDS.firstName}
-                  autoComplete="given-name"
-                  placeholder="e.g. Ada"
-                  maxLength={60}
-                  required
-                  {...fieldA11y("firstName")}
-                  value={values.firstName}
-                  onChange={(event) => setField("firstName", event.target.value)}
-                />
-                {fieldError("firstName")}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={FIELD_IDS.lastName}>
-                  Last name <RequiredMark />
-                </Label>
-                <Input
-                  id={FIELD_IDS.lastName}
-                  autoComplete="family-name"
-                  placeholder="e.g. Lovelace"
-                  maxLength={60}
-                  required
-                  {...fieldA11y("lastName")}
-                  value={values.lastName}
-                  onChange={(event) => setField("lastName", event.target.value)}
-                />
-                {fieldError("lastName")}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor={FIELD_IDS.publicHandle}>
-                  Username <RequiredMark />
-                </Label>
-                <Input
-                  id={FIELD_IDS.publicHandle}
-                  autoComplete="username"
-                  placeholder="e.g. ada-lovelace"
-                  maxLength={32}
-                  required
-                  {...fieldA11y("publicHandle")}
-                  value={values.publicHandle}
-                  onChange={(event) => setField("publicHandle", event.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  3–32 characters: letters, numbers, underscores, and hyphens.
-                </p>
-                {fieldError("publicHandle")}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={FIELD_IDS.email}>
-                  Email <RequiredMark />
-                </Label>
-                <Input
-                  id={FIELD_IDS.email}
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  maxLength={254}
-                  required
-                  {...fieldA11y("email")}
-                  value={values.email}
-                  onChange={(event) => setField("email", event.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Your email is private and is not shown on your public profile.
-                </p>
-                {fieldError("email")}
-              </div>
-            </div>
-
-            <section aria-labelledby="onboarding-avatar-title" className="space-y-2">
-              <h3 id="onboarding-avatar-title" className="hr-text-primary text-sm font-semibold">
-                Profile photo <span className="font-normal text-muted-foreground">(optional)</span>
-              </h3>
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
-                  {avatarFile && avatarPreviewUrl ? (
-                    <img
-                      src={avatarPreviewUrl}
-                      alt="New avatar preview"
-                      className="size-full object-cover"
-                    />
-                  ) : onboardingState.avatarUrl ? (
-                    <ProfileAvatar
-                      avatarUrl={onboardingState.avatarUrl}
-                      displayName={displayName}
-                      fallbackLabel="U"
-                    />
-                  ) : (
-                    <span className="text-sm text-muted-foreground" aria-hidden="true">
-                      {displayName.slice(0, 1).toUpperCase() || "?"}
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <input
-                    ref={avatarInputRef}
-                    id="onboarding-avatar"
-                    type="file"
-                    aria-label="Profile photo upload"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    className="sr-only"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null;
-                      const error = file ? validateAvatarFile(file) : null;
-                      setAvatarFile(error ? null : file);
-                      setAvatarError(error);
-                      if (error) showWarningToast(error);
-                      else setFormError(null);
-                      event.target.value = "";
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => avatarInputRef.current?.click()}
-                    aria-describedby="onboarding-avatar-help"
-                  >
-                    <Upload className="mr-2 size-4" aria-hidden="true" />
-                    {avatarFile ? "Choose another photo" : "Choose a photo"}
-                  </Button>
-                  <p id="onboarding-avatar-help" className="text-xs text-muted-foreground">
-                    JPEG, PNG, WebP, or GIF · up to 2 MB
-                    {avatarFile ? ` · ${avatarFile.name}` : ""}
-                  </p>
-                  {avatarError ? (
-                    <p role="alert" className="text-xs text-red-700">
-                      {avatarError}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-
-            <p className="border-l-2 border-border py-1 pl-3 text-sm text-muted-foreground">
-              When you finish, your wallet address and registration time are saved publicly on the{" "}
-              <TermHint term="stellar">Stellar network</TermHint>. A small network fee may apply.
-            </p>
-
-            {registration.stepLabel ? (
-              <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-                {registration.stepLabel}…
-              </p>
-            ) : null}
-            {registration.configurationError ? (
-              <p className="border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-900">
-                {registration.configurationError}
-              </p>
-            ) : null}
-            {(formError ?? registration.error) ? (
-              <p
-                role="alert"
-                className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700"
-              >
-                {formError ?? registration.error}
-              </p>
-            ) : null}
-
-            <DialogFooter className="gap-2 border-t border-border pt-4 sm:justify-between">
+      <Modal
+        open={isDialogOpen}
+        onOpenChange={handleDialogOpenChange}
+        size="md"
+        dismissible={!isBusy}
+        title={dialogStep === "role" ? "How Will You Use Highrable?" : "Set Up Your Profile"}
+        description={
+          dialogStep === "role"
+            ? "Choose where you want to start. You can switch modes later."
+            : `${selectedRole === "client" ? "Client" : "Freelancer"} profile. You can update these details later.`
+        }
+        footer={
+          dialogStep === "profile" ? (
+            <>
               <Button
                 type="button"
                 variant="outline"
@@ -656,44 +433,259 @@ function OnboardingDialogs({ onboardingState }: { readonly onboardingState: TOnb
                   setFieldErrors({});
                 }}
               >
-                Back to role choice
+                Back
               </Button>
-              <div className="flex flex-wrap justify-end gap-2">
-                {registration.hasPendingTransaction ||
-                registration.transaction?.status === "success" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isBusy || registration.isLoading || !isDraftReady}
-                    onClick={collectRegistrationCheck}
-                  >
-                    Check my registration
-                  </Button>
-                ) : null}
+              {registration.hasPendingTransaction ||
+              registration.transaction?.status === "success" ? (
                 <Button
-                  type="submit"
-                  disabled={isBusy || registration.isLoading || !isDraftReady}
-                  className="hr-v2-button-primary rounded-md"
+                  type="button"
+                  variant="outline"
+                  disabled={submitDisabled}
+                  onClick={collectRegistrationCheck}
                 >
-                  {isPreparingProfile && !registration.isBusy
-                    ? "Saving profile"
-                    : registration.isBusy
-                      ? registration.stepLabel || "Working…"
-                      : "Save profile and finish"}
+                  Check Registration
                 </Button>
+              ) : null}
+              <Button
+                type="submit"
+                form="onboarding-profile-form"
+                disabled={submitDisabled}
+                aria-busy={isBusy || undefined}
+              >
+                {isBusy ? (
+                  <Loader2
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {submitLabel}
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="grid gap-5">
+          <Steps steps={ONBOARDING_STEPS} current={dialogStep} />
+          {preparingNotice}
+
+          {dialogStep === "role" ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <RoleCard
+                  icon={Search}
+                  title="Freelancer"
+                  description="Find work, send proposals, and get paid for your skills."
+                  pressed={selectedRole === "freelancer"}
+                  disabled={!isDraftReady}
+                  onSelect={() => selectRole("freelancer")}
+                />
+                <RoleCard
+                  icon={BriefcaseBusiness}
+                  title="Client"
+                  description="Post work, meet freelancers, and manage projects."
+                  pressed={selectedRole === "client"}
+                  disabled={!isDraftReady}
+                  onSelect={() => selectRole("client")}
+                />
               </div>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+              <p className="m-0 text-caption text-ink-3">
+                Your wallet or passkey stays connected for either role.
+              </p>
+            </>
+          ) : (
+            <form
+              id="onboarding-profile-form"
+              noValidate
+              onSubmit={(event) => void handleSubmit(event)}
+              className="grid gap-5"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="First Name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
+                  <TextInput
+                    autoComplete="given-name"
+                    placeholder="e.g. Ada"
+                    maxLength={60}
+                    required
+                    value={values.firstName}
+                    onChange={(event) => setField("firstName", event.target.value)}
+                    className="max-sm:text-base"
+                  />
+                </Field>
+                <Field label="Last Name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
+                  <TextInput
+                    autoComplete="family-name"
+                    placeholder="e.g. Lovelace"
+                    maxLength={60}
+                    required
+                    value={values.lastName}
+                    onChange={(event) => setField("lastName", event.target.value)}
+                    className="max-sm:text-base"
+                  />
+                </Field>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Username"
+                  id={FIELD_IDS.publicHandle}
+                  hint="3 to 32 characters. Use letters, numbers, underscores and hyphens."
+                  error={fieldErrors.publicHandle}
+                >
+                  <TextInput
+                    autoComplete="username"
+                    placeholder="e.g. ada-lovelace"
+                    maxLength={32}
+                    required
+                    value={values.publicHandle}
+                    onChange={(event) => setField("publicHandle", event.target.value)}
+                    className="max-sm:text-base"
+                  />
+                </Field>
+                <Field
+                  label="Email"
+                  id={FIELD_IDS.email}
+                  hint="Your email is private. It doesn't show on your public profile."
+                  error={fieldErrors.email}
+                >
+                  <TextInput
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    maxLength={254}
+                    required
+                    value={values.email}
+                    onChange={(event) => setField("email", event.target.value)}
+                    className="max-sm:text-base"
+                  />
+                </Field>
+              </div>
+
+              <section aria-labelledby="onboarding-avatar-title" className="grid gap-2">
+                <h3 id="onboarding-avatar-title" className="m-0 text-label text-ink">
+                  Profile Photo <span className="font-normal text-ink-3">(optional)</span>
+                </h3>
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-sunken">
+                    {avatarFile && avatarPreviewUrl ? (
+                      <img
+                        src={avatarPreviewUrl}
+                        alt="New profile photo preview"
+                        className="size-full object-cover"
+                      />
+                    ) : onboardingState.avatarUrl ? (
+                      <ProfileAvatar
+                        avatarUrl={onboardingState.avatarUrl}
+                        displayName={displayName}
+                        fallbackLabel="U"
+                      />
+                    ) : (
+                      <span className="text-body-sm text-ink-3" aria-hidden="true">
+                        {displayName.slice(0, 1).toUpperCase() || "?"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid min-w-0 gap-1">
+                    <input
+                      ref={avatarInputRef}
+                      id="onboarding-avatar"
+                      type="file"
+                      aria-label="Profile photo upload"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] ?? null;
+                        const error = file ? validateAvatarFile(file) : null;
+                        setAvatarFile(error ? null : file);
+                        setAvatarError(error);
+                        if (error) showWarningToast(error);
+                        else setFormError(null);
+                        event.target.value = "";
+                      }}
+                    />
+                    <div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => avatarInputRef.current?.click()}
+                        aria-describedby="onboarding-avatar-help"
+                      >
+                        <Upload className="size-4" aria-hidden="true" />
+                        {avatarFile ? "Choose Another Photo" : "Choose a Photo"}
+                      </Button>
+                    </div>
+                    <p id="onboarding-avatar-help" className="m-0 text-caption text-ink-3">
+                      JPEG, PNG, WebP, or GIF, up to 2 MB.
+                      {avatarFile ? ` Selected: ${avatarFile.name}` : ""}
+                    </p>
+                    {avatarError ? (
+                      <p role="alert" className="m-0 text-caption text-danger-text">
+                        {avatarError}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              <Notice tone="neutral" role="note">
+                When you finish, your wallet address and registration time are saved publicly on the{" "}
+                <TermHint term="stellar">Stellar network</TermHint>. A small network fee may apply.
+              </Notice>
+
+              {registration.stepLabel ? (
+                <p role="status" aria-live="polite" className="m-0 text-body-sm text-ink-2">
+                  {registration.stepLabel}…
+                </p>
+              ) : null}
+              {registration.configurationError ? (
+                <Notice tone="warning" role="note">
+                  {registration.configurationError}
+                </Notice>
+              ) : null}
+              {(formError ?? registration.error) ? (
+                <Notice tone="danger">{formError ?? registration.error}</Notice>
+              ) : null}
+            </form>
+          )}
+        </div>
+      </Modal>
     </main>
   );
 }
 
-function RequiredMark() {
+function RoleCard({
+  icon,
+  title,
+  description,
+  pressed,
+  disabled,
+  onSelect,
+}: {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly description: string;
+  readonly pressed: boolean;
+  readonly disabled: boolean;
+  readonly onSelect: () => void;
+}) {
   return (
-    <span className="text-red-600" aria-hidden="true">
-      *
-    </span>
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={pressed}
+      onClick={onSelect}
+      className={cn(
+        "grid justify-items-start gap-3 rounded-hr-md border border-line-strong bg-surface p-5 text-left transition-colors",
+        "hover:border-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "aria-pressed:border-accent-text aria-pressed:bg-accent-soft aria-pressed:shadow-[inset_0_0_0_1px_var(--accent-text)]",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+      )}
+    >
+      <IconTile icon={icon} tone="accent" />
+      <span className="grid gap-1">
+        <span className="text-card-title text-ink">{title}</span>
+        <span className="text-body-sm text-ink-2">{description}</span>
+      </span>
+    </button>
   );
 }

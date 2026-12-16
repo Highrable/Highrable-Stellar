@@ -54,30 +54,31 @@ export function useCancellationActions() {
 
   const validateWallet = useCallback(async () => {
     if (!activeWalletAddress || !walletIdentity.isConnected) {
-      throw new Error(
-        "Connect a Stellar wallet or passkey smart account before cancelling escrow.",
-      );
+      throw new Error("Connect a wallet or passkey account to cancel this payment hold.");
     }
     if (walletIdentity.walletType === "passkey_smart_account") {
       const readiness = await getPasskeyEscrowExecutionReadiness();
       if (!readiness.canExecute) {
         throw new Error(
-          readiness.reason ?? "Smart account fee funding or relayer configuration is missing.",
+          readiness.reason ??
+            "Network fees for passkey accounts aren't set up yet. Contact support.",
         );
       }
       return;
     }
     if (!address || !walletState.isConnected) {
-      throw new Error("Connect a Stellar wallet before cancelling escrow.");
+      throw new Error("Connect your wallet to cancel this payment hold.");
     }
     if (!isWalletOnConfiguredNetwork(walletState)) {
-      throw new Error(getWalletNetworkMismatchMessage("cancelling escrow"));
+      throw new Error(getWalletNetworkMismatchMessage("cancelling this payment hold"));
     }
     if (walletState.isFunded === false) {
-      throw new Error("Fund your Stellar testnet account with Friendbot before cancelling escrow.");
+      throw new Error(
+        "Add free test XLM to your account first. Use Fund Testnet Account in the wallet menu.",
+      );
     }
     if (walletState.canWriteContracts === false) {
-      throw new Error("This wallet cannot sign escrow contract actions right now.");
+      throw new Error("This wallet can't approve payment hold actions right now.");
     }
   }, [
     activeWalletAddress,
@@ -100,10 +101,10 @@ export function useCancellationActions() {
       try {
         await validateWallet();
         if (!request.onChainEscrowId) {
-          throw new Error("No on-chain escrow id is linked to this cancellation request.");
+          throw new Error("This cancellation request isn't linked to a payment hold on Stellar.");
         }
         if (request.clientWallet !== activeWalletAddress) {
-          throw new Error("Only the client wallet can execute cancellation.");
+          throw new Error("Only the client can cancel this payment hold.");
         }
 
         const config = getRequiredEscrowActionConfig();
@@ -152,7 +153,7 @@ export function useCancellationActions() {
         setState({
           pendingAction: null,
           error: null,
-          success: "Escrow cancellation confirmed on Stellar.",
+          success: "The payment hold was cancelled on Stellar.",
           txHash: result.txHash,
         });
         return true;

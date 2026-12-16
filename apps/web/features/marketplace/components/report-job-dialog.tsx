@@ -4,7 +4,7 @@ import { sanitizeMultilineInput, showErrorToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { api } from "@repo/convex-client";
 import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -77,7 +77,7 @@ export function ReportJobDialog({
 
     const parsedDetails = REPORT_DETAILS_SCHEMA.safeParse(details);
     if (!parsedDetails.success) {
-      setError(parsedDetails.error.issues[0]?.message ?? "Report details are invalid.");
+      setError(parsedDetails.error.issues[0]?.message ?? "Check the report details.");
       return;
     }
 
@@ -94,7 +94,10 @@ export function ReportJobDialog({
       onReported();
       onOpenChange(false);
     } catch (caughtError) {
-      const nextError = getReadableErrorMessage(caughtError, "Failed to report this job.");
+      const nextError = getReadableErrorMessage(
+        caughtError,
+        "Couldn't report this job. Try again.",
+      );
       setError(nextError);
       showErrorToast(nextError);
     } finally {
@@ -106,21 +109,18 @@ export function ReportJobDialog({
     <ResponsiveDialog open={isOpen} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-3xl">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle className="hr-text-primary text-xl">
+          <ResponsiveDialogTitle className="text-xl text-ink">
             Report Suspicious Job
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            Reports help flag jobs for manual review. Jobs are not removed automatically.
+            A person reviews each report. Jobs aren't removed automatically.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
         <ResponsiveDialogBody>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label
-                htmlFor="report-job-reason"
-                className="hr-text-primary block text-sm font-medium"
-              >
+              <label htmlFor="report-job-reason" className="block text-sm font-medium text-ink">
                 Reason
               </label>
               <Select value={reason} onValueChange={(value) => setReason(value as TReportReason)}>
@@ -138,10 +138,7 @@ export function ReportJobDialog({
             </div>
 
             <div className="space-y-2">
-              <label
-                htmlFor="report-job-details"
-                className="hr-text-primary block text-sm font-medium"
-              >
+              <label htmlFor="report-job-details" className="block text-sm font-medium text-ink">
                 Details
               </label>
               <AppTextarea
@@ -158,27 +155,30 @@ export function ReportJobDialog({
             </div>
 
             {error ? (
-              <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-700">
+              <Alert
+                variant="destructive"
+                className="border-danger-line bg-danger-soft text-danger-text"
+              >
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : null}
 
             <div className="flex justify-end gap-2">
-              <AppButton
+              <Button
                 type="button"
                 variant="outline"
                 className="rounded-lg"
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
-              </AppButton>
-              <AppButton
+              </Button>
+              <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="hr-v2-button-primary rounded-lg disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-full disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Submitting..." : "Submit Report"}
-              </AppButton>
+              </Button>
             </div>
           </form>
         </ResponsiveDialogBody>

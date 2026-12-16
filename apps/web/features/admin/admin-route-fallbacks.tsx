@@ -1,8 +1,15 @@
-import { RouteCallout } from "@/features/common";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
 import React, { type ReactNode } from "react";
 
 export function AdminRouteLoadingState({ label }: { readonly label: string }) {
-  return <RouteCallout>Loading {label}...</RouteCallout>;
+  return (
+    <SkeletonGroup label={`Loading ${label}...`} className="grid gap-3">
+      <Skeleton variant="title" width="35%" />
+      <Skeleton width="60%" />
+      <Skeleton variant="media" height={160} />
+    </SkeletonGroup>
+  );
 }
 
 export function AdminRouteErrorState({
@@ -13,17 +20,21 @@ export function AdminRouteErrorState({
   readonly reset: () => void;
 }) {
   return (
-    <RouteCallout tone="danger">
-      <span>{message}</span>
-      <button
-        type="button"
-        className="ml-3 underline"
-        onClick={reset}
-        aria-label="Retry admin route"
-      >
-        Retry
-      </button>
-    </RouteCallout>
+    <Notice
+      tone="danger"
+      action={
+        <button
+          type="button"
+          className="text-body-sm font-semibold underline underline-offset-4"
+          onClick={reset}
+          aria-label="Retry admin route"
+        >
+          Retry
+        </button>
+      }
+    >
+      {message}
+    </Notice>
   );
 }
 

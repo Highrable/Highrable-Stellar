@@ -2,16 +2,24 @@ import {
   formatShortDate,
   getClientWorkTypeLabel,
 } from "@/features/client-profile/lib/client-profile-format";
-import { RouteEmptyState, WorkList, WorkListRow, WorkMeta } from "@/features/common";
+import { WorkList, WorkListRow, WorkMeta } from "@/features/common";
 import { formatAmount, formatAsset } from "@/features/dashboard/lib/format";
 import { StatusBadge } from "@/features/marketplace/components/status-badge";
+import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
+import { Briefcase } from "lucide-react";
 import React from "react";
 
 import type { TClientRecentJob } from "@/features/client-profile/types";
 
 export function RecentClientJobsSection({ jobs }: { readonly jobs: readonly TClientRecentJob[] }) {
   if (jobs.length === 0) {
-    return <RouteEmptyState description="This client has not posted any jobs yet." />;
+    return (
+      <EmptyState
+        icon={Briefcase}
+        title="No Jobs Yet"
+        description="This client has not posted any jobs yet."
+      />
+    );
   }
 
   return (

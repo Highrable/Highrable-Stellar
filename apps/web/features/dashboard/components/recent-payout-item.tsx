@@ -52,37 +52,35 @@ export function RecentPayoutItem({ payout }: IRecentPayoutItemProps) {
           {rating !== undefined ? (
             <span className="inline-flex items-center gap-1">
               <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-              <span className="hr-text-primary">{rating}/5</span>
+              <span className="text-ink">{rating}/5</span>
             </span>
           ) : (
-            <span className="hr-text-muted">Not rated</span>
+            <span className="text-ink-3">Not Rated</span>
           )}
         </>
       }
     >
       {reviewText ? (
-        <p className="hr-text-secondary mt-2 line-clamp-2 text-sm leading-relaxed">
-          “{reviewText}”
-        </p>
+        <p className="mt-2 line-clamp-2 text-body-sm text-ink-2">“{reviewText}”</p>
       ) : null}
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption">
         <Link
           href={`/proof/${encodeURIComponent(escrowId)}`}
-          className="hr-mode-text hover:underline"
+          className="font-medium text-accent-text hover:underline"
         >
-          Payment proof
+          Payment Proof
         </Link>
         {releaseTxHash ? (
           <a
             href={getTxExplorerUrl(releaseTxHash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="hr-text-secondary hover:underline"
+            className="text-ink-2 hover:underline"
           >
-            Transaction on Stellar
+            View on Stellar
           </a>
         ) : (
-          <span className="hr-text-muted">Transaction hash not stored</span>
+          <span className="text-ink-3">No Stellar link saved</span>
         )}
       </div>
     </WorkListRow>

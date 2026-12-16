@@ -111,7 +111,7 @@ export function validateWalletTransferRequest(
   }
 
   if (recipientAddress === fromWalletAddress) {
-    throw new Error("Self-transfers are not enabled from Wallet Details.");
+    throw new Error("You can't send to your own account.");
   }
 
   const transferAsset = resolveTransferAsset(request.asset);
@@ -173,7 +173,7 @@ export async function sendPasskeySmartWalletTransfer(
       txHash: result.txHash,
       status: "failed",
       errorMessage:
-        result.errorMessage ?? "Transfer failed. Please check the network status and try again.",
+        result.errorMessage ?? "Transfer failed. Check the Stellar network status and try again.",
     };
   }
 

@@ -1,16 +1,18 @@
 # MPP (Machine Payments Protocol) on Stellar
 
 ## When to use MPP
+
 MPP is the right choice when:
+
 - You want **no facilitator dependency** — payments settle directly on Stellar via Soroban SAC transfers
 - Your AI agent makes **many requests per session** — use channel mode to pay off-chain and settle once
 - You're building a Stellar-native payment stack without relying on third-party infrastructure
 
 Two modes:
 
-| Mode | On-chain txs | Best for |
-|------|-------------|----------|
-| **Charge** | One per request | Per-request payments, no pre-funding required |
+| Mode        | On-chain txs            | Best for                                         |
+| ----------- | ----------------------- | ------------------------------------------------ |
+| **Charge**  | One per request         | Per-request payments, no pre-funding required    |
 | **Channel** | One deposit + one close | High-frequency agents (100s of requests/session) |
 
 If you need zero-XLM clients or the simplest possible setup, use [x402](x402.md) instead.
@@ -96,6 +98,7 @@ console.log(await res.json());
 **Env vars (client):** `STELLAR_SECRET_KEY`
 
 **`mode: "pull"` vs `"push"`:**
+
 - `"pull"` — client signs auth entries, server assembles + broadcasts (default; use with `feePayer`)
 - `"push"` — client builds and broadcasts the transaction directly (client must have XLM for fees)
 
@@ -131,7 +134,7 @@ const mppx = Mppx.create({
   secretKey: process.env.MPP_SECRET_KEY,
   methods: [
     stellar.channel({
-      channel: process.env.CHANNEL_CONTRACT,       // C... contract address
+      channel: process.env.CHANNEL_CONTRACT, // C... contract address
       commitmentKey: process.env.COMMITMENT_PUBKEY, // 64-char hex ed25519 public key
       store: Store.memory(), // dev only — use persistent store in production
       network: "stellar:testnet",
@@ -160,7 +163,7 @@ import * as StellarSdk from "@stellar/stellar-sdk";
 
 // commitment key must be a raw ed25519 seed — NOT a standard Stellar secret key
 const commitmentKey = StellarSdk.Keypair.fromRawEd25519Seed(
-  Buffer.from(process.env.COMMITMENT_SECRET, "hex") // 64-char hex secret
+  Buffer.from(process.env.COMMITMENT_SECRET, "hex"), // 64-char hex secret
 );
 
 const mppx = Mppx.create({
@@ -207,48 +210,54 @@ console.log("Channel closed:", txHash);
 npm install @stellar/mpp mppx @stellar/stellar-sdk
 ```
 
-| Import path | Recommended import pattern |
-|-------------|----------------------------|
-| `@stellar/mpp/charge/server` | `import * as stellar from "@stellar/mpp/charge/server"` — use `stellar.charge(...)` |
-| `@stellar/mpp/charge/client` | `import * as stellar from "@stellar/mpp/charge/client"` — use `stellar.charge(...)` |
+| Import path                   | Recommended import pattern                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@stellar/mpp/charge/server`  | `import * as stellar from "@stellar/mpp/charge/server"` — use `stellar.charge(...)`                                                                                      |
+| `@stellar/mpp/charge/client`  | `import * as stellar from "@stellar/mpp/charge/client"` — use `stellar.charge(...)`                                                                                      |
 | `@stellar/mpp/channel/server` | `import * as stellar from "@stellar/mpp/channel/server"` — use `stellar.channel(...)`, `stellar.close(...)`, `stellar.getChannelState(...)`, `stellar.watchChannel(...)` |
-| `@stellar/mpp/channel/client` | `import * as stellar from "@stellar/mpp/channel/client"` — use `stellar.channel(...)` |
-| `@stellar/mpp/channel` | Zod schema definitions for channel types |
-| `mppx` | `import { Mppx, Store } from "mppx"` |
+| `@stellar/mpp/channel/client` | `import * as stellar from "@stellar/mpp/channel/client"` — use `stellar.channel(...)`                                                                                    |
+| `@stellar/mpp/channel`        | Zod schema definitions for channel types                                                                                                                                 |
+| `mppx`                        | `import { Mppx, Store } from "mppx"`                                                                                                                                     |
 
 ## Testnet runbook
 
 **Steps shared with all protocols:**
+
 1. Generate keypair + fund with Friendbot (see [x402.md testnet runbook](x402.md))
 2. Add USDC trustline
 3. Get testnet USDC from [Circle faucet](https://faucet.circle.com/)
 
-**Channel mode only:**
-4. Deploy the one-way-channel contract (see [stellar-mpp-sdk](https://github.com/stellar/stellar-mpp-sdk) for deploy script)
-5. Generate a 64-char hex ed25519 seed for the commitment key:
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
+**Channel mode only:** 4. Deploy the one-way-channel contract (see [stellar-mpp-sdk](https://github.com/stellar/stellar-mpp-sdk) for deploy script) 5. Generate a 64-char hex ed25519 seed for the commitment key:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 6. Derive the public key and fund the channel with USDC before making requests
 
 ## Common pitfalls
 
 **Channel: wrong commitment key format**
+
 - Symptom: `Keypair.fromRawEd25519Seed` throws or signatures fail to verify
 - Fix: the commitment key is a raw ed25519 seed as a 64-char hex string — not a Stellar `S...` secret key. Generate with `crypto.randomBytes(32).toString('hex')`.
 
 **Channel: non-cumulative amounts**
+
 - Symptom: server rejects commitments after the first request
 - Fix: each commitment's `amount` must be the **running total** of all payments so far, not just the price of the current request. The server tracks the highest-seen commitment.
 
 **Channel: deposit TTL expired**
+
 - Symptom: `close()` fails or channel appears drained
 - Fix: Soroban contract storage has a TTL. Close the channel before it expires, or extend storage TTL via `bumpContractInstance`. Don't leave channels open indefinitely.
 
 **Charge: client has no XLM for fees**
+
 - Symptom: `op_insufficient_balance` or fee errors on client-submitted transactions
 - Fix: set `mode: "pull"` on the client and configure `feePayer` on the server so the server pays fees. The client only signs auth entries.
 
 **`Store.memory()` in production**
+
 - Symptom: server loses track of channel state on restart, enables double-spend
 - Fix: replace `Store.memory()` with a persistent store (database-backed) before going to production.

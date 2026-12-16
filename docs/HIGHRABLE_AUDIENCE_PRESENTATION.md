@@ -34,10 +34,10 @@ The result is a marketplace flow where trust is supported by code running on Ste
 
 Highrable uses two Soroban contracts.
 
-| Contract | Purpose |
-| --- | --- |
-| Escrow contract | Handles job payment, funding, release, cancellation, and disputes |
-| Reputation contract | Records completed paid work and freelancer stats |
+| Contract            | Purpose                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| Escrow contract     | Handles job payment, funding, release, cancellation, and disputes |
+| Reputation contract | Records completed paid work and freelancer stats                  |
 
 The key idea:
 
@@ -69,15 +69,15 @@ Disputed -> Released or Cancelled after admin resolution
 
 ## Escrow Contract Actions
 
-| Action | What it means |
-| --- | --- |
-| Create escrow | A client creates a paid job agreement |
-| Fund escrow | Client deposits tokens into the contract |
-| Submit work | Freelancer marks the work as submitted |
+| Action              | What it means                                    |
+| ------------------- | ------------------------------------------------ |
+| Create escrow       | A client creates a paid job agreement            |
+| Fund escrow         | Client deposits tokens into the contract         |
+| Submit work         | Freelancer marks the work as submitted           |
 | Approve and release | Client approves the work and payment is released |
-| Cancel escrow | Escrow is cancelled when allowed |
-| Mark disputed | Escrow enters dispute state |
-| Resolve dispute | Admin resolves a disputed escrow |
+| Cancel escrow       | Escrow is cancelled when allowed                 |
+| Mark disputed       | Escrow enters dispute state                      |
+| Resolve dispute     | Admin resolves a disputed escrow                 |
 
 ---
 
@@ -164,13 +164,13 @@ When a user clicks an escrow action, the app does several steps.
 
 Soroban contracts expect specific value types.
 
-| Frontend value | Soroban value |
-| --- | --- |
-| Wallet address | Address value |
-| Escrow ID | `u64` |
-| Rating | `u32` |
-| Token amount | `i128` |
-| Job, proof, or review hash | `BytesN<32>` |
+| Frontend value             | Soroban value |
+| -------------------------- | ------------- |
+| Wallet address             | Address value |
+| Escrow ID                  | `u64`         |
+| Rating                     | `u32`         |
+| Token amount               | `i128`        |
+| Job, proof, or review hash | `BytesN<32>`  |
 
 The frontend wrapper translates normal TypeScript values into the exact format the contract expects.
 
@@ -301,15 +301,15 @@ The backend makes the product fast and easy to query.
 
 ## Key Terms
 
-| Term | Meaning |
-| --- | --- |
-| Smart contract | Code deployed on Stellar that enforces escrow and reputation rules |
-| Contract ID | The on-chain address of a deployed Soroban contract |
-| RPC | API used to prepare, submit, and confirm Stellar transactions |
-| XDR | Encoded Stellar transaction data that the wallet signs |
-| Stellar Wallets Kit | Library for wallet connection and signing |
-| ScVal | Soroban value format used for contract arguments |
-| Backend mirror | Fast app database copy of important on-chain state |
+| Term                | Meaning                                                            |
+| ------------------- | ------------------------------------------------------------------ |
+| Smart contract      | Code deployed on Stellar that enforces escrow and reputation rules |
+| Contract ID         | The on-chain address of a deployed Soroban contract                |
+| RPC                 | API used to prepare, submit, and confirm Stellar transactions      |
+| XDR                 | Encoded Stellar transaction data that the wallet signs             |
+| Stellar Wallets Kit | Library for wallet connection and signing                          |
+| ScVal               | Soroban value format used for contract arguments                   |
+| Backend mirror      | Fast app database copy of important on-chain state                 |
 
 ---
 

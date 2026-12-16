@@ -1,18 +1,19 @@
 <div align="center">
   <img src="apps/web/public/logo/highrable-icon.jpg" alt="Highrable logo" width="96" />
 
-  # Highrable
+# Highrable
 
-  **A Stellar-native freelance marketplace where work, escrow, and reputation are verifiable by default.**
+**A Stellar-native freelance marketplace where work, escrow, and reputation are verifiable by default.**
 
-  [Live App](https://www.highrable.work) | [Demo Assets](https://drive.google.com/drive/folders/1SNSxRG1NNy0hip1uO_nbwKSQipTo3hV4?usp=drive_link) | [Pitch Deck](https://docs.google.com/presentation/d/1DMOZLNQtI7KjeUSAGERZeUWGUAvHFVMm/edit?usp=drivesdk&ouid=104779481969901778868&rtpof=true&sd=true)
+[Live App](https://www.highrable.work) | [Demo Assets](https://drive.google.com/drive/folders/1SNSxRG1NNy0hip1uO_nbwKSQipTo3hV4?usp=drive_link) | [Pitch Deck](https://docs.google.com/presentation/d/1DMOZLNQtI7KjeUSAGERZeUWGUAvHFVMm/edit?usp=drivesdk&ouid=104779481969901778868&rtpof=true&sd=true)
 
-  ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
-  ![React](https://img.shields.io/badge/React-19-149eca?style=flat-square)
-  ![Convex](https://img.shields.io/badge/Convex-Backend-f3b01c?style=flat-square)
-  ![Stellar](https://img.shields.io/badge/Stellar-Soroban-7d00ff?style=flat-square)
-  ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square)
-  ![Rust](https://img.shields.io/badge/Rust-Smart_Contracts-b7410e?style=flat-square)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)
+![React](https://img.shields.io/badge/React-19-149eca?style=flat-square)
+![Convex](https://img.shields.io/badge/Convex-Backend-f3b01c?style=flat-square)
+![Stellar](https://img.shields.io/badge/Stellar-Soroban-7d00ff?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square)
+![Rust](https://img.shields.io/badge/Rust-Smart_Contracts-b7410e?style=flat-square)
+
 </div>
 
 ## 🧩 Problem
@@ -179,8 +180,8 @@ DEPLOYER=<stellar_identity> pnpm contracts:verify:testnet
 
 📸 Screenshot - Stellar Expert Testnet:
 
-| Escrow contract | Reputation contract |
-| --- | --- |
+| Escrow contract                                                                                 | Reputation contract                                                                                     |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | ![Highrable testnet escrow contract on Stellar Expert](screenshots/testnet-escrow-contract.png) | ![Highrable testnet reputation contract on Stellar Expert](screenshots/testnet-reputation-contract.png) |
 
 ### Mainnet
@@ -209,8 +210,8 @@ Before production deployment, review:
 
 📸 Screenshot - Stellar Expert Mainnet:
 
-| Escrow contract | Reputation contract |
-| --- | --- |
+| Escrow contract                                                                                 | Reputation contract                                                                                     |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | ![Highrable mainnet escrow contract on Stellar Expert](screenshots/mainnet-escrow-contract.png) | ![Highrable mainnet reputation contract on Stellar Expert](screenshots/mainnet-reputation-contract.png) |
 
 ## 🎥 Demo
@@ -223,12 +224,12 @@ Before production deployment, review:
 
 ## 👩‍💻 Team
 
-| Name | Role | GitHub |
-| --- | --- | --- |
-| Bette Anjanelle Cabarles | Frontend Developer | [@anjobette](https://github.com/anjobette) |
-| Carl Aldrey Bergado | Smart Contract and Fullstack Developer | [@Carts1024](https://github.com/Carts1024) |
-| Christelle Anne Dacapias | Smart Contract Developer | [@chrissstellee](https://github.com/chrissstellee) |
-| Sherwin Limosnero | Frontend Developer | [@owenlim225](https://github.com/owenlim225) |
+| Name                     | Role                                   | GitHub                                             |
+| ------------------------ | -------------------------------------- | -------------------------------------------------- |
+| Bette Anjanelle Cabarles | Frontend Developer                     | [@anjobette](https://github.com/anjobette)         |
+| Carl Aldrey Bergado      | Smart Contract and Fullstack Developer | [@Carts1024](https://github.com/Carts1024)         |
+| Christelle Anne Dacapias | Smart Contract Developer               | [@chrissstellee](https://github.com/chrissstellee) |
+| Sherwin Limosnero        | Frontend Developer                     | [@owenlim225](https://github.com/owenlim225)       |
 
 ## 📜 License
 

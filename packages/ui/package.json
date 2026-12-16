@@ -11,13 +11,14 @@
   },
   "scripts": {
     "generate:component": "turbo gen react-component",
-    "lint:fix": "oxlint --fix . && oxfmt --write . && tsc --noEmit"
+    "lint:check": "oxlint .",
+    "lint:fix": "oxlint --fix . && oxfmt --write . && tsc --noEmit",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",
     "@hookform/resolvers": "^5.2.2",
     "@lottiefiles/dotlottie-react": "^0.18.3",
-    "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-scroll-area": "^1.2.10",
     "@tailwindcss/postcss": "^4.1.18",
     "class-variance-authority": "^0.7.1",

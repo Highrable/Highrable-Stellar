@@ -87,19 +87,17 @@ vi.mock("@repo/ui/components/ui/button", () => ({
 vi.mock("@repo/ui/components/ui/textarea", () => ({
   Textarea: (props: Record<string, unknown>) => createElement("textarea", props),
 }));
-vi.mock("@repo/ui/responsive-dialog", () => {
-  const container = ({ children }: { children: ReactNode }) => createElement("div", null, children);
-  return {
-    ResponsiveDialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
-      open ? createElement("div", null, children) : null,
-    ResponsiveDialogBody: container,
-    ResponsiveDialogContent: container,
-    ResponsiveDialogDescription: container,
-    ResponsiveDialogHeader: container,
-    ResponsiveDialogTitle: container,
-  };
-});
-vi.mock("lucide-react", () => ({ AlertTriangle: () => null, CloudUpload: () => null }));
+vi.mock("@repo/ui/components/highrable/modals/modal", () => ({
+  Modal: ({ open, children }: { open: boolean; children: ReactNode }) =>
+    open ? createElement("div", null, children) : null,
+}));
+vi.mock("lucide-react", () => ({
+  AlertTriangle: () => null,
+  CheckCircle2: () => null,
+  CloudUpload: () => null,
+  Info: () => null,
+  OctagonAlert: () => null,
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: ReactNode }) =>
     createElement("a", { href, ...props }, children),
@@ -251,7 +249,7 @@ describe("OpenDisputeDialog", () => {
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
     expect(screen.getByRole("status").textContent).toContain("Saving dispute");
-    expect(screen.getByRole("button", { name: "Saving Dispute..." }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "Saving Dispute…" }).hasAttribute("disabled")).toBe(
       true,
     );
     rejectCreate(new Error("Temporary backend failure"));
@@ -273,7 +271,9 @@ describe("OpenDisputeDialog", () => {
     renderDialog();
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
-    expect((await screen.findByRole("status")).textContent).toContain("Marking escrow disputed");
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "Marking the payment hold as disputed",
+    );
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     finishMark({ txHash: "tx-1" });
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -286,7 +286,7 @@ describe("OpenDisputeDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
     const link = await screen.findByRole("link", { name: /View the dispute/ });
     expect(link.getAttribute("href")).toBe("/disputes/dispute-1");
-    expect(screen.getByRole("alert").textContent).toContain("on-chain marking failed");
+    expect(screen.getByRole("alert").textContent).toContain("marking on Stellar failed");
     expect(screen.queryByRole("button", { name: /Open Dispute|Retry Opening Dispute/ })).toBeNull();
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     expect(mutations.markFailed).toHaveBeenCalledOnce();
@@ -310,16 +310,14 @@ describe("OpenDisputeDialog", () => {
     renderDialog();
     fillDraft();
     fireEvent.click(screen.getByRole("button", { name: "Open Dispute" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("outcome is uncertain"),
-    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("not known yet"));
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.updateTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ txHash: hash, status: "pending" }),
     );
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe("https://example.test/tx");
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      "https://example.test/tx",
+    );
     expect(screen.getByRole("link", { name: /View the dispute/ }).getAttribute("href")).toBe(
       "/disputes/dispute-1",
     );
@@ -337,7 +335,7 @@ describe("OpenDisputeDialog", () => {
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.createDispute).toHaveBeenCalledOnce();
     expect(markOnChain).toHaveBeenCalledOnce();
-    expect(screen.getByRole("link", { name: "View transaction on Stellar Expert" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Stellar" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /View the dispute/ })).toBeTruthy();
   });
 

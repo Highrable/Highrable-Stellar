@@ -18,13 +18,17 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { CancelWorkButton } from "@/features/cancellations";
 import { VerifiedReviewCard } from "@/features/common/components/reputation/verified-review-card";
+import { MONEY_WORDS } from "@/features/common/lib/money-words";
 import { DisputeActionGuardNotice, OpenDisputeButton } from "@/features/disputes";
-import { EscrowActionProgress } from "@/features/marketplace/components/escrow-action-progress";
+import {
+  EscrowActionProgress,
+  PROGRESS_LABELS,
+} from "@/features/marketplace/components/escrow-action-progress";
 import { useMilestoneEscrowActions } from "@/features/marketplace/hooks/use-milestone-escrow-actions";
 import { useSyncActions } from "@/features/marketplace/hooks/use-sync-actions";
 import { WorkProofSubmissionPanel } from "@/features/work-submissions/components/work-proof-submission-panel";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 
@@ -71,6 +75,12 @@ export function MilestoneActionPanel({
     fundEscrow,
     approveAndRelease,
   } = useMilestoneEscrowActions({ job, milestone, escrow, applications });
+  const assignedFreelancerUser = useQuery(
+    api.users.queries.getUserByWallet,
+    milestone.assignedFreelancerWallet
+      ? { walletAddress: milestone.assignedFreelancerWallet }
+      : "skip",
+  );
   const activeDispute = useQuery(
     api.disputes.getActiveDisputeForEscrow,
     escrow && walletIdentity.walletAddress
@@ -120,17 +130,15 @@ export function MilestoneActionPanel({
     rating: number;
     reviewText: string;
   }) => {
-    const released = await approveAndRelease({ rating, reviewText });
-    if (released) {
-      setIsReleaseDialogOpen(false);
-    }
+    // The window stays open and shows "Payment Released" on success.
+    return await approveAndRelease({ rating, reviewText });
   };
 
   return (
-    <div className="space-y-4 rounded-md bg-muted/40 p-4" aria-busy={isPending}>
+    <div className="space-y-4 rounded-hr-md bg-surface-sunken p-4" aria-busy={isPending}>
       <EscrowActionProgress progress={progress} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="hr-text-primary text-sm font-semibold">Payment</h4>
+        <h4 className="text-sm font-semibold text-ink">Payment</h4>
         <StatusBadge label={milestone.status} />
       </div>
 
@@ -146,7 +154,7 @@ export function MilestoneActionPanel({
       {milestone.status === "funded" || milestone.status === "submitted" ? (
         <div className="space-y-2">
           <TrustSafetyNotice type="verified_funded" compact />
-          <p className="text-sm text-emerald-800">
+          <p className="text-sm text-success-text">
             Milestone {milestone.order} is verified funded. Other milestones may still be unfunded.
           </p>
         </div>
@@ -154,9 +162,7 @@ export function MilestoneActionPanel({
 
       {!isStablecoinConfigured && milestoneEscrowAsset?.kind === "stablecoin" ? (
         <TrustWarning
-          message={
-            stablecoinConfigValidation.message ?? "Digital dollar token contract is not configured."
-          }
+          message={stablecoinConfigValidation.message ?? "USDC payments aren't set up yet."}
         />
       ) : null}
       {!isMilestoneAssetSupported ? (
@@ -165,19 +171,19 @@ export function MilestoneActionPanel({
         />
       ) : null}
       {milestoneEscrowAsset?.kind === "native_xlm" ? (
-        <TrustWarning message="XLM payment hold is volatile. Final fiat value may change." />
+        <TrustWarning message="This job is paid in XLM, whose price goes up and down. Its dollar value when paid out may differ from today." />
       ) : null}
       {walletIdentity.walletType ? (
-        <p className="rounded-lg border border-border/60 bg-muted/50 px-3 py-2 font-sans text-xs text-muted-foreground">
+        <p className="rounded-hr-md border border-line bg-surface-sunken px-3 py-2 text-xs text-ink-2">
           {isPasskeyMode
-            ? "Signing with Passkey Smart Account. Your browser/device will ask you to approve with your passkey."
-            : "Signing with Freighter or WalletConnect."}
+            ? "Your device will ask you to approve with your passkey."
+            : "Your wallet (Freighter or WalletConnect) will ask you to approve."}
         </p>
       ) : null}
       {activeDispute ? <DisputeActionGuardNotice /> : null}
 
       {milestone.status === "open" ? (
-        <p className="hr-text-secondary text-sm">
+        <p className="text-sm text-ink-2">
           {applicationGate.canApply
             ? "Freelancers can apply to this milestone. The client selects one freelancer for this milestone only."
             : applicationGate.message}
@@ -187,17 +193,17 @@ export function MilestoneActionPanel({
       {milestone.status === "assigned" ? (
         <div className="space-y-3">
           {role === "client" ? (
-            <AppButton
+            <Button
               type="button"
               disabled={isPending || escrow !== null || !walletIdentity.canSignEscrowTransactions}
               onClick={() => void createEscrow()}
               className="disabled:opacity-60"
             >
-              {pendingAction === "create_escrow" ? "Creating Escrow..." : "Create Milestone Escrow"}
-            </AppButton>
+              {pendingAction === "create_escrow" ? "Creating Payment Hold…" : "Create Payment Hold"}
+            </Button>
           ) : (
-            <p className="text-sm text-amber-800">
-              You are assigned. Wait for this milestone payment hold to be funded before starting.
+            <p className="text-sm text-warning-text">
+              You were chosen. Wait until this milestone's payment hold is funded before you start.
             </p>
           )}
         </div>
@@ -222,20 +228,20 @@ export function MilestoneActionPanel({
                 />
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <AppButton
+                <Button
                   type="button"
                   disabled={isFundEscrowDisabled}
                   onClick={() => void fundEscrow()}
                   className="disabled:opacity-60"
                 >
                   {pendingAction === "fund_escrow" ? "Funding..." : "Fund Milestone"}
-                </AppButton>
+                </Button>
                 <CancelWorkButton job={job} milestone={milestone} escrow={escrow} />
               </div>
             </>
           ) : (
-            <p className="text-sm text-amber-800">
-              Payment Hold exists but is not funded. Do not start this milestone yet.
+            <p className="text-sm text-warning-text">
+              The payment hold is set up but not funded. Don't start this milestone yet.
             </p>
           )}
         </div>
@@ -253,7 +259,7 @@ export function MilestoneActionPanel({
                 parentType="milestone"
                 parentId={milestone._id}
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-danger-line text-danger-text hover:bg-danger-soft"
               />
             </div>
           ) : null}
@@ -264,7 +270,7 @@ export function MilestoneActionPanel({
             </div>
           ) : null}
           {role !== "selectedFreelancer" && role !== "client" ? (
-            <p className="hr-text-secondary text-sm">Waiting for freelancer submission.</p>
+            <p className="text-sm text-ink-2">Waiting for freelancer submission.</p>
           ) : null}
         </div>
       ) : null}
@@ -274,14 +280,14 @@ export function MilestoneActionPanel({
           <WorkProofSubmissionPanel job={job} milestone={milestone} escrow={escrow} />
           {role === "client" ? (
             <div className="flex flex-wrap gap-2">
-              <AppButton
+              <Button
                 type="button"
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
                 onClick={() => setIsReleaseDialogOpen(true)}
                 className="disabled:opacity-60"
               >
-                Approve and Release
-              </AppButton>
+                {MONEY_WORDS.release}
+              </Button>
               <OpenDisputeButton
                 job={job}
                 milestone={milestone}
@@ -289,18 +295,18 @@ export function MilestoneActionPanel({
                 parentType="milestone"
                 parentId={milestone._id}
                 disabled={isPending || !walletIdentity.canSignEscrowTransactions}
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-danger-line text-danger-text hover:bg-danger-soft"
               />
             </div>
           ) : (
-            <p className="hr-text-secondary text-sm">Waiting for client approval.</p>
+            <p className="text-sm text-ink-2">Waiting for client approval.</p>
           )}
         </div>
       ) : null}
 
       {isReleased && verifiedEscrow ? (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-emerald-800">Milestone paid.</p>
+          <p className="text-sm font-medium text-success-text">Milestone paid.</p>
           {canShowReleasedWorkSubmission ? (
             <WorkProofSubmissionPanel job={job} milestone={milestone} escrow={verifiedEscrow} />
           ) : null}
@@ -321,44 +327,48 @@ export function MilestoneActionPanel({
             />
           ) : null}
           {showPendingVerifiedSync ? (
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               disabled={isSyncing}
               onClick={() => void syncReputationRecord()}
               className="h-8 px-3 py-1.5 text-xs"
             >
-              {isSyncing ? "Syncing..." : "Sync verified milestone review"}
-            </AppButton>
+              {isSyncing ? "Refreshing…" : "Refresh Review Record"}
+            </Button>
           ) : null}
         </div>
       ) : null}
 
       {milestone.status === "cancelled" ? (
-        <p className="hr-text-secondary text-sm">Milestone cancelled.</p>
+        <p className="text-sm text-ink-2">Milestone cancelled.</p>
       ) : null}
       {milestone.status === "disputed" ? (
-        <p className="text-sm text-red-700">Milestone disputed and requires manual review.</p>
+        <p className="text-sm text-danger-text">
+          This milestone is in a dispute. A Highrable reviewer will look at the case.
+        </p>
       ) : null}
 
       {escrow ? (
         <div className="border-t border-border/60 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-xs text-ink-3">
               Escrow #{escrow.escrowId} · {formatAssetLabel(escrow.asset)}
             </p>
-            <AppButton
+            <Button
               type="button"
               variant="secondary"
               disabled={isSyncing}
               onClick={() => void syncEscrowStatus()}
               className="h-8 px-3 py-1.5 text-xs"
             >
-              {isSyncing ? "Syncing..." : "Sync with Stellar"}
-            </AppButton>
+              {isSyncing ? "Refreshing…" : "Refresh Review Record"}
+            </Button>
           </div>
           {syncMessage ? (
-            <p className={`mt-2 text-xs ${syncResult?.ok ? "text-emerald-700" : "text-red-700"}`}>
+            <p
+              className={`mt-2 text-xs ${syncResult?.ok ? "text-success-text" : "text-danger-text"}`}
+            >
               {syncMessage}
             </p>
           ) : null}
@@ -374,6 +384,11 @@ export function MilestoneActionPanel({
         isSubmitting={isPending && pendingAction === "release_payment"}
         jobTitle={`${job.title} - ${milestone.title}`}
         freelancerWallet={milestone.assignedFreelancerWallet ?? ""}
+        freelancerName={assignedFreelancerUser?.name ?? undefined}
+        progressLabel={
+          pendingAction === "release_payment" && progress ? PROGRESS_LABELS[progress] : null
+        }
+        txExplorerUrl={txExplorerUrl}
         amount={milestone.amount}
         asset={milestone.asset}
         errorMessage={error}

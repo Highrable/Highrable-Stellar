@@ -11,7 +11,8 @@ import {
   validateAvatarFile,
 } from "@/features/profile/lib/profile-identity-form";
 import { api, type TConvexStorageId } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -90,7 +91,7 @@ export function EditFreelancerProfileForm({
       headers: { "Content-Type": avatarFile.type },
       body: avatarFile,
     });
-    if (!response.ok) throw new Error("Avatar upload failed.");
+    if (!response.ok) throw new Error("Photo upload failed. Try again.");
     const body = (await response.json()) as { storageId: TConvexStorageId };
     return body.storageId;
   };
@@ -149,19 +150,20 @@ export function EditFreelancerProfileForm({
         }}
       />
 
-      {error ? (
-        <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        <AppButton type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" className="rounded-full" onClick={onCancel}>
           Cancel
-        </AppButton>
-        <AppButton type="submit" disabled={status === "saving"} variant="primary">
-          {status === "saving" ? "Saving..." : "Save profile"}
-        </AppButton>
+        </Button>
+        <Button
+          type="submit"
+          disabled={status === "saving"}
+          variant="primary"
+          className="rounded-full"
+        >
+          {status === "saving" ? "Saving..." : "Save Profile"}
+        </Button>
       </div>
     </form>
   );

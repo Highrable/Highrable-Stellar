@@ -196,7 +196,7 @@ function getErrorMessage(error: unknown): string {
     }
   }
 
-  return "Stellar transaction failed. Please try again.";
+  return "The Stellar transaction failed. Try again.";
 }
 
 function isUserRejectedSigning(message: string): boolean {
@@ -233,7 +233,7 @@ export function normalizeStellarError(error: unknown): string {
     normalizedMessage.includes("not found") ||
     normalizedMessage.includes("does not exist")
   ) {
-    return "Stellar account is not funded on testnet. Fund it with Friendbot, then try again.";
+    return "This account has no test XLM yet. Use Fund Testnet Account in the wallet menu, then try again.";
   }
 
   if (normalizedMessage.includes("simulate") || normalizedMessage.includes("simulation")) {

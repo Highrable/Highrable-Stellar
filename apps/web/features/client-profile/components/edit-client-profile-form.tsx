@@ -3,7 +3,8 @@
 import { showErrorToast, showSuccessToast, showWarningToast } from "@/features/common";
 import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
 import { api } from "@repo/convex-client";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
 import { Textarea } from "@repo/ui/components/ui/textarea";
@@ -84,7 +85,8 @@ export function EditClientProfileForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-4 rounded-lg border border-[#e8e8e8] bg-white p-5"
+      aria-label="Edit client profile"
+      className="space-y-4 rounded-hr-lg border border-line bg-surface p-5"
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
@@ -97,7 +99,7 @@ export function EditClientProfileForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="client-company-name">Company name</Label>
+          <Label htmlFor="client-company-name">Company Name</Label>
           <Input
             id="client-company-name"
             value={companyName}
@@ -139,18 +141,14 @@ export function EditClientProfileForm({
         </div>
       </div>
 
-      {error ? (
-        <p className="border-l-2 border-red-500 bg-red-50/60 py-2.5 pr-3 pl-3 text-sm text-red-700">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <AppButton type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="outline" className="rounded-full" onClick={onCancel}>
           Cancel
-        </AppButton>
-        <AppButton type="submit" disabled={status === "saving"}>
-          {status === "saving" ? "Saving..." : "Save profile"}
-        </AppButton>
+        </Button>
+        <Button type="submit" className="rounded-full" disabled={status === "saving"}>
+          {status === "saving" ? "Saving..." : "Save Profile"}
+        </Button>
       </div>
     </form>
   );

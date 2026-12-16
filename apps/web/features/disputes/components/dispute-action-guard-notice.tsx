@@ -1,9 +1,12 @@
 "use client";
 
+import { Notice } from "@repo/ui/components/highrable/core/notice";
+import React from "react";
+
 export function DisputeActionGuardNotice() {
   return (
-    <div className="rounded-lg border border-highrable-orange-2/30 bg-orange-50 px-4 py-3 text-sm text-[#8a3a00]">
-      This escrow is currently disputed. Release and cancellation actions are paused during review.
-    </div>
+    <Notice tone="warning" title="This Payment Is in a Dispute">
+      Releasing and cancelling the payment are paused while a Highrable reviewer looks at the case.
+    </Notice>
   );
 }

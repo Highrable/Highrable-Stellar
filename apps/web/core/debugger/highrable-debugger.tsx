@@ -7,7 +7,6 @@ import { useMemo, useState } from "react";
 
 import type { IHighrableDebuggerState } from "./debugger.types";
 
-import { isHighrableDebuggerEnabled } from "./highrable-debugger-visibility";
 import { useHighrableDebuggerState } from "./use-highrable-debugger-state";
 
 type TDebuggerRowValue = string | number | boolean | null | undefined;
@@ -94,10 +93,6 @@ function DebuggerSection({
 
 /** Renders a small floating diagnostics panel for internal Highrable development use. */
 export function HighrableDebugger() {
-  if (!isHighrableDebuggerEnabled()) {
-    return null;
-  }
-
   const [isOpen, setIsOpen] = useState(false);
   const state = useHighrableDebuggerState();
   const debuggerSummary = useMemo(() => buildDebuggerSummary(state), [state]);

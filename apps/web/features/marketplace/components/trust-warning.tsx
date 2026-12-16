@@ -6,7 +6,7 @@ interface ITrustWarningProps {
 export function TrustWarning({ message, className }: ITrustWarningProps) {
   return (
     <p
-      className={`border-l-2 border-amber-400 bg-amber-50/60 py-2.5 pr-3 pl-3 text-sm text-amber-900 ${className ?? ""}`.trim()}
+      className={`rounded-hr-md border border-warning-line bg-warning-soft px-3 py-2.5 text-body-sm text-warning-text ${className ?? ""}`.trim()}
       role="alert"
       aria-live="polite"
     >

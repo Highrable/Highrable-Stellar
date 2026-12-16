@@ -1,4 +1,4 @@
-import { StatusText, type TStatusTone } from "@/features/common/components/status-text";
+import { StatusBadge, type TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
 import React from "react";
 
 import type {
@@ -18,5 +18,5 @@ export function ClientReliabilityBadge({
 }: {
   readonly indicator: TClientTrustIndicator;
 }) {
-  return <StatusText tone={TONES[indicator.tone]}>{indicator.label}</StatusText>;
+  return <StatusBadge tone={TONES[indicator.tone]}>{indicator.label}</StatusBadge>;
 }

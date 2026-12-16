@@ -24,7 +24,7 @@ function toErrorMessage(error: unknown): string {
     return error.message.trim();
   }
 
-  return "Could not enable USDC payments. Please make sure your wallet is funded with testnet XLM and try again.";
+  return "Couldn't turn on USDC payments. Add test XLM to your wallet, then try again.";
 }
 
 export function useUsdcTrustline(publicKey: string | null | undefined) {
@@ -126,7 +126,7 @@ export function useUsdcTrustline(publicKey: string | null | undefined) {
         error:
           trustlineExists === true
             ? null
-            : "USDC setup was submitted, but confirmation is delayed. Please try refreshing in a moment.",
+            : "USDC setup was sent, but Stellar hasn't confirmed it yet. Refresh in a moment.",
       }));
     } catch (error) {
       setState((currentValue) => ({

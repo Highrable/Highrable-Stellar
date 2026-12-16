@@ -1,12 +1,14 @@
 "use client";
 import { api, type TConvexId } from "@repo/convex-client";
+import { ConfirmDialog } from "@repo/ui/components/highrable/modals/confirm-dialog";
 import { TagChip } from "@repo/ui/components/highrable/social-primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/popover";
+import { Skeleton } from "@repo/ui/components/ui/skeleton";
 import { Textarea } from "@repo/ui/components/ui/textarea";
 import { useConvex, useMutation, usePaginatedQuery } from "convex/react";
-import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2, ThumbsUp } from "lucide-react";
+import { Copy, MessageCircle, MoreHorizontal, Repeat2, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -14,33 +16,27 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import type { FormEvent, ReactNode } from "react";
 
+import { MediaSkeleton, PostListSkeleton, ThreadSkeleton } from "./loading-skeletons";
 import { readMedia, uploadMedia } from "./media-client";
+import { ReactionImage, ReactionPicker, type ReactionKind } from "./reaction-picker";
+import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
 
 const Composer = dynamic(() => import("./composer").then((module) => module.Composer));
 type Post = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.post>>;
-const reactions = ["Like", "Celebrate", "Support", "Love", "Insightful", "Funny"] as const;
-type Reaction = (typeof reactions)[number];
-const reactionEmoji: Record<(typeof reactions)[number], string> = {
-  Like: "👍",
-  Celebrate: "🎉",
-  Support: "🙌",
-  Love: "❤️",
-  Insightful: "💡",
-  Funny: "😂",
-};
 type Media = Post["media"][number];
 const postVideoThreshold = 0.5;
 let playingPostVideo: HTMLVideoElement | null = null;
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong. Please retry.";
+  e instanceof Error ? e.message : "Something went wrong. Try again.";
 export function MediaItem({
   media,
   auto = false,
   autoPlayVideo = false,
   playInView = false,
   storyMode = false,
+  onImageReady,
   onVideoEnded,
   onVideoProgress,
 }: {
@@ -49,6 +45,7 @@ export function MediaItem({
   autoPlayVideo?: boolean;
   playInView?: boolean;
   storyMode?: boolean;
+  onImageReady?: () => void;
   onVideoEnded?: () => void;
   onVideoProgress?: (percent: number) => void;
 }) {
@@ -57,13 +54,16 @@ export function MediaItem({
   const videoRef = useRef<HTMLVideoElement>(null);
   const download = useRef<{ url?: string } | null>(null);
   const [url, setUrl] = useState("");
+  const [imageReady, setImageReady] = useState(false);
   const [inView, setInView] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isVideo = media.mime.startsWith("video/");
-  const isPhoto = auto && media.mime.startsWith("image/");
+  const isImage = media.mime.startsWith("image/");
+  const isPhoto = auto && isImage;
   const isStoryVideo = autoPlayVideo && isVideo;
   const isPostVideo = playInView && isVideo;
+  const loading = busy || (Boolean(url) && isImage && !imageReady);
 
   useEffect(
     () => () => {
@@ -98,7 +98,7 @@ export function MediaItem({
   useEffect(() => {
     if ((!isPhoto && !isStoryVideo && !isPostVideo) || !container.current) return;
     if (typeof IntersectionObserver === "undefined") {
-      if (!isStoryVideo) return;
+      if (!storyMode || (!isPhoto && !isStoryVideo)) return;
       const timeout = window.setTimeout(loadWhenVisible, 0);
       return () => window.clearTimeout(timeout);
     }
@@ -127,7 +127,7 @@ export function MediaItem({
       watching = false;
       observer.disconnect();
     };
-  }, [isPhoto, isPostVideo, isStoryVideo, media._id]);
+  }, [isPhoto, isPostVideo, isStoryVideo, storyMode, media._id]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -177,15 +177,41 @@ export function MediaItem({
           : "relative min-w-0 overflow-hidden rounded-xl bg-muted/30"
       }
     >
-      {url ? (
-        media.mime.startsWith("image/") ? (
+      {(!url || loading) && (
+        <div className="relative size-full">
+          <MediaSkeleton label={loading ? "Loading media" : undefined} storyMode={storyMode} />
+          {!loading && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <Button variant="outline" onClick={() => void load()}>
+                {error ? "Retry loading media" : isVideo ? "Load video" : "Load photo"}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {url &&
+        (isImage ? (
           <img
             src={url}
-            alt={media.name}
+            alt={storyMode ? "Showcase photo" : "Photo attachment"}
+            aria-hidden={loading || undefined}
+            onLoad={() => {
+              setImageReady(true);
+              onImageReady?.();
+            }}
+            onError={() => {
+              URL.revokeObjectURL(url);
+              download.current = null;
+              setUrl("");
+              setImageReady(false);
+              setError("Could not display this photo.");
+            }}
             className={
-              storyMode
-                ? "size-full object-contain"
-                : "max-h-[min(70vh,42rem)] w-full object-contain"
+              loading
+                ? "invisible absolute inset-0 size-full object-contain"
+                : storyMode
+                  ? "size-full object-contain"
+                  : "max-h-[min(70vh,42rem)] w-full object-contain"
             }
           />
         ) : (
@@ -197,7 +223,7 @@ export function MediaItem({
             autoPlay={autoPlayVideo}
             muted={autoPlayVideo || undefined}
             src={url}
-            aria-label={media.name}
+            aria-label={storyMode ? "Showcase video" : "Video attachment"}
             onPlay={isPostVideo ? handlePostVideoPlay : undefined}
             onPause={isPostVideo ? handlePostVideoStop : undefined}
             onEnded={isPostVideo ? handlePostVideoStop : onVideoEnded}
@@ -210,29 +236,7 @@ export function MediaItem({
             <track kind="captions" />
             Your browser does not support video playback.
           </video>
-        )
-      ) : (
-        <div
-          className={`flex items-center justify-center p-5 text-center ${storyMode ? "size-full" : "min-h-52"}`}
-        >
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{media.name}</p>
-            {isVideo || error ? (
-              <Button variant="outline" onClick={() => void load()} disabled={busy}>
-                {busy ? "Loading media…" : error ? "Retry loading media" : "Load video"}
-              </Button>
-            ) : busy ? (
-              <p role="status" className="text-sm">
-                Loading photo…
-              </p>
-            ) : (
-              <Button variant="outline" onClick={() => void load()}>
-                Load photo
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+        ))}
       {error && (
         <p
           role="alert"
@@ -259,7 +263,9 @@ function AdditionalMedia({ post }: { post: Pick<Post, "_id" | "media"> }) {
           <MediaItem key={media._id} media={media} auto playInView />
         ))}
       </div>
-      {status === "LoadingFirstPage" && <p role="status">Loading media…</p>}
+      {(status === "LoadingFirstPage" || status === "LoadingMore") && (
+        <MediaSkeleton label="Loading more media" />
+      )}
       {status === "CanLoadMore" && (
         <Button variant="link" size="sm" className="h-auto px-0" onClick={() => loadMore(12)}>
           Load more media
@@ -295,6 +301,7 @@ function PostText({ post }: { post: Pick<Post, "preview" | "bodyId" | "bodySize"
   async function expand() {
     if (!post.bodyId) return;
     setBusy(true);
+    setError("");
     try {
       setText(await (await readMedia(client, post.bodyId, "text/plain")).text());
     } catch (e) {
@@ -306,14 +313,20 @@ function PostText({ post }: { post: Pick<Post, "preview" | "bodyId" | "bodySize"
   return (
     <>
       <p className="break-words whitespace-pre-wrap">{text ?? post.preview}</p>
-      {expandable && (
-        <button
-          disabled={busy}
-          className="text-sm underline"
-          onClick={() => (text === null ? expand() : setText(null))}
-        >
-          {busy ? "Loading text…" : text === null ? "Read full post" : "Show less"}
-        </button>
+      {busy ? (
+        <div role="status" aria-label="Loading full post" className="space-y-2 py-2">
+          <Skeleton aria-hidden="true" className="h-4 w-full" />
+          <Skeleton aria-hidden="true" className="h-4 w-2/3" />
+        </div>
+      ) : (
+        expandable && (
+          <button
+            className="text-sm underline"
+            onClick={() => (text === null ? expand() : setText(null))}
+          >
+            {text === null ? "Read full post" : "Show less"}
+          </button>
+        )
       )}
       {error && <p role="alert">{error}</p>}
     </>
@@ -368,7 +381,7 @@ type CommentRecord = {
   updatedAt: number;
   author: Post["author"];
   reactionCount: number;
-  viewerReaction: Reaction | null;
+  viewerReaction: ReactionKind | null;
 };
 function CommentReactions({ comment }: { comment: CommentRecord }) {
   const { token } = useSocialSession();
@@ -383,7 +396,7 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
       : comment.viewerReaction;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function choose(kind: Reaction | null) {
+  async function choose(kind: ReactionKind | null) {
     if (!token || busy) return;
     const previous = selected;
     setReactionState({ server: comment.viewerReaction, selected: kind });
@@ -400,51 +413,12 @@ function CommentReactions({ comment }: { comment: CommentRecord }) {
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!token || busy}
-            aria-label="React to comment"
-            className="h-7 px-2"
-          >
-            {selected ? reactionEmoji[selected] : "👍"} {selected ?? "React"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" aria-label="Choose a comment reaction">
-          <div role="group" aria-label="Comment reactions" className="flex gap-1">
-            {reactions.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={busy}
-                aria-label={`React ${kind}`}
-                aria-pressed={selected === kind}
-                title={kind}
-                className="text-xl"
-                onClick={() => void choose(kind)}
-              >
-                {reactionEmoji[kind]}
-              </Button>
-            ))}
-            {selected && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => void choose(null)}
-              >
-                Remove
-              </Button>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <ReactionPicker
+        size="comment"
+        selected={selected}
+        disabled={!token || busy}
+        onSelect={(kind) => void choose(kind)}
+      />
       <span className="text-xs text-muted-foreground">{comment.reactionCount}</span>
       {error && (
         <span role="alert" className="text-xs text-destructive">
@@ -461,6 +435,7 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
   const [editBody, setEditBody] = useState(comment.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   async function run(action: () => Promise<unknown>) {
     if (!token) return;
     setBusy(true);
@@ -571,19 +546,28 @@ function CommentCard({ comment, children }: { comment: CommentRecord; children?:
               size="sm"
               disabled={busy}
               className="h-7 px-2 text-xs text-destructive"
-              onClick={() => {
-                if (window.confirm("Delete this comment and its replies?"))
-                  void run(() =>
-                    client.mutation(api.newsfeed.mutations.editComment, {
-                      token,
-                      commentId: comment._id,
-                      deleted: true,
-                    }),
-                  );
-              }}
+              onClick={() => setConfirmingDelete(true)}
             >
               Delete
             </Button>
+            <ConfirmDialog
+              open={confirmingDelete}
+              onOpenChange={setConfirmingDelete}
+              title="Delete This Comment?"
+              description="Its replies are deleted too. This can't be undone."
+              confirmLabel="Delete Comment"
+              tone="danger"
+              onConfirm={() => {
+                setConfirmingDelete(false);
+                void run(() =>
+                  client.mutation(api.newsfeed.mutations.editComment, {
+                    token,
+                    commentId: comment._id,
+                    deleted: true,
+                  }),
+                );
+              }}
+            />
           </>
         )}
         {viewer && (
@@ -630,7 +614,7 @@ function CommentReplies({
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const requestKey = useRef(crypto.randomUUID());
+  const requestKey = useRef<string | null>(null);
   const { results, status, loadMore } = usePaginatedQuery(
     api.newsfeed.queries.replies,
     { commentId, ...(token ? { token } : {}) },
@@ -646,11 +630,11 @@ function CommentReplies({
         token,
         postId,
         parentId: commentId,
-        requestId: requestKey.current,
+        requestId: (requestKey.current ??= createNewsfeedRequestId()),
         body,
       });
       setBody("");
-      requestKey.current = crypto.randomUUID();
+      requestKey.current = null;
     } catch (reason) {
       setError(message(reason));
     } finally {
@@ -662,10 +646,8 @@ function CommentReplies({
       {results.map((reply) => (
         <CommentCard key={reply._id} comment={reply} />
       ))}
-      {status === "LoadingFirstPage" && (
-        <p role="status" className="text-xs text-muted-foreground">
-          Loading replies…
-        </p>
+      {(status === "LoadingFirstPage" || status === "LoadingMore") && (
+        <ThreadSkeleton label="Loading replies" />
       )}
       {status === "CanLoadMore" && (
         <Button type="button" variant="ghost" size="sm" onClick={() => loadMore(5)}>
@@ -755,7 +737,7 @@ function Comments({ postId }: { postId: TConvexId<"socialPosts"> }) {
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const key = useRef(crypto.randomUUID());
+  const key = useRef<string | null>(null);
   const { results, status, loadMore } = usePaginatedQuery(
     api.newsfeed.queries.comments,
     { postId, ...(token ? { token } : {}) },
@@ -770,11 +752,11 @@ function Comments({ postId }: { postId: TConvexId<"socialPosts"> }) {
       await client.mutation(api.newsfeed.mutations.comment, {
         token,
         postId,
-        requestId: key.current,
+        requestId: (key.current ??= createNewsfeedRequestId()),
         body,
       });
       setBody("");
-      key.current = crypto.randomUUID();
+      key.current = null;
     } catch (reason) {
       setError(message(reason));
     } finally {
@@ -783,10 +765,8 @@ function Comments({ postId }: { postId: TConvexId<"socialPosts"> }) {
   }
   return (
     <section id={`comments-${postId}`} aria-label="Comments" className="space-y-4 border-t pt-4">
-      {status === "LoadingFirstPage" && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Loading comments…
-        </p>
+      {(status === "LoadingFirstPage" || status === "LoadingMore") && (
+        <ThreadSkeleton label="Loading comments" />
       )}
       {results.map((comment) => (
         <Thread key={comment._id} comment={comment} postId={postId} />
@@ -852,6 +832,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [reactionState, setReactionState] = useState({
     server: post.viewerReaction,
     confirmed: post.viewerReaction,
@@ -944,7 +926,24 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                 : relativePostTime(published)}
             </time>
           </Link>
-          <Popover>
+          <ConfirmDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+            title="Delete This Post?"
+            description="It is removed from the newsfeed. This can't be undone."
+            confirmLabel="Delete Post"
+            tone="danger"
+            onConfirm={() => {
+              setConfirmingDelete(false);
+              void run(() =>
+                client.mutation(api.newsfeed.mutations.deletePost, {
+                  token,
+                  postId: post._id,
+                }),
+              );
+            }}
+          />
+          <Popover open={optionsOpen} onOpenChange={setOptionsOpen}>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Post options">
                 <MoreHorizontal aria-hidden="true" />
@@ -977,13 +976,8 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
                     className="justify-start text-destructive"
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm("Delete this post?"))
-                        void run(() =>
-                          client.mutation(api.newsfeed.mutations.deletePost, {
-                            token,
-                            postId: post._id,
-                          }),
-                        );
+                      setOptionsOpen(false);
+                      setConfirmingDelete(true);
                     }}
                   >
                     Delete post
@@ -1087,12 +1081,12 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-engagement flex items-center justify-between border-b py-3 text-sm text-muted-foreground ${variant === "detail" ? "px-5 sm:px-7" : "px-4 sm:px-5"}`}
       >
         <span className="flex items-center gap-1.5">
-          {post.reactionCount > 0 && (
-            <span className="text-base" aria-hidden="true">
-              👍❤️
-            </span>
+          {post.reactionCount > 0 && selectedReaction && (
+            <ReactionImage kind={selectedReaction as ReactionKind} size={20} />
           )}
-          <span>{post.reactionCount} reactions</span>
+          <span>
+            {post.reactionCount} {post.reactionCount === 1 ? "reaction" : "reactions"}
+          </span>
         </span>
         <button type="button" className="hover:underline" onClick={() => setComments(true)}>
           {post.commentCount} comments
@@ -1102,54 +1096,11 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
         className={`hr-newsfeed-post-actions grid ${viewer ? "grid-cols-3" : "grid-cols-1"} gap-1 border-b py-1 ${variant === "detail" ? "px-5 sm:px-7" : "px-3 sm:px-4"}`}
       >
         {viewer && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-12 w-full min-w-0 flex-col justify-center gap-0 px-1 text-[11px] leading-tight sm:h-10 sm:flex-row sm:gap-1 sm:px-2 sm:text-sm"
-              >
-                <span className="text-lg leading-none" aria-hidden="true">
-                  {selectedReaction ? (
-                    reactionEmoji[selectedReaction as (typeof reactions)[number]]
-                  ) : (
-                    <ThumbsUp className="size-4" />
-                  )}
-                </span>
-                <span className="max-w-full truncate text-[10px] sm:text-sm">
-                  {selectedReaction ?? "Like"}
-                </span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-2" aria-label="Choose a reaction">
-              <div role="group" aria-label="Reactions" className="flex gap-1">
-                {reactions.map((kind) => (
-                  <Button
-                    key={kind}
-                    variant="ghost"
-                    size="icon"
-                    disabled={busy}
-                    aria-label={`React ${kind}`}
-                    aria-pressed={selectedReaction === kind}
-                    title={kind}
-                    className="text-xl"
-                    onClick={() => void chooseReaction(kind)}
-                  >
-                    {reactionEmoji[kind]}
-                  </Button>
-                ))}
-                {selectedReaction && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void chooseReaction(null)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <ReactionPicker
+            selected={selectedReaction as ReactionKind | null}
+            disabled={busy}
+            onSelect={(kind) => void chooseReaction(kind)}
+          />
         )}
         <Button
           variant="ghost"
@@ -1178,7 +1129,7 @@ export function PostCard({ post, variant = "feed" }: { post: Post; variant?: "fe
               const bodyId = await uploadMedia(client, {
                 token,
                 postId: post._id,
-                requestId: crypto.randomUUID(),
+                requestId: createNewsfeedRequestId(),
                 file: new File([body], "post.txt", { type: "text/plain" }),
                 signal: new AbortController().signal,
                 onProgress: () => {},
@@ -1244,7 +1195,7 @@ export function Feed({
   return (
     <div className="hr-newsfeed-feed-list space-y-4">
       {status === "LoadingFirstPage" ? (
-        <p role="status">Loading posts…</p>
+        <PostListSkeleton />
       ) : results.length === 0 ? (
         <p className="rounded-xl border bg-background p-5 text-sm text-muted-foreground">
           {followingOnly
@@ -1261,7 +1212,7 @@ export function Feed({
           Load more posts
         </Button>
       )}
-      {status === "LoadingMore" && <p role="status">Loading more posts…</p>}
+      {status === "LoadingMore" && <PostListSkeleton label="Loading more posts" count={1} />}
     </div>
   );
 }

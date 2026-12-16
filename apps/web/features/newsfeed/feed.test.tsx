@@ -1,5 +1,5 @@
 import { api } from "@repo/convex-client";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ vi.mock("./session", () => ({
 }));
 vi.mock("./composer", () => ({ Composer: () => null }));
 vi.mock("convex/react", () => ({
-  useConvex: () => ({}),
+  useConvex: () => ({ mutation: mock.mutate }),
   useMutation: () => mock.mutate,
   useQuery: () => null,
   usePaginatedQuery: mock.paginated,
@@ -79,10 +79,133 @@ it("renders participant names, safe text, and unavailable originals", () => {
 it("shows failed reaction feedback while retaining the last confirmed value", async () => {
   mock.mutate.mockRejectedValue(new Error("Session expired"));
   render(<PostCard post={post} />);
-  fireEvent.click(screen.getByRole("button", { name: "Like" }));
-  fireEvent.click(await screen.findByRole("button", { name: "React Love" }));
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
   await screen.findByRole("alert");
-  expect(screen.getByRole("button", { name: "Like" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Kudos" })).toBeTruthy();
+});
+it("updates the post reaction summary when the viewer changes their reaction", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={post} />);
+
+  const reactionCount = screen.getByText("1 reaction");
+  const reactionSummary = reactionCount.parentElement;
+  expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+    "/newsfeed/reactions/kudos.png",
+  );
+
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
+
+  await waitFor(() =>
+    expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+      "/newsfeed/reactions/adore.png",
+    ),
+  );
+  expect(reactionCount.textContent).toBe("1 reaction");
+});
+it("removes a reaction when its selected option is clicked again", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={{ ...post, viewerReaction: "Love" }} />);
+
+  const reactionCount = screen.getByText("1 reaction");
+  const reactionSummary = reactionCount.parentElement;
+  expect(reactionSummary?.querySelector("img")?.getAttribute("src")).toBe(
+    "/newsfeed/reactions/adore.png",
+  );
+
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Adore" }), {
+    pointerType: "mouse",
+  });
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "React Adore" }));
+
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: null,
+    }),
+  );
+  expect(reactionSummary?.querySelector("img")).toBeNull();
+  expect(screen.getByRole("button", { name: "Kudos" })).toBeTruthy();
+});
+it("clicks the main reaction button to add Kudos, then remove it", async () => {
+  mock.mutate.mockResolvedValue(undefined);
+  render(<PostCard post={{ ...post, reactionCount: 0, viewerReaction: null }} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Kudos" }));
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: "Like",
+    }),
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Kudos" }).hasAttribute("disabled")).toBe(false),
+  );
+  mock.mutate.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Kudos" }));
+
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith({
+      token: "verified",
+      postId: post._id,
+      kind: null,
+    }),
+  );
+});
+it("shows the illustrated reactions in the requested order on hover", async () => {
+  render(<PostCard post={{ ...post, viewerReaction: null }} />);
+  fireEvent.pointerEnter(screen.getByRole("button", { name: "Kudos" }), {
+    pointerType: "mouse",
+  });
+
+  const group = await screen.findByRole("group", { name: "Reactions" });
+  expect(
+    within(group)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([
+    "React Kudos",
+    "React Adore",
+    "React Boost",
+    "React Spark",
+    "React Solid",
+    "React Amazing",
+  ]);
+  expect(Array.from(group.querySelectorAll("img"), (image) => image.getAttribute("src"))).toEqual([
+    "/newsfeed/reactions/kudos.png",
+    "/newsfeed/reactions/adore.png",
+    "/newsfeed/reactions/boost.png",
+    "/newsfeed/reactions/spark.png",
+    "/newsfeed/reactions/solid.png",
+    "/newsfeed/reactions/amazing.png",
+  ]);
+});
+it("opens comments and submits a comment without randomUUID", async () => {
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  mock.paginated.mockReturnValue({ results: [], status: "Exhausted", loadMore: vi.fn() });
+  mock.mutate.mockResolvedValue("comment-1");
+  render(<PostCard post={post} />);
+  fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Write a comment" });
+  fireEvent.change(input, { target: { value: "Thanks for sharing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+
+  await waitFor(() => expect(input.value).toBe(""));
+  expect(mock.mutate).toHaveBeenCalledWith(api.newsfeed.mutations.comment, {
+    token: "verified",
+    postId: post._id,
+    requestId: expect.any(String),
+    body: "Thanks for sharing",
+  });
 });
 it("uses wallet-free profile links and copies post links from the options menu", async () => {
   render(<Feed authorId={post.authorId} />);
@@ -105,7 +228,7 @@ it("uses wallet-free profile links and copies post links from the options menu",
   expect((await screen.findByRole("status")).textContent).toBe("Link copied.");
   expect(writeText).toHaveBeenCalledWith("http://localhost:3000/newsfeed/post-1");
 });
-it("renders initial attachment metadata without a query per card", () => {
+it("offers a generic attachment control without querying media for every card", () => {
   render(
     <PostCard
       post={
@@ -117,9 +240,53 @@ it("renders initial attachment metadata without a query per card", () => {
       }
     />,
   );
-  expect(screen.getByText("photo.png")).toBeTruthy();
+  expect(screen.queryByText("photo.png")).toBeNull();
   expect(screen.getByRole("button", { name: "Load photo" })).toBeTruthy();
   expect(mock.paginated).not.toHaveBeenCalled();
+});
+it("uses post skeletons for the first page and keeps loaded posts during pagination", () => {
+  const loadMore = vi.fn();
+  mock.paginated.mockReturnValue({ results: [], status: "LoadingFirstPage", loadMore });
+  const { rerender } = render(<Feed />);
+  const initial = screen.getByRole("status", { name: "Loading posts" });
+  expect(initial.querySelector('[data-slot="skeleton"]')).toBeTruthy();
+  expect(initial.textContent).toBe("");
+
+  mock.paginated.mockReturnValue({ results: [post], status: "CanLoadMore", loadMore });
+  rerender(<Feed />);
+  fireEvent.click(screen.getByRole("button", { name: "Load more posts" }));
+  expect(loadMore).toHaveBeenCalledWith(10);
+  mock.paginated.mockReturnValue({ results: [post], status: "LoadingMore", loadMore });
+  rerender(<Feed />);
+  expect(screen.getByRole("article")).toBeTruthy();
+  expect(screen.getByRole("status", { name: "Loading more posts" }).textContent).toBe("");
+});
+
+it("keeps the skeleton until a photo displays and uses a generic attachment label", async () => {
+  let finishDownload!: (blob: Blob) => void;
+  mock.readMedia.mockReturnValue(
+    new Promise<Blob>((resolve) => {
+      finishDownload = resolve;
+    }),
+  );
+  const { container } = render(
+    <MediaItem
+      media={{ _id: "media-1" as never, name: "private.png", mime: "image/png", size: 10 }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Load photo" }));
+  const pending = screen.getByRole("status", { name: "Loading media" });
+  expect(pending.querySelector('[data-slot="skeleton"]')).toBeTruthy();
+  expect(pending.textContent).toBe("");
+  expect(screen.queryByText("private.png")).toBeNull();
+
+  await act(async () => finishDownload(new Blob(["photo"])));
+  expect(pending.isConnected).toBe(true);
+  expect(screen.queryByRole("img")).toBeNull();
+  fireEvent.load(container.querySelector("img")!);
+  expect(screen.getByRole("img", { name: "Photo attachment" })).toBeTruthy();
+  expect(screen.queryByRole("status", { name: "Loading media" })).toBeNull();
+  expect(container.innerHTML).not.toContain("private.png");
 });
 it("starts media pagination only after opening more attachments", () => {
   mock.paginated.mockReturnValue({ results: [], status: "Exhausted", loadMore: vi.fn() });
@@ -288,11 +455,17 @@ it("pauses the previous post video when another starts playing", async () => {
     </>,
   );
   observers[0]!.reportVisibility(1);
-  fireEvent.play(await screen.findByLabelText("clip.mp4"));
+  const first = await screen.findByLabelText("Video attachment");
+  fireEvent.play(first);
   observers[1]!.reportVisibility(1);
-  fireEvent.play(await screen.findByLabelText("second.mp4"));
+  const second = await waitFor(() => {
+    const videos = screen.getAllByLabelText("Video attachment");
+    expect(videos).toHaveLength(2);
+    return videos[1]!;
+  });
+  fireEvent.play(second);
   expect(pause).toHaveBeenCalledTimes(1);
-  expect(pause.mock.contexts[0]).toBe(screen.getByLabelText("clip.mp4"));
+  expect(pause.mock.contexts[0]).toBe(first);
 });
 
 it("does not start playback after a delayed download finishes offscreen", async () => {
@@ -308,9 +481,12 @@ it("does not start playback after a delayed download finishes offscreen", async 
   render(<MediaItem media={postVideo} playInView />);
   const observer = observers[0]!;
   observer.reportVisibility(1);
+  expect(screen.getByRole("status", { name: "Loading media" }).textContent).toBe("");
+  expect(screen.queryByText("clip.mp4")).toBeNull();
   observer.reportVisibility(0);
   await act(async () => finishDownload(new Blob(["video"])));
   expect(document.querySelector("video")).toBeTruthy();
+  expect(screen.queryByRole("status", { name: "Loading media" })).toBeNull();
   expect(play).not.toHaveBeenCalled();
   observer.reportVisibility(1);
   expect(play).toHaveBeenCalledTimes(1);
@@ -328,4 +504,28 @@ it("offers a manual retry after an automatic video download fails", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Retry loading media" }));
   await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
   expect(mock.readMedia).toHaveBeenCalledTimes(2);
+});
+it("deletes the viewer's own post only after confirming in the dialog", async () => {
+  mock.mutate.mockResolvedValue(null);
+  render(<PostCard post={{ ...post, authorId: "viewer" as typeof post.authorId }} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Post options" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete post" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete This Post?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Delete This Post?" })).toBeNull(),
+  );
+  expect(mock.mutate).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Post options" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete post" }));
+  const again = await screen.findByRole("dialog", { name: "Delete This Post?" });
+  fireEvent.click(within(again).getByRole("button", { name: "Delete Post" }));
+  await waitFor(() =>
+    expect(mock.mutate).toHaveBeenCalledWith(api.newsfeed.mutations.deletePost, {
+      token: "verified",
+      postId: post._id,
+    }),
+  );
 });

@@ -25,33 +25,35 @@ const MARKETPLACE_STATUS_META: Record<TMarketplaceStatus, TMarketplaceStatusMeta
   },
   selected: {
     label: "Freelancer Selected",
-    description: "Freelancer selected. Escrow still needs to be created and funded.",
+    description: "A freelancer was chosen. The payment hold still needs to be created and funded.",
     tone: "warning",
-    trustWarning: "Do not start work yet. Client must create and fund escrow first.",
+    trustWarning: "Don't start work yet. The client must create and fund the payment hold first.",
   },
   assigned: {
     label: "Assigned",
     description:
-      "Milestone has an assigned freelancer. Escrow still needs to be created and funded.",
-    tone: "warning",
-    trustWarning: "Do not start work yet. Client must create and fund this milestone escrow first.",
-  },
-  created: {
-    label: "Escrow Created",
-    description: "Escrow contract exists on Stellar but funds are not locked yet.",
-    tone: "warning",
-    trustWarning: "Escrow is unfunded. Work should start only after Verified Funded.",
-  },
-  escrow_created: {
-    label: "Escrow Created",
-    description: "Milestone escrow exists on Stellar but funds are not locked yet.",
+      "This milestone has a freelancer. Its payment hold still needs to be created and funded.",
     tone: "warning",
     trustWarning:
-      "This milestone escrow is unfunded. Work should start only after Verified Funded.",
+      "Don't start work yet. The client must create and fund this milestone's payment hold first.",
+  },
+  created: {
+    label: "Payment Hold Created",
+    description: "The payment hold is set up on Stellar, but the money isn't in it yet.",
+    tone: "warning",
+    trustWarning: "The payment hold isn't funded. Start work only after it shows Payment Secured.",
+  },
+  escrow_created: {
+    label: "Payment Hold Created",
+    description:
+      "This milestone's payment hold is set up on Stellar, but the money isn't in it yet.",
+    tone: "warning",
+    trustWarning:
+      "This milestone's payment hold isn't funded. Start work only after it shows Payment Secured.",
   },
   funded: {
-    label: "Verified Funded",
-    description: "Funds are locked in Stellar escrow. Freelancer can begin work.",
+    label: "Payment Secured",
+    description: "The money is in the payment hold. The freelancer can start work.",
     tone: "info",
     trustWarning: null,
   },
@@ -87,13 +89,13 @@ const MARKETPLACE_STATUS_META: Record<TMarketplaceStatus, TMarketplaceStatusMeta
   },
   cancelled: {
     label: "Cancelled",
-    description: "Escrow or job was cancelled before completion.",
+    description: "The job or its payment hold was cancelled before it finished.",
     tone: "neutral",
     trustWarning: null,
   },
   disputed: {
     label: "Disputed",
-    description: "Escrow is currently disputed and awaiting resolution.",
+    description: "The payment hold is in a dispute, waiting for a decision.",
     tone: "danger",
     trustWarning: null,
   },

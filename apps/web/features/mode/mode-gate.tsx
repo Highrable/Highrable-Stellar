@@ -1,7 +1,7 @@
 "use client";
 
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import React from "react";
 
@@ -27,7 +27,7 @@ export function ModeGate({ allow, purpose, children }: IModeGateProps) {
   const walletIdentity = useHighrableWalletIdentity();
 
   if (!isReady) {
-    return <p className="font-sans text-sm text-muted-foreground">Loading…</p>;
+    return <p className="text-body-sm text-ink-2">Loading…</p>;
   }
 
   if (mode === allow) {
@@ -42,22 +42,22 @@ export function ModeGate({ allow, purpose, children }: IModeGateProps) {
 
   return (
     <div className="max-w-lg py-6">
-      <h1 className="hr-text-primary font-sans text-xl font-semibold">
-        This page is for {needed.shortLabel} mode
+      <h1 className="text-section-title font-semibold text-ink">
+        This Page Is for {needed.shortLabel} Mode
       </h1>
-      <p className="hr-text-secondary mt-2 text-sm leading-relaxed">
+      <p className="mt-2 text-body-sm leading-relaxed text-ink-2">
         You are currently in {MODE_COPY[other].label}. To {purpose}, change your mode to{" "}
         {needed.label} on your profile page.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        <AppButton asChild className="hr-v2-button-primary rounded-md px-4">
-          <Link href={profileHref}>Go to my profile</Link>
-        </AppButton>
+        <Button asChild className="h-10 rounded-full px-5 font-semibold">
+          <Link href={profileHref}>Go to My Profile</Link>
+        </Button>
         <Link
           href="/dashboard"
-          className="hr-text-secondary text-sm underline-offset-4 hover:underline"
+          className="text-label font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
         >
-          Go to my dashboard
+          Go to My Dashboard
         </Link>
       </div>
     </div>

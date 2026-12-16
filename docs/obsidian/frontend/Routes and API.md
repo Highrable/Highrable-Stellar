@@ -12,8 +12,8 @@ source_of_truth: repository
 
 | Route | Entry point / purpose | Status |
 | --- | --- | --- |
-| `/` | `app/page.tsx`, landing-v2 | Implemented |
-| `/home` | Alternate landing-v2 route | Implemented |
+| `/` | `app/page.tsx`, landing-v3 | Implemented |
+| `/home` | Alternate landing-v3 route | Implemented |
 | `/marketplace` | Marketplace browsing, safety sorting, and applications | Implemented |
 | `/jobs` | Legacy alias for marketplace browsing | Redirects to `/marketplace` |
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |

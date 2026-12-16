@@ -320,7 +320,7 @@ describe("participant detail integration and accessibility", () => {
   it("keeps detail, actions, and timeline scoped to the viewer and exposes labeled controls", () => {
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByRole("heading", { name: "Payment dispute" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Note (optional)" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Note (Optional)" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Response" })).toBeTruthy();
     expect(screen.getByRole("list", { name: "Dispute evidence timeline" })).toBeTruthy();
     expect(screen.getByText("Dispute opened.")).toBeTruthy();
@@ -335,7 +335,7 @@ describe("participant detail integration and accessibility", () => {
 
   it("submits evidence and response through their forms and links validation errors to fields", async () => {
     render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    const note = screen.getByRole("textbox", { name: "Note (optional)" });
+    const note = screen.getByRole("textbox", { name: "Note (Optional)" });
     const response = screen.getByRole("textbox", { name: "Response" });
     const evidenceForm = note.closest("form")!;
     const responseForm = response.closest("form")!;
@@ -388,14 +388,12 @@ describe("participant detail integration and accessibility", () => {
 
     expect(screen.getByText("Historical marking failure.")).toBeTruthy();
     markOnChain.mockRejectedValueOnce(new Error("wallet rejected signing"));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("before submission"),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("before sending"));
     expect(markOnChain).toHaveBeenCalledOnce();
 
     markOnChain.mockResolvedValueOnce({ txHash: "tx-confirmed" });
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() => expect(mutations.markSucceeded).toHaveBeenCalledOnce());
     expect(stellarOperations).toHaveLength(2);
 
@@ -411,7 +409,9 @@ describe("participant detail integration and accessibility", () => {
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByText("Historical marking failure.")).toBeTruthy();
     expect(screen.getByText("Marking confirmed.")).toBeTruthy();
-    expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
+    expect(
+      screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+    ).toBeTruthy();
   });
 
   it("hides both action forms when the case stops accepting participant submissions", () => {
@@ -433,7 +433,7 @@ describe("participant detail integration and accessibility", () => {
     expect(screen.getByRole("heading", { name: "Payment dispute" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Loading timeline");
 
-    const note = screen.getByRole("textbox", { name: "Note (optional)" });
+    const note = screen.getByRole("textbox", { name: "Note (Optional)" });
     const response = screen.getByRole("textbox", { name: "Response" });
     const attachButton = screen.getAllByRole("button", { name: "Attach as client" })[0];
     if (!attachButton) throw new Error("Expected the evidence attachment button.");
@@ -467,7 +467,7 @@ describe("participant detail integration and accessibility", () => {
     expect(screen.getByRole("alert").textContent).toContain("Unable to load the dispute timeline");
     expect(screen.queryByText(rawError.message)).toBeNull();
 
-    const note = screen.getByRole("textbox", { name: "Note (optional)" });
+    const note = screen.getByRole("textbox", { name: "Note (Optional)" });
     const response = screen.getByRole("textbox", { name: "Response" });
     const attachButton = screen.getAllByRole("button", { name: "Attach as client" })[0];
     if (!attachButton) throw new Error("Expected the evidence attachment button.");
@@ -479,7 +479,7 @@ describe("participant detail integration and accessibility", () => {
     setQueryResult("timeline", timelineArgs("dispute-1", "GCLIENT"), [
       timelineEvent("Recovered timeline event."),
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Retry timeline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Timeline" }));
 
     expect(screen.getByText("Recovered timeline event.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -504,7 +504,7 @@ describe("participant detail integration and accessibility", () => {
       reason: "Only participants may view this case.",
     });
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByRole("alert").textContent).toContain("do not have access");
+    expect(screen.getByRole("alert").textContent).toContain("don't have access");
     expect(screen.queryByRole("list", { name: "Dispute evidence timeline" })).toBeNull();
     expect(screen.queryByText("Dispute opened.")).toBeNull();
 
@@ -628,7 +628,7 @@ describe("participant detail integration and accessibility", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      const note = screen.getByLabelText<HTMLTextAreaElement>("Note (optional)");
+      const note = screen.getByLabelText<HTMLTextAreaElement>("Note (Optional)");
       const response = screen.getByLabelText<HTMLTextAreaElement>("Response");
       const evidenceForm = note.closest("form")!;
       const responseForm = response.closest("form")!;
@@ -674,7 +674,7 @@ describe("participant detail integration and accessibility", () => {
       setQueryResult("timeline", timelineArgs("dispute-1", "GCLIENT"), [
         timelineEvent("Recovered during evidence write"),
       ]);
-      fireEvent.click(screen.getByRole("button", { name: "Retry timeline" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retry Timeline" }));
       expect(response.value).toBe("Independent response draft");
       expect(within(responseForm).getByText("client attachments: 1")).toBeTruthy();
       fireEvent.submit(evidenceForm);
@@ -705,11 +705,11 @@ describe("participant detail integration and accessibility", () => {
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     const response = screen.getByLabelText<HTMLTextAreaElement>("Response");
     fireEvent.change(response, { target: { value: "Draft while reconciliation is pending" } });
-    expect(screen.getByText(/Reconcile its outcome before retrying/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(screen.getByText(/Wait for its result before you try again/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
 
     setQueryResult("detail", detailArgs("dispute-1", "GCLIENT"), {
       ...savedCase,
@@ -723,10 +723,12 @@ describe("participant detail integration and accessibility", () => {
       },
     ]);
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
+    expect(
+      screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+    ).toBeTruthy();
     expect(screen.getByText("Escrow marking reconciled")).toBeTruthy();
     expect(response.value).toBe("Draft while reconciliation is pending");
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
     expect(Object.values(mutations).every((mutation) => mutation.mock.calls.length === 0)).toBe(
       true,
     );
@@ -748,7 +750,7 @@ describe("participant detail integration and accessibility", () => {
       reason: "Only participants may view this case.",
     });
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByRole("alert").textContent).toContain("do not have access");
+    expect(screen.getByRole("alert").textContent).toContain("don't have access");
     expect(screen.queryByLabelText("Response")).toBeNull();
     expect(screen.queryByRole("list", { name: "Dispute evidence timeline" })).toBeNull();
     expect(
@@ -763,8 +765,10 @@ describe("participant detail integration and accessibility", () => {
     setQueryResult("detail", detailArgs("dispute-1", "GCLIENT"), savedCase);
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
     expect(screen.getByText("DSP-1")).toBeTruthy();
-    expect(screen.getByText(/dispute is saved, but escrow marking has not started/)).toBeTruthy();
-    const note = screen.getByLabelText<HTMLTextAreaElement>("Note (optional)");
+    expect(
+      screen.getByText(/dispute is saved, but the payment hold isn't marked on Stellar yet/),
+    ).toBeTruthy();
+    const note = screen.getByLabelText<HTMLTextAreaElement>("Note (Optional)");
     const response = screen.getByLabelText<HTMLTextAreaElement>("Response");
     const evidenceForm = note.closest("form")!;
     const responseForm = response.closest("form")!;
@@ -832,9 +836,9 @@ describe("participant detail integration and accessibility", () => {
         throw Object.assign(new Error("Confirmation timed out"), { txHash: hash });
       },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("Transaction outcome is uncertain"),
+      expect(screen.getByRole("alert").textContent).toContain("Result not known yet"),
     );
     expect(stellarOperations).toHaveLength(1);
     expect(mutations.markStarted).toHaveBeenCalledWith({
@@ -848,10 +852,10 @@ describe("participant detail integration and accessibility", () => {
     );
     expect(mutations.markFailed).not.toHaveBeenCalled();
     expect(mutations.markSucceeded).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "View transaction on Stellar Expert" }).getAttribute("href"),
-    ).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
+    expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toBe(
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
     expect(response.value).toBe("Keep this recovery draft");
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -880,16 +884,18 @@ describe("participant detail integration and accessibility", () => {
         responseEvent,
         confirmedEvent,
       ]);
-      fireEvent.click(screen.getByRole("button", { name: "Retry timeline" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retry Timeline" }));
       view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
+      expect(
+        screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+      ).toBeTruthy();
       expect(screen.getByText("Original transaction reconciled.")).toBeTruthy();
-      expect(screen.queryByText(/Transaction outcome is uncertain/)).toBeNull();
+      expect(screen.queryByText(/Result not known yet/)).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
       expect(response.value).toBe("Keep this recovery draft");
       response.focus();
       expect(document.activeElement).toBe(response);
-      expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
       expect(stellarOperations).toHaveLength(1);
       expect(mutations.createTransaction).toHaveBeenCalledTimes(1);
       expect(mutations.evidence).toHaveBeenCalledTimes(1);
@@ -918,7 +924,7 @@ describe("participant detail integration and accessibility", () => {
         reason: "Only participants may view this case.",
       });
       const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      expect(screen.getByRole("alert").textContent).toContain("do not have access");
+      expect(screen.getByRole("alert").textContent).toContain("don't have access");
       expect(screen.queryByRole("list", { name: "Dispute evidence timeline" })).toBeNull();
       expect(screen.queryByLabelText("Response")).toBeNull();
 
@@ -939,17 +945,15 @@ describe("participant detail integration and accessibility", () => {
       view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
       expect(screen.getByText("DSP-1")).toBeTruthy();
       expect(screen.getByText("Saved marking attempt")).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-      expect(
-        screen
-          .getByRole("link", { name: "View transaction on Stellar Expert" })
-          .getAttribute("href"),
-      ).toContain(hash);
+      expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
+      expect(screen.getByRole("link", { name: "View on Stellar" }).getAttribute("href")).toContain(
+        hash,
+      );
 
       // Recreate the component with no browser-local operation state.
       view.unmount();
       const reopened = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
       setQueryResult("detail", detailArgs("dispute-1", participant), {
         ...savedCase,
         onChainStatus: "marked",
@@ -963,10 +967,12 @@ describe("participant detail integration and accessibility", () => {
         },
       ]);
       reopened.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-      expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
+      expect(
+        screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+      ).toBeTruthy();
       expect(screen.getByText("Saved marking attempt")).toBeTruthy();
       expect(screen.getByText("Saved operation confirmed")).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
       expect(Object.values(mutations).every((mutation) => mutation.mock.calls.length === 0)).toBe(
         true,
       );
@@ -985,7 +991,7 @@ describe("participant detail integration and accessibility", () => {
     setQueryResult("detail", detailArgs("dispute-1", "GCLIENT"), savedCase);
     mutations.updateEscrow!.mockRejectedValueOnce(new Error("Parent record unavailable"));
     const view = render(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry escrow marking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Marking on Stellar" }));
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("Parent record unavailable"),
     );
@@ -995,10 +1001,12 @@ describe("participant detail integration and accessibility", () => {
       transactionHash: hash,
     });
     view.rerender(createElement(DisputeDetailPanel, { disputeId: "dispute-1" }));
-    expect(screen.getByText("Escrow dispute marking is confirmed on Stellar.")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("could not finish recording");
-    expect(screen.queryByRole("button", { name: "Retry escrow marking" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry recording confirmation" }));
+    expect(
+      screen.getByText("Stellar confirmed the payment hold is marked as disputed."),
+    ).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("couldn't save the result");
+    expect(screen.queryByRole("button", { name: "Retry Marking on Stellar" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry Saving Result" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(mutations.updateEscrow).toHaveBeenCalledTimes(2);
     expect(mutations.updateEscrow).toHaveBeenLastCalledWith({
@@ -1010,6 +1018,6 @@ describe("participant detail integration and accessibility", () => {
     expect(stellarOperations).toHaveLength(1);
     expect(mutations.createTransaction).toHaveBeenCalledTimes(1);
     expect(mutations.markFailed).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Retry recording confirmation" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry Saving Result" })).toBeNull();
   });
 });

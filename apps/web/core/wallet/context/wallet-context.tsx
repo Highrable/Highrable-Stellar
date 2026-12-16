@@ -112,7 +112,7 @@ function toErrorMessage(error: unknown): string {
     }
   }
 
-  return "Wallet request failed. Please try again.";
+  return "The wallet request failed. Try again.";
 }
 
 export function WalletContextProvider({
@@ -345,7 +345,7 @@ export function WalletContextProvider({
 
       if (!isFunded) {
         throw new Error(
-          "Friendbot succeeded, but Horizon has not confirmed the funding yet. Please try again in a moment.",
+          "Test XLM was sent, but Stellar hasn't confirmed it yet. Check again in a moment.",
         );
       }
 

@@ -3,8 +3,10 @@ html {
 }
 
 :root {
-  --font-geist-sans: "Plus Jakarta Sans", "Inter", "DM Sans", "Segoe UI", system-ui, sans-serif;
-  --font-geist-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  /* Fonts come from the design tokens (packages/ui/src/styles/tokens.css);
+     next/font/local loads them in app/layout.tsx from app/fonts/. */
+  --font-geist-sans: var(--hr-font-sans);
+  --font-geist-mono: var(--hr-font-mono);
 }
 
 body {
@@ -12,8 +14,8 @@ body {
   font-family: var(--font-geist-sans);
 }
 
-/* Marketing pages use natural scrolling so every section remains reachable on
-   small screens, zoomed layouts, and assistive technology. */
+/* Marketing pages use natural scrolling by default. Landing-v3 opts into scroll-snap
+   from its own CSS module, with a proximity fallback on short viewports. */
 .landing-v2-page {
   overflow-x: clip;
 }
@@ -38,54 +40,9 @@ body {
 }
 
 /* ── Mode theming ──────────────────────────────────────────────────────────
-   Freelancer mode keeps the default Highrable orange. Client mode re-points the
-   same tokens to yellow so every token-based surface changes colour together.
-   --mode-text is a darker shade used wherever the colour is applied to text. */
-[data-mode="freelancer"],
-[data-mode="admin"] {
-  --mode-text: #b94a00;
-  --mode-soft: #fff1e5;
-  --mode-soft-2: #ffe2c7;
-  --mode-solid: #ff8c42;
-  --mode-on: #35180b;
-  --mode-page: var(--background);
-  --mode-border: #f4c7a5;
-  --mode-gradient: linear-gradient(90deg, #ff8c42, #ff6b6b);
-  --primary: #b94a00;
-  --primary-foreground: #ffffff;
-}
-
-[data-mode="admin"] {
-  --mode-on: #35180b;
-  --mode-gradient: linear-gradient(90deg, #ff8c42, #ff6b6b 70%, #ffc766);
-  --mode-page: var(--background);
-  --mode-border: #f1c48b;
-}
-
-[data-mode="client"] {
-  --mode-text: #a16207;
-  --mode-soft: #fef9c3;
-  --mode-soft-2: #fef08a;
-  --mode-solid: #facc15;
-  --mode-on: #3b2f00;
-  --mode-page: var(--background);
-  --mode-border: #dcc455;
-  --mode-gradient: linear-gradient(90deg, #fde047, #facc15);
-  --primary: #facc15;
-  --primary-foreground: #3b2f00;
-  --ring: #713f12;
-  --sidebar-ring: #713f12;
-  --accent: #fefce8;
-  --accent-foreground: #713f12;
-  --highrable-text-accent: #854d0e;
-  --highrable-surface-accent: #fefce8;
-  --highrable-orange-1: #fde047;
-  --highrable-orange-2: #facc15;
-  --highrable-orange-3: #ca8a04;
-  --highrable-orange-4: #854d0e;
-  --highrable-button-gradient: linear-gradient(to right, #fde047, #facc15);
-}
-
+   The mode tokens (--accent-* and the legacy --mode-*) live in
+   packages/ui/src/styles/tokens.css. This file keeps the mode-specific
+   overrides for classes still used by pages. */
 [data-mode="client"] ::selection {
   background: rgb(250 204 21 / 35%);
 }
@@ -355,7 +312,7 @@ body {
 
 .hr-app-main :is(input, textarea, select):focus-visible,
 .hr-app-main [data-slot="select-trigger"]:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 1px solid color-mix(in srgb, var(--ring) 40%, transparent);
   outline-offset: 2px;
 }
 
@@ -484,27 +441,6 @@ body {
     display: none;
   }
 
-  .hr-newsfeed-feed-layout .hr-newsfeed-composer {
-    border-radius: 1.75rem;
-    padding: 1.875rem;
-  }
-
-  .hr-newsfeed-feed-layout .hr-newsfeed-quick-post-toolbar > button:not(.hr-v2-button-primary) {
-    min-width: 2.5rem;
-    border-radius: 9999px;
-    padding-inline: 0.5rem;
-  }
-
-  .hr-newsfeed-feed-layout .hr-newsfeed-quick-post-toolbar > .hr-v2-button-primary {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 28%),
-      0 8px 14px rgb(255 125 74 / 28%);
-  }
-
-  .hr-newsfeed-feed-layout .hr-newsfeed-quick-post-toolbar > .hr-v2-button-primary:disabled {
-    opacity: 1;
-  }
-
   .hr-newsfeed-feed-layout .hr-newsfeed-showcase {
     border: 0;
     border-radius: 0;
@@ -556,8 +492,8 @@ body {
   transform: none;
 }
 
-.hr-newsfeed-page [data-slot="button"][data-variant="default"],
-.hr-newsfeed-dialog [data-slot="button"][data-variant="default"] {
+.hr-newsfeed-page [data-slot="button"][data-variant="primary"],
+.hr-newsfeed-dialog [data-slot="button"][data-variant="primary"] {
   color: #2b1a00;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 38%),
@@ -566,11 +502,16 @@ body {
 
 .hr-newsfeed-page [data-slot="button"].hr-v2-button-primary,
 .hr-newsfeed-dialog [data-slot="button"].hr-v2-button-primary {
-  color: #35180b;
+  color: #ffffff;
 }
 
-.hr-newsfeed-page [data-slot="button"][data-variant="default"]:hover:not(:disabled),
-.hr-newsfeed-dialog [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+[data-mode="client"] .hr-newsfeed-page [data-slot="button"].hr-v2-button-primary,
+[data-mode="client"] .hr-newsfeed-dialog [data-slot="button"].hr-v2-button-primary {
+  color: #3b2f00;
+}
+
+.hr-newsfeed-page [data-slot="button"][data-variant="primary"]:hover:not(:disabled),
+.hr-newsfeed-dialog [data-slot="button"][data-variant="primary"]:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 48%),
     0 4px 10px color-mix(in srgb, var(--primary) 28%, transparent);
@@ -643,37 +584,7 @@ body {
   color-scheme: dark;
 }
 
-:is(
-  .dark[data-mode="freelancer"],
-  .dark [data-mode="freelancer"],
-  .dark[data-mode="admin"],
-  .dark [data-mode="admin"]
-) {
-  --mode-text: #ffb067;
-  --mode-soft: rgb(255 140 66 / 16%);
-  --mode-soft-2: rgb(255 140 66 / 26%);
-  --mode-page: var(--background);
-  --mode-border: #6b3f1a;
-}
-
-:is(.dark[data-mode="admin"], .dark [data-mode="admin"]) {
-  --mode-border: #6b5320;
-}
-
-:is(.dark[data-mode="client"], .dark [data-mode="client"]) {
-  --mode-text: #fde047;
-  --mode-soft: rgb(250 204 21 / 14%);
-  --mode-soft-2: rgb(250 204 21 / 24%);
-  --mode-page: var(--background);
-  --mode-border: #6b5a1a;
-  --ring: #facc15;
-  --sidebar-ring: #facc15;
-  --accent: rgb(250 204 21 / 14%);
-  --accent-foreground: #fef08a;
-  --highrable-text-accent: #fde047;
-  --highrable-surface-accent: rgb(250 204 21 / 14%);
-}
-
+/* Dark mode tokens for each mode live in packages/ui/src/styles/tokens.css. */
 .dark [data-mode] main [data-slot="card"],
 .dark [data-mode] main .bg-card,
 .dark .hr-tone-card {

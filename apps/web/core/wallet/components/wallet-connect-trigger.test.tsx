@@ -131,7 +131,7 @@ describe("WalletConnectTrigger external wallet feedback", () => {
       walletAddress,
       walletType: "external_wallet",
     });
-    expect(screen.getByRole("button", { name: "Try wallet picker again" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose a Wallet Again" })).toBeTruthy();
   });
 
   it("catches identity-recording failures and lets the user retry saving", async () => {
@@ -147,7 +147,7 @@ describe("WalletConnectTrigger external wallet feedback", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Your wallet is connected, but Highrable could not save it to your account. Retry to finish setup.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Retry saving wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Saving Wallet" }));
 
     await waitFor(() => {
       expect(mockState.recordWalletIdentity).toHaveBeenCalledTimes(2);
@@ -160,7 +160,7 @@ describe("WalletConnectTrigger external wallet feedback", () => {
     render(<WalletConnectTrigger />);
 
     expect(
-      screen.getByRole("button", { name: "Connecting wallet..." }).getAttribute("aria-busy"),
+      screen.getByRole("button", { name: "Connecting Wallet…" }).getAttribute("aria-busy"),
     ).toBe("true");
     expect(screen.getByRole("status").textContent).toContain("Waiting for wallet approval");
     expect(screen.getByText(/approve the WalletConnect request in Freighter Mobile/)).toBeTruthy();

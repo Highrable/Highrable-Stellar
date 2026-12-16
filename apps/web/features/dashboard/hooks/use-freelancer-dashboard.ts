@@ -20,26 +20,24 @@ export interface IFreelancerDashboardState {
  * Hook to manage and provide data for the freelancer's financial dashboard.
  * Following strictly typed, maintainable, and reusable patterns.
  */
-export function useFreelancerDashboard(): IFreelancerDashboardState {
+export function useFreelancerDashboard(enabled: boolean): IFreelancerDashboardState {
   const { walletState } = useWallet();
   const walletIdentity = useHighrableWalletIdentity();
+  const { walletAddress, isConnected } = walletIdentity;
 
   // Strictly typed query via Convex API bindings.
   const summary = useQuery(
     api.dashboard.queries.getFreelancerIncomeSummary,
-    walletIdentity.isConnected && walletIdentity.walletAddress
-      ? { freelancerWallet: walletIdentity.walletAddress }
-      : "skip",
+    enabled && isConnected && walletAddress ? { freelancerWallet: walletAddress } : "skip",
   );
 
-  const isLoading =
-    walletIdentity.isConnected && walletIdentity.walletAddress != null && summary === undefined;
+  const isLoading = enabled && isConnected && walletAddress != null && summary === undefined;
 
   return {
     summary: summary ?? undefined,
     isLoading,
-    isConnected: walletIdentity.isConnected,
-    address: walletIdentity.walletAddress,
+    isConnected,
+    address: walletAddress,
     isFunded: walletState.isFunded,
     isTestnet: walletState.isTestnet,
   };

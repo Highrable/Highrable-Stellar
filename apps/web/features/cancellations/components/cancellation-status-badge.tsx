@@ -1,36 +1,35 @@
 "use client";
 
-import { StatusText } from "@/features/common/components/status-text";
+import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import React from "react";
 
 import type { TConvexDoc } from "@repo/convex-client";
+import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
+
+type TCancellationStatus = TConvexDoc<"cancellationRequests">["status"];
 
 interface ICancellationStatusBadgeProps {
-  readonly status: TConvexDoc<"cancellationRequests">["status"];
+  readonly status: TCancellationStatus;
 }
 
-const STATUS_LABELS: Record<TConvexDoc<"cancellationRequests">["status"], string> = {
-  draft: "Draft",
-  pending_freelancer_response: "Freelancer response",
-  approved_for_cancel: "Approved",
-  rejected_by_freelancer: "Rejected",
-  cancel_pending_on_chain: "On the network pending",
-  cancelled_on_chain: "Cancelled",
-  cancel_failed: "Retry needed",
-  blocked: "Blocked",
-  expired: "Expired",
-  withdrawn: "Withdrawn",
+/** Plain name and badge tone for each cancellation request status. */
+export const CANCELLATION_STATUS: Record<
+  TCancellationStatus,
+  { label: string; tone: TStatusTone }
+> = {
+  draft: { label: "Draft", tone: "neutral" },
+  pending_freelancer_response: { label: "Waiting for Freelancer", tone: "info" },
+  approved_for_cancel: { label: "Approved", tone: "warning" },
+  rejected_by_freelancer: { label: "Declined by Freelancer", tone: "danger" },
+  cancel_pending_on_chain: { label: "Cancelling on Stellar", tone: "info" },
+  cancelled_on_chain: { label: "Cancelled", tone: "success" },
+  cancel_failed: { label: "Didn't Finish", tone: "danger" },
+  blocked: { label: "Blocked", tone: "danger" },
+  expired: { label: "Expired", tone: "neutral" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
 
 export function CancellationStatusBadge({ status }: ICancellationStatusBadgeProps) {
-  const tone =
-    status === "cancelled_on_chain"
-      ? "success"
-      : status === "cancel_failed" || status === "blocked" || status === "rejected_by_freelancer"
-        ? "danger"
-        : status === "pending_freelancer_response" || status === "cancel_pending_on_chain"
-          ? "warning"
-          : "neutral";
-
-  return <StatusText tone={tone}>{STATUS_LABELS[status]}</StatusText>;
+  const { label, tone } = CANCELLATION_STATUS[status];
+  return <StatusBadge tone={tone}>{label}</StatusBadge>;
 }

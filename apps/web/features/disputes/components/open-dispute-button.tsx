@@ -1,6 +1,6 @@
 "use client";
 
-import { Button as AppButton } from "@repo/ui/components/ui/button";
+import { Button } from "@repo/ui/components/ui/button";
 import { useState } from "react";
 
 import type { TDisputeParentType } from "../types";
@@ -31,18 +31,15 @@ export function OpenDisputeButton({
 
   return (
     <>
-      <AppButton
+      <Button
         type="button"
-        variant="secondary"
+        variant="outline"
         disabled={disabled}
         onClick={() => setIsOpen(true)}
-        className={
-          className ??
-          "rounded-md border bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-        }
+        className={className ?? "text-danger-text"}
       >
         Open Dispute
-      </AppButton>
+      </Button>
       <OpenDisputeDialog
         key={escrow._id}
         isOpen={isOpen}

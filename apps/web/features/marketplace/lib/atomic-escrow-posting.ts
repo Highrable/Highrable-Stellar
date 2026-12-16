@@ -155,7 +155,7 @@ export async function runAtomicOpenEscrowPosting(params: {
       fundTxHash: result.txHash,
     });
     if (!escrowRecord) {
-      throw new Error("The confirmed funded escrow record was not saved locally.");
+      throw new Error("Stellar confirmed the payment hold, but Highrable couldn't save it.");
     }
     escrowRecordSaved = true;
 
@@ -178,7 +178,7 @@ export async function runAtomicOpenEscrowPosting(params: {
       params.onProgress("recording");
     }
     const message = uncertainRecovery
-      ? `Stellar has not confirmed transaction ${error.txHash}; escrow ID recovery could not establish its outcome. The transaction remains pending. Check its status before retrying. ${normalizeStellarError(error)}`
+      ? `Stellar has not confirmed transaction ${error.txHash}, and Highrable couldn't find the payment hold yet. The transaction is still pending. Check its status before you try again. ${normalizeStellarError(error)}`
       : normalizeStellarError(error);
     const txHash = confirmedTxHash ?? getErrorTxHash(error);
     const pending =
@@ -192,7 +192,7 @@ export async function runAtomicOpenEscrowPosting(params: {
           status: confirmedTxHash ? "success" : pending ? "pending" : "failed",
           errorMessage:
             confirmedTxHash && !escrowRecordSaved
-              ? `Stellar confirmed the atomic escrow, but local escrow recording failed. ${message}`
+              ? `Stellar confirmed the payment hold, but Highrable couldn't save it. ${message}`
               : message,
         });
       } catch {

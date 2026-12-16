@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@repo/ui/lib/utils";
 import React from "react";
 
 import { MODE_COPY } from "./mode-config";
@@ -19,18 +18,10 @@ export function ModeBanner() {
     <div
       role="status"
       aria-live="polite"
-      className={cn(
-        "border-b dark:border-(--mode-border) dark:bg-(--mode-soft) dark:text-(--mode-text)",
-        mode === "client"
-          ? "border-[#facc15]/50 bg-[#fefce8] text-[#713f12]"
-          : "border-[#ff8c42]/30 bg-[#fff7ef] text-[#8f3900]",
-      )}
+      className="border-b border-accent-line bg-accent-soft text-accent-text"
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-1 text-xs sm:px-6">
-        <span
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mode-solid)]"
-          aria-hidden="true"
-        />
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-1 text-caption sm:px-6">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-(--accent-fill)" aria-hidden="true" />
         <span className="font-medium">{copy.label}</span>
         <span className="hidden opacity-80 sm:inline dark:opacity-100">· {copy.tagline}</span>
       </div>

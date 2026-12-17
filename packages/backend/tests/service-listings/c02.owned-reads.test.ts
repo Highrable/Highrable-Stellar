@@ -78,6 +78,15 @@ async function fixture() {
       createdAt: 200,
       updatedAt: 200,
     });
+    const otherDraftId = await ctx.db.insert("serviceListings", {
+      ownerId: secondOwnerId,
+      title: "Second owner's private draft",
+      description: "Private draft description",
+      category: "design",
+      status: "draft",
+      createdAt: 250,
+      updatedAt: 250,
+    });
     const latestListingId = await ctx.db.insert("serviceListings", {
       ownerId,
       title: "Latest published",
@@ -107,6 +116,7 @@ async function fixture() {
       emptyOwnerId,
       firstListingId,
       otherListingId,
+      otherDraftId,
       latestListingId,
       missingListingId,
     };
@@ -195,6 +205,62 @@ describe("C02 verified owner service-listing reads", () => {
     expect(missing).toBeNull();
   });
 
+  it("lets wallet and passkey owners read only their own drafts through both actions", async () => {
+    const f = await fixture();
+    const owners = [
+      {
+        token: f.ownerToken,
+        ownerId: f.ownerId,
+        ownListingId: f.firstListingId,
+        title: "First draft",
+        description: "Draft description",
+        otherDraftId: f.otherDraftId,
+        otherListingId: f.otherListingId,
+      },
+      {
+        token: f.secondOwnerToken,
+        ownerId: f.secondOwnerId,
+        ownListingId: f.otherDraftId,
+        title: "Second owner's private draft",
+        description: "Private draft description",
+        otherDraftId: f.firstListingId,
+        otherListingId: f.latestListingId,
+      },
+    ];
+
+    for (const owner of owners) {
+      const ownedRows = await f.t.action(api.service_listings.listOwnedListings, {
+        sessionToken: owner.token,
+        paginationOpts: { cursor: null, numItems: 50 },
+      });
+      const ownedListing = await f.t.action(api.service_listings.getOwnedListingForEdit, {
+        sessionToken: owner.token,
+        listingId: owner.ownListingId,
+      });
+      const otherDraft = await f.t.action(api.service_listings.getOwnedListingForEdit, {
+        sessionToken: owner.token,
+        listingId: owner.otherDraftId,
+      });
+      const otherPublished = await f.t.action(api.service_listings.getOwnedListingForEdit, {
+        sessionToken: owner.token,
+        listingId: owner.otherListingId,
+      });
+
+      expect(ownedRows.page.map((listing) => listing._id)).toContain(owner.ownListingId);
+      expect(ownedRows.page.map((listing) => listing._id)).not.toContain(owner.otherDraftId);
+      expect(ownedRows.page.map((listing) => listing._id)).not.toContain(owner.otherListingId);
+      expect(ownedListing).toMatchObject({
+        _id: owner.ownListingId,
+        ownerId: owner.ownerId,
+        title: owner.title,
+        status: "draft",
+        description: owner.description,
+      });
+      expect(otherDraft).toBeNull();
+      expect(otherPublished).toBeNull();
+    }
+  });
+
   it("rejects malformed arguments and page sizes outside the positive 50-row limit", async () => {
     const f = await fixture();
     for (const numItems of [0, -1, 1.5, 51]) {
@@ -230,19 +296,28 @@ describe("C02 verified owner service-listing reads", () => {
     );
     const expiredToken = await signSession(f.ownerWallet, Date.now() - 1);
     const unresolvableToken = await signSession(wallet("G", "D"));
-    const request = (sessionToken: string) =>
+    const readActions = (sessionToken: string) => [
       f.t.action(api.service_listings.listOwnedListings, {
         sessionToken,
         paginationOpts: { cursor: null, numItems: 10 },
-      });
+      }),
+      f.t.action(api.service_listings.getOwnedListingForEdit, {
+        sessionToken,
+        listingId: f.firstListingId,
+      }),
+    ];
 
-    await expectForbidden(request(forgedToken));
-    await expectForbidden(request(expiredToken));
-    await expectForbidden(request(unresolvableToken));
-    await expectForbidden(request(""));
+    for (const token of [forgedToken, expiredToken, unresolvableToken, ""]) {
+      for (const request of readActions(token)) await expectForbidden(request);
+    }
     await expectForbidden(
       f.t.action(api.service_listings.listOwnedListings, {
         paginationOpts: { cursor: null, numItems: 10 },
+      } as never),
+    );
+    await expectForbidden(
+      f.t.action(api.service_listings.getOwnedListingForEdit, {
+        listingId: f.firstListingId,
       } as never),
     );
   });
@@ -250,19 +325,27 @@ describe("C02 verified owner service-listing reads", () => {
   it("rechecks a signed session on every action call when the same token expires", async () => {
     const f = await fixture();
     const expiresAt = Date.now() + 10_000;
-    const token = await signSession(f.ownerWallet, expiresAt);
-    const args = {
-      sessionToken: token,
+    const walletToken = await signSession(f.ownerWallet, expiresAt);
+    const passkeyToken = await signSession(f.secondOwnerWallet, expiresAt);
+    const walletListArgs = {
+      sessionToken: walletToken,
       paginationOpts: { cursor: null, numItems: 10 },
     };
+    const passkeyDetailArgs = { sessionToken: passkeyToken, listingId: f.otherDraftId };
 
-    await expect(f.t.action(api.service_listings.listOwnedListings, args)).resolves.toMatchObject({
-      page: [{ _id: f.latestListingId }, { _id: f.firstListingId }],
-    });
+    await expect(
+      f.t.action(api.service_listings.listOwnedListings, walletListArgs),
+    ).resolves.toMatchObject({ page: [{ _id: f.latestListingId }, { _id: f.firstListingId }] });
+    await expect(
+      f.t.action(api.service_listings.getOwnedListingForEdit, passkeyDetailArgs),
+    ).resolves.toMatchObject({ _id: f.otherDraftId, status: "draft" });
 
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(expiresAt + 1);
     try {
-      await expectForbidden(f.t.action(api.service_listings.listOwnedListings, args));
+      await expectForbidden(f.t.action(api.service_listings.listOwnedListings, walletListArgs));
+      await expectForbidden(
+        f.t.action(api.service_listings.getOwnedListingForEdit, passkeyDetailArgs),
+      );
     } finally {
       nowSpy.mockRestore();
     }

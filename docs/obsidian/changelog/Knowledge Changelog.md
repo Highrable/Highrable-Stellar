@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-17
+
+- **Sprint 2 C01 — Service Listing Foundation:** composed the `serviceListings` table with category/status validators, required user ownership and timestamps, optional `publishedAt`, owner and newest-published browse indexes, and title search with status/category filters. Added `convex-test` schema, validation, typed-ID, index-order, owner-isolation, draft-exclusion, and search-filter coverage. This is schema/data-model groundwork only: no callable functions, migration, routes, inquiries, lifecycle writes, or deployment. C02 owns protected reads; C06/C07 own verified-session lifecycle writes.
 
 ## 2026-12-15
 

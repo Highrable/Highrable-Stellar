@@ -2,11 +2,15 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-11
+last_updated: 2026-12-17
 source_of_truth: repository
 ---
 
 # Feature Slices
+
+Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
+Only the ready state renders the public freelancer details and caller-provided request slot.
+The public route and Convex request are planned for C14 and C16.
 
 | Slice | Main responsibility | Common entry points |
 | --- | --- | --- |

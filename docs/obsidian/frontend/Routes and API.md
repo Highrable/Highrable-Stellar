@@ -19,7 +19,7 @@ source_of_truth: repository
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |
 | `/post-job` | Job creation | Implemented |
 | `/dashboard` | Client/freelancer/admin dashboard modes | Implemented |
-| `/dashboard/services` | `app/dashboard/services/page.tsx` → `ServiceManagementPage`: owner service listing list, draft creation and edit (Sprint 2 C08). Needs a connected wallet, completed onboarding (route guard) and a verified social session; Convex derives the owner from the session token. No nav entry until C09; publish/unpublish controls are C09. | Implemented, noindex |
+| `/dashboard/services` | `app/dashboard/services/page.tsx` → `ServiceManagementPage`: owner service listing list, draft creation and edit (Sprint 2 C08). Needs a connected wallet, completed onboarding (route guard) and a verified social session; Convex derives the owner from the session token. C09 adds per-row Publish/Unpublish and the freelancer "My Services" nav entry. The published-listing link targets `/marketplace/services/{id}` and stays hidden until C14 ships that route (`SERVICE_DETAIL_ROUTE_AVAILABLE`). | Implemented, noindex |
 | `/onboarding` | Wallet-linked profile onboarding | Implemented |
 | `/freelancers/[walletAddress]` | Public freelancer profile | Implemented |
 | `/clients/[walletAddress]` | Public client trust profile | Implemented |

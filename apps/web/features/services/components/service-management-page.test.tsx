@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   getOwnedListingForEdit: vi.fn(),
   createServiceListingDraft: vi.fn(),
   updateOwnedServiceListing: vi.fn(),
+  publishOwnedServiceListing: vi.fn(),
+  unpublishOwnedServiceListing: vi.fn(),
 }));
 
 vi.mock("@/features/newsfeed/session", () => ({
@@ -45,6 +47,8 @@ vi.mock("@repo/convex-client", () => ({
       getOwnedListingForEdit: "getOwnedListingForEdit",
       createServiceListingDraft: "createServiceListingDraft",
       updateOwnedServiceListing: "updateOwnedServiceListing",
+      publishOwnedServiceListing: "publishOwnedServiceListing",
+      unpublishOwnedServiceListing: "unpublishOwnedServiceListing",
     },
   },
 }));
@@ -53,9 +57,12 @@ vi.mock("convex/react", () => ({
   useAction: (reference: string) =>
     reference === "listOwnedListings" ? mocks.listOwnedListings : mocks.getOwnedListingForEdit,
   useMutation: (reference: string) =>
-    reference === "createServiceListingDraft"
-      ? mocks.createServiceListingDraft
-      : mocks.updateOwnedServiceListing,
+    ({
+      createServiceListingDraft: mocks.createServiceListingDraft,
+      updateOwnedServiceListing: mocks.updateOwnedServiceListing,
+      publishOwnedServiceListing: mocks.publishOwnedServiceListing,
+      unpublishOwnedServiceListing: mocks.unpublishOwnedServiceListing,
+    })[reference],
 }));
 
 vi.mock("@/features/common", () => ({
@@ -129,6 +136,8 @@ beforeEach(() => {
   mocks.getOwnedListingForEdit.mockReset();
   mocks.createServiceListingDraft.mockReset();
   mocks.updateOwnedServiceListing.mockReset();
+  mocks.publishOwnedServiceListing.mockReset();
+  mocks.unpublishOwnedServiceListing.mockReset();
   mocks.listOwnedListings.mockResolvedValue(page([]));
 });
 
@@ -427,5 +436,172 @@ describe("ServiceManagementPage", () => {
     expect(screen.queryByText("Draft saved.")).toBeNull();
     expect(mocks.listOwnedListings).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("button", { name: "Create Service" })).toBeTruthy();
+  });
+});
+
+describe("ServiceManagementPage publication", () => {
+  function getRow(title: string) {
+    const row = screen.getByRole("heading", { name: title }).closest("li");
+    if (!row) throw new Error(`No row for ${title}`);
+    return row;
+  }
+
+  it("publishes a draft, confirms it, and refreshes the list", async () => {
+    mocks.listOwnedListings
+      .mockResolvedValueOnce(page([row("listing-1", "Soroban contract review")]))
+      .mockResolvedValueOnce(
+        page([row("listing-1", "Soroban contract review", { status: "published" })]),
+      );
+    mocks.publishOwnedServiceListing.mockResolvedValue({
+      listingId: "listing-1",
+      status: "published",
+    });
+
+    render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Publish Soroban contract review" }));
+
+    expect(
+      await screen.findByText("\u201cSoroban contract review\u201d is published."),
+    ).toBeTruthy();
+    expect(mocks.publishOwnedServiceListing).toHaveBeenCalledWith({
+      sessionToken: "token-a",
+      listingId: "listing-1",
+    });
+    const listRow = getRow("Soroban contract review");
+    expect(listRow.textContent).toContain("Published");
+    expect(screen.getByRole("button", { name: "Unpublish Soroban contract review" })).toBeTruthy();
+    await waitFor(() => expect(mocks.listOwnedListings).toHaveBeenCalledTimes(2));
+    // The detail route (C14) is not available yet: no published link anywhere.
+    expect(screen.queryByRole("link", { name: /View/ })).toBeNull();
+  });
+
+  it("unpublishes a listing back to drafts with a confirmation", async () => {
+    mocks.listOwnedListings
+      .mockResolvedValueOnce(
+        page([row("listing-1", "Brand identity design", { status: "published" })]),
+      )
+      .mockResolvedValueOnce(page([row("listing-1", "Brand identity design")]));
+    mocks.unpublishOwnedServiceListing.mockResolvedValue({
+      listingId: "listing-1",
+      status: "draft",
+    });
+
+    render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Unpublish Brand identity design" }));
+
+    expect(
+      await screen.findByText(
+        "\u201cBrand identity design\u201d is back in drafts. Clients can no longer see it.",
+      ),
+    ).toBeTruthy();
+    expect(mocks.unpublishOwnedServiceListing).toHaveBeenCalledWith({
+      sessionToken: "token-a",
+      listingId: "listing-1",
+    });
+    expect(screen.getByRole("button", { name: "Publish Brand identity design" })).toBeTruthy();
+    expect(getRow("Brand identity design").textContent).toContain("Draft");
+  });
+
+  it("shows a publish validation failure with an Edit service action", async () => {
+    mocks.listOwnedListings.mockResolvedValue(page([row("listing-1", "Soroban contract review")]));
+    mocks.publishOwnedServiceListing.mockRejectedValue(
+      new ConvexError({
+        code: "BAD_REQUEST",
+        message: "Description must be 20 to 2,000 characters.",
+      }),
+    );
+    mocks.getOwnedListingForEdit.mockResolvedValue(row("listing-1", "Soroban contract review"));
+
+    render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Publish Soroban contract review" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Description must be 20 to 2,000 characters.");
+    expect(getRow("Soroban contract review").textContent).toContain("Draft");
+    expect(mocks.listOwnedListings).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit service" }));
+    expect(mocks.getOwnedListingForEdit).toHaveBeenCalledWith({
+      sessionToken: "token-a",
+      listingId: "listing-1",
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe(
+        "Soroban contract review",
+      ),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the fallback message for a generic failure and re-enables the buttons", async () => {
+    mocks.listOwnedListings.mockResolvedValue(page([row("listing-1", "Soroban contract review")]));
+    mocks.publishOwnedServiceListing.mockRejectedValue(new Error(""));
+
+    render(<ServiceManagementPage />);
+    const publish = await screen.findByRole("button", { name: "Publish Soroban contract review" });
+    fireEvent.click(publish);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Could not publish this service. Try again.");
+    expect(screen.queryByRole("button", { name: "Edit service" })).toBeNull();
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("allows one publication call at a time", async () => {
+    const pending = deferred<{ listingId: string; status: "published" }>();
+    mocks.listOwnedListings.mockResolvedValue(
+      page([
+        row("listing-1", "Soroban contract review"),
+        row("listing-2", "Brand identity design"),
+      ]),
+    );
+    mocks.publishOwnedServiceListing.mockReturnValueOnce(pending.promise);
+
+    render(<ServiceManagementPage />);
+    const publish = await screen.findByRole("button", { name: "Publish Soroban contract review" });
+    fireEvent.click(publish);
+    fireEvent.click(publish);
+
+    expect(publish.getAttribute("aria-busy")).toBe("true");
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+    const other = screen.getByRole("button", { name: "Publish Brand identity design" });
+    expect((other as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(other);
+    expect(mocks.publishOwnedServiceListing).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ listingId: "listing-1", status: "published" });
+      await pending.promise;
+    });
+    expect(
+      await screen.findByText("\u201cSoroban contract review\u201d is published."),
+    ).toBeTruthy();
+  });
+
+  it("drops A's publish result when it resolves after the switch to B", async () => {
+    const pending = deferred<{ listingId: string; status: "published" }>();
+    mocks.listOwnedListings
+      .mockResolvedValueOnce(page([row("listing-a1", "Account A listing")]))
+      .mockResolvedValueOnce(page([row("listing-b1", "Account B listing")]));
+    mocks.publishOwnedServiceListing.mockReturnValueOnce(pending.promise);
+
+    const { rerender } = render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Publish Account A listing" }));
+    expect(mocks.publishOwnedServiceListing).toHaveBeenCalledTimes(1);
+
+    mocks.identity = { walletAddress: WALLET_B, walletType: "external_wallet", isConnected: true };
+    mocks.token = "token-b";
+    rerender(<ServiceManagementPage />);
+    expect(await screen.findByText("Account B listing")).toBeTruthy();
+    const publishB = screen.getByRole("button", { name: "Publish Account B listing" });
+    expect((publishB as HTMLButtonElement).disabled).toBe(false);
+
+    await act(async () => {
+      pending.resolve({ listingId: "listing-a1", status: "published" });
+      await pending.promise;
+    });
+    expect(screen.queryByText(/is published/)).toBeNull();
+    expect(getRow("Account B listing").textContent).toContain("Draft");
+    expect(mocks.listOwnedListings).toHaveBeenCalledTimes(2);
   });
 });

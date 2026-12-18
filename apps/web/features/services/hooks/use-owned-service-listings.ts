@@ -4,6 +4,7 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import {
   getServiceListingErrorMessage,
   type TOwnerServiceListingSummary,
+  type TServiceListingStatus,
 } from "@/features/services/lib/listing-fields";
 import { api, type TListOwnedServiceListingsResult } from "@repo/convex-client";
 import { useAction } from "convex/react";
@@ -42,6 +43,15 @@ export interface IUseOwnedServiceListingsResult extends IOwnedServiceListingsSta
    * account has changed, so a pending call can drop its late result.
    */
   readonly captureAccount: () => () => boolean;
+  /**
+   * Shows a confirmed publication result on its row right away, before
+   * `refresh()` replaces the row with server truth. Callers guard it with
+   * `captureAccount()`. Does nothing unless the list is ready.
+   */
+  readonly setListingStatus: (
+    listingId: TOwnerServiceListingSummary["_id"],
+    status: TServiceListingStatus,
+  ) => void;
 }
 
 const INITIAL_STATE: IOwnedServiceListingsState = {
@@ -207,5 +217,21 @@ export function useOwnedServiceListings(sessionToken: string): IUseOwnedServiceL
   const refresh = useCallback(() => fetchFirstPage(true), [fetchFirstPage]);
   const retry = useCallback(() => fetchFirstPage(false), [fetchFirstPage]);
 
-  return { ...state, accountKey, loadMore, refresh, retry, captureAccount };
+  const setListingStatus = useCallback(
+    (listingId: TOwnerServiceListingSummary["_id"], status: TServiceListingStatus) => {
+      setState((current) =>
+        current.status === "ready"
+          ? {
+              ...current,
+              listings: current.listings.map((listing) =>
+                listing._id === listingId ? { ...listing, status } : listing,
+              ),
+            }
+          : current,
+      );
+    },
+    [],
+  );
+
+  return { ...state, accountKey, loadMore, refresh, retry, captureAccount, setListingStatus };
 }

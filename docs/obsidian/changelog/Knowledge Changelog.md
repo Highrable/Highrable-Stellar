@@ -294,6 +294,10 @@ source_of_truth: repository
 
 - Documented milestone project workflow tabs, the product radius/color token scale, and removal of unused UI components (`MilestoneTimeline`, `HeaderProfileLink`, the legacy `landing` slice, unused `@repo/ui` primitives/samples). Corrected stale landing scroll-snap notes in [[frontend/Frontend Overview]].
 
+## 2026-12-18
+
+- Recorded Sprint 2 C09 owner publication controls, the freelancer "My Services" nav entry, and the C14-gated service detail link in [[Current System State]], [[frontend/Feature Slices]] and [[frontend/Routes and API]].
+
 ## Maintenance rule
 
 Add an entry when documentation structure or a durable system-status classification changes. Feature-level implementation history belongs in version control and the relevant source/module note; this file should stay short.

@@ -174,3 +174,106 @@ describe("ServiceManagementView", () => {
     );
   });
 });
+
+describe("ServiceManagementView publication controls", () => {
+  const listings = [
+    {
+      _id: listingId("listing-1"),
+      title: "Soroban contract review",
+      category: "development" as const,
+      status: "draft" as const,
+      updatedAt: Date.UTC(2026, 11, 10, 12),
+    },
+    {
+      _id: listingId("listing-2"),
+      title: "Brand design",
+      category: "design" as const,
+      status: "published" as const,
+      updatedAt: Date.UTC(2026, 11, 12, 12),
+      publishedAt: Date.UTC(2026, 11, 12, 12),
+    },
+  ];
+
+  it("offers Publish on drafts and Unpublish on published rows", () => {
+    const onPublish = vi.fn();
+    const onUnpublish = vi.fn();
+    render(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        onPublish={onPublish}
+        onUnpublish={onUnpublish}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Unpublish Soroban contract review" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Publish Brand design" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish Soroban contract review" }));
+    expect(onPublish).toHaveBeenCalledWith("listing-1");
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish Brand design" }));
+    expect(onUnpublish).toHaveBeenCalledWith("listing-2");
+  });
+
+  it("disables every publication button while one call is pending", () => {
+    render(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        onPublish={vi.fn()}
+        onUnpublish={vi.fn()}
+        pendingPublication={{ listingId: listingId("listing-1"), action: "publish" }}
+      />,
+    );
+    const pending = screen.getByRole("button", { name: "Publish Soroban contract review" });
+    const other = screen.getByRole("button", { name: "Unpublish Brand design" });
+    expect(pending.getAttribute("aria-busy")).toBe("true");
+    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    expect(other.getAttribute("aria-busy")).toBeNull();
+    expect((other as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("disables publication buttons while a save is running", () => {
+    render(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        onPublish={vi.fn()}
+        publicationDisabled
+      />,
+    );
+    const publish = screen.getByRole("button", { name: "Publish Soroban contract review" });
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("links only published rows when a published href is available", () => {
+    const { rerender } = render(<ServiceManagementView state={{ kind: "ready", listings }} />);
+    expect(screen.queryByRole("link")).toBeNull();
+
+    rerender(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        getPublishedHref={(id) => `/marketplace/services/${id}`}
+      />,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("aria-label")).toBe("View Brand design");
+    expect(links[0]!.getAttribute("href")).toBe("/marketplace/services/listing-2");
+  });
+
+  it("shows a publication error with an Edit service action", () => {
+    const onEdit = vi.fn();
+    render(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        publicationError={{
+          listingId: listingId("listing-1"),
+          message: "Description must be 20 to 2,000 characters.",
+          onEdit,
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Description must be 20 to 2,000 characters.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit service" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+});

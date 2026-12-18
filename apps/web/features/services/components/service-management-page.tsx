@@ -6,11 +6,17 @@ import { ServiceListingForm } from "@/features/services/components/service-listi
 import {
   ServiceManagementView,
   type IServiceManagementPagination,
+  type IServicePendingPublication,
+  type IServicePublicationError,
   type TServiceListingId,
   type TServiceManagementState,
+  type TServicePublicationAction,
 } from "@/features/services/components/service-management-view";
 import { useOwnedServiceListings } from "@/features/services/hooks/use-owned-service-listings";
 import {
+  SERVICE_DETAIL_ROUTE_AVAILABLE,
+  getServiceDetailHref,
+  getServiceListingErrorCode,
   getServiceListingErrorMessage,
   type TSanitizedServiceListingFormValues,
   type TServiceListingFormValues,
@@ -21,11 +27,14 @@ import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
 import { Button } from "@repo/ui/components/ui/button";
 import { useAction, useMutation } from "convex/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import * as React from "react";
 
 const LOAD_EDIT_ERROR = "Could not load this service. Try again.";
 const SAVE_ERROR = "Could not save your service. Your changes are still here; try again.";
+const PUBLISH_ERROR = "Could not publish this service. Try again.";
+const UNPUBLISH_ERROR = "Could not move this service back to drafts. Try again.";
 
 type TEditLoad =
   | { readonly status: "loading" }
@@ -38,7 +47,7 @@ type TEditorState =
   | { readonly kind: "create" }
   | { readonly kind: "edit"; readonly listingId: TServiceListingId; readonly load: TEditLoad };
 
-/** Owner service management at `/dashboard/services` (C08). */
+/** Owner service management at `/dashboard/services` (C08, publication controls C09). */
 export function ServiceManagementPage() {
   return (
     <SocialSession>
@@ -54,15 +63,25 @@ function ServiceManagementContainer() {
   const getOwnedListingForEdit = useAction(api.service_listings.getOwnedListingForEdit);
   const createServiceListingDraft = useMutation(api.service_listings.createServiceListingDraft);
   const updateOwnedServiceListing = useMutation(api.service_listings.updateOwnedServiceListing);
+  const publishOwnedServiceListing = useMutation(api.service_listings.publishOwnedServiceListing);
+  const unpublishOwnedServiceListing = useMutation(
+    api.service_listings.unpublishOwnedServiceListing,
+  );
 
   const [editor, setEditor] = useState<TEditorState>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<React.ReactNode>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingPublication, setPendingPublication] = useState<IServicePendingPublication | null>(
+    null,
+  );
+  const [publicationError, setPublicationError] = useState<IServicePublicationError | null>(null);
   const [previousAccountKey, setPreviousAccountKey] = useState(list.accountKey);
   /** Bumped whenever the editor target changes, so stale edit loads are dropped. */
   const editRequestRef = useRef(0);
   const isSubmittingRef = useRef(false);
+  /** One publication call at a time; saves wait for it too. */
+  const publishingRef = useRef(false);
   const refreshRef = useRef(list.refresh);
 
   useEffect(() => {
@@ -77,12 +96,15 @@ function ServiceManagementContainer() {
     setNotice(null);
     setSubmitError(null);
     setIsSubmitting(false);
+    setPendingPublication(null);
+    setPublicationError(null);
   }
 
   useEffect(() => {
-    // The account changed: forget any pending edit load or save lock.
+    // The account changed: forget any pending edit load, save or publication lock.
     editRequestRef.current += 1;
     isSubmittingRef.current = false;
+    publishingRef.current = false;
   }, [list.accountKey]);
 
   function openCreate() {
@@ -90,6 +112,7 @@ function ServiceManagementContainer() {
     editRequestRef.current += 1;
     setNotice(null);
     setSubmitError(null);
+    setPublicationError(null);
     setEditor({ kind: "create" });
   }
 
@@ -101,6 +124,7 @@ function ServiceManagementContainer() {
 
     setNotice(null);
     setSubmitError(null);
+    setPublicationError(null);
     setEditor({ kind: "edit", listingId, load: { status: "loading" } });
 
     getOwnedListingForEdit({ sessionToken: token, listingId }).then(
@@ -140,13 +164,14 @@ function ServiceManagementContainer() {
   }
 
   async function saveListing(values: TSanitizedServiceListingFormValues): Promise<boolean> {
-    if (!token || !editor || isSubmittingRef.current) return false;
+    if (!token || !editor || isSubmittingRef.current || publishingRef.current) return false;
     if (editor.kind === "edit" && editor.load.status !== "ready") return false;
 
     const isCurrentAccount = list.captureAccount();
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
+    setPublicationError(null);
 
     try {
       if (editor.kind === "create") {
@@ -173,6 +198,70 @@ function ServiceManagementContainer() {
       if (isCurrentAccount()) {
         isSubmittingRef.current = false;
         setIsSubmitting(false);
+      }
+    }
+  }
+
+  async function changePublication(
+    listingId: TServiceListingId,
+    action: TServicePublicationAction,
+  ): Promise<void> {
+    if (!token || publishingRef.current || isSubmittingRef.current) return;
+
+    const isCurrentAccount = list.captureAccount();
+    const title = list.listings.find((listing) => listing._id === listingId)?.title;
+    const name = title ? `“${title}”` : "Your service";
+    publishingRef.current = true;
+    setPendingPublication({ listingId, action });
+    setNotice(null);
+    setPublicationError(null);
+
+    try {
+      const args = { sessionToken: token, listingId };
+      const result =
+        action === "publish"
+          ? await publishOwnedServiceListing(args)
+          : await unpublishOwnedServiceListing(args);
+      // A result that lands after an account switch must not reach the new account.
+      if (!isCurrentAccount()) return;
+      list.setListingStatus(result.listingId, result.status);
+      setNotice(
+        result.status === "published" ? (
+          <span>
+            {name} is published.
+            {SERVICE_DETAIL_ROUTE_AVAILABLE ? (
+              <>
+                {" "}
+                <Link
+                  href={getServiceDetailHref(result.listingId)}
+                  className="font-semibold underline underline-offset-2"
+                >
+                  View listing
+                </Link>
+              </>
+            ) : null}
+          </span>
+        ) : (
+          `${name} is back in drafts. Clients can no longer see it.`
+        ),
+      );
+      refreshRef.current();
+    } catch (error) {
+      if (!isCurrentAccount()) return;
+      const canFixInEditor =
+        action === "publish" && getServiceListingErrorCode(error) === "BAD_REQUEST";
+      setPublicationError({
+        listingId,
+        message: getServiceListingErrorMessage(
+          error,
+          action === "publish" ? PUBLISH_ERROR : UNPUBLISH_ERROR,
+        ),
+        onEdit: canFixInEditor ? () => openEdit(listingId) : undefined,
+      });
+    } finally {
+      if (isCurrentAccount()) {
+        publishingRef.current = false;
+        setPendingPublication(null);
       }
     }
   }
@@ -206,6 +295,8 @@ function ServiceManagementContainer() {
       <ServiceEditor
         editor={editor}
         isSubmitting={isSubmitting}
+        // A save waits for a pending publication call on the same list.
+        disabled={pendingPublication !== null}
         submitError={submitError}
         onSubmit={saveListing}
         onCancel={closeEditor}
@@ -221,6 +312,14 @@ function ServiceManagementContainer() {
       editor={editorNode}
       notice={notice}
       pagination={pagination}
+      onPublish={token ? (listingId) => void changePublication(listingId, "publish") : undefined}
+      onUnpublish={
+        token ? (listingId) => void changePublication(listingId, "unpublish") : undefined
+      }
+      pendingPublication={pendingPublication}
+      publicationDisabled={isSubmitting}
+      publicationError={publicationError}
+      getPublishedHref={SERVICE_DETAIL_ROUTE_AVAILABLE ? getServiceDetailHref : undefined}
     />
   );
 }
@@ -228,6 +327,7 @@ function ServiceManagementContainer() {
 function ServiceEditor({
   editor,
   isSubmitting,
+  disabled,
   submitError,
   onSubmit,
   onCancel,
@@ -235,6 +335,7 @@ function ServiceEditor({
 }: {
   readonly editor: NonNullable<TEditorState>;
   readonly isSubmitting: boolean;
+  readonly disabled: boolean;
   readonly submitError: string | null;
   readonly onSubmit: (values: TSanitizedServiceListingFormValues) => Promise<boolean>;
   readonly onCancel: () => void;
@@ -254,6 +355,7 @@ function ServiceEditor({
         mode="create"
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
+        disabled={disabled}
         submitError={submitError}
         onCancel={onCancel}
       />
@@ -309,6 +411,7 @@ function ServiceEditor({
         initialValues={editor.load.values}
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
+        disabled={disabled}
         submitError={submitError}
         onCancel={onCancel}
       />

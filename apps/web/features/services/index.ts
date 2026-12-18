@@ -7,8 +7,11 @@ export {
   ServiceManagementView,
   type IServiceManagementPagination,
   type IServiceManagementViewProps,
+  type IServicePendingPublication,
+  type IServicePublicationError,
   type TServiceListingId,
   type TServiceManagementState,
+  type TServicePublicationAction,
 } from "./components/service-management-view";
 export {
   OWNED_SERVICE_LISTINGS_PAGE_SIZE,

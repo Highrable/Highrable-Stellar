@@ -119,20 +119,11 @@ export type TOwnerServiceListingSummary = Pick<
   "_id" | "title" | "category" | "status" | "updatedAt" | "publishedAt"
 >;
 
-/**
- * Public service detail route agreed in the Sprint 2 interface decisions.
- * The route itself lands in C14.
- */
 export function getServiceDetailHref(id: string): string {
   return `/marketplace/services/${encodeURIComponent(id)}`;
 }
 
-/**
- * Gates every "View listing" link in owner management. C14 flips this to
- * `true` when `/marketplace/services/[serviceId]` exists, so owners are never
- * sent to a missing page.
- */
-export const SERVICE_DETAIL_ROUTE_AVAILABLE: boolean = false;
+export const SERVICE_DETAIL_ROUTE_AVAILABLE: boolean = true;
 
 /** The backend `AppError` code (`BAD_REQUEST`, `NOT_FOUND`, …), when there is one. */
 export function getServiceListingErrorCode(error: unknown): string | null {

@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-09-21
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -11,6 +11,8 @@ source_of_truth: repository
 ```mermaid
 flowchart TD
     U[users]
+    S[serviceListings]
+    I[serviceInquiries]
     J[jobs]
     M[milestones]
     A[applications]
@@ -28,6 +30,9 @@ flowchart TD
     Q[reputationRecords]
 
     U -->|client/freelancer wallets| J
+    U -->|listing owner| S
+    U -->|client/freelancer| I
+    S --> I
     J --> M
     J --> A
     M --> A
@@ -55,6 +60,7 @@ flowchart TD
 ## Core relationships
 
 - A user is identified by a wallet address and optional wallet type; the same human can have distinct external and smart-account addresses.
+- A service listing belongs to a user; one client can have at most one open service inquiry per listing. An inquiry records both participant user IDs and remains linked to the listing across unpublish/republish transitions.
 - A job is the parent for either a micro gig or an ordered milestone project.
 - Applications attach a freelancer proposal to a job or milestone.
 - An escrow attaches to a job and optionally a milestone; `escrowId` is the on-chain numeric ID serialized as a string in Convex.

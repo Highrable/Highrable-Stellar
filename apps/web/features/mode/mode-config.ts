@@ -105,6 +105,12 @@ export const MODE_NAVIGATION: Record<TAppMode, readonly IModeNavItem[]> = {
       icon: LayoutDashboard,
     },
     {
+      name: "Browse Services",
+      href: "/marketplace/services",
+      description: "Services freelancers offer",
+      icon: Store,
+    },
+    {
       name: "Find Freelancers",
       href: "/talent",
       description: "Look for people to hire",

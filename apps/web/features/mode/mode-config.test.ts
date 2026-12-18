@@ -11,6 +11,17 @@ describe("MODE_NAVIGATION", () => {
     );
     expect(MODE_NAVIGATION.client.map((item) => item.href)).not.toContain("/dashboard/services");
   });
+
+  it("lists Browse Services for clients only, after My Jobs", () => {
+    const clientHrefs = MODE_NAVIGATION.client.map((item) => item.href);
+    expect(clientHrefs).toContain("/marketplace/services");
+    expect(clientHrefs.indexOf("/marketplace/services")).toBe(
+      clientHrefs.indexOf("/dashboard") + 1,
+    );
+    expect(MODE_NAVIGATION.freelancer.map((item) => item.href)).not.toContain(
+      "/marketplace/services",
+    );
+  });
 });
 
 describe("getActiveNavHref", () => {

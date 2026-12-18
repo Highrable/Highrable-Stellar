@@ -88,6 +88,7 @@ This classification is based on current source, tests, manifests, deployment art
 - Complete file-content hashing for agreement source uploads and work-submission attachments.
 - A production-hardened, audited relayer and broader production operations around passkey fee sponsorship.
 - A live talent directory/search experience.
+- Service listings: `apps/web/features/services` holds the owner form and management view structure only. There is no Convex listing table, no owner functions, no route, and the UI is not connected (Sprint 2 C01/C02/C08 pending).
 
 ## Known Technical Debt
 

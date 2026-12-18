@@ -18,6 +18,7 @@ export type TSeoRouteKey =
   | "talent"
   | "jobs"
   | "marketplace"
+  | "marketplaceServices"
   | "dashboard"
   | "postJob";
 
@@ -82,6 +83,15 @@ export const STATIC_SEO_ROUTES: Record<TSeoRouteKey, IStaticSeoRoute> = {
     index: true,
     changeFrequency: "daily",
     priority: 0.9,
+  },
+  marketplaceServices: {
+    path: "/marketplace/services",
+    title: "Browse Freelance Services",
+    description:
+      "Discover services freelancers offer on Highrable, searchable by title and category.",
+    index: true,
+    changeFrequency: "daily",
+    priority: 0.8,
   },
   dashboard: {
     path: "/dashboard",

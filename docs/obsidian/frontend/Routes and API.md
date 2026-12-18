@@ -15,6 +15,7 @@ source_of_truth: repository
 | `/` | `app/page.tsx`, landing-v3 | Implemented |
 | `/home` | Alternate landing-v3 route | Implemented |
 | `/marketplace` | Marketplace browsing, safety sorting, and applications | Implemented |
+| `/marketplace/services` | `app/marketplace/services/page.tsx` → `ServiceDiscoveryPage`: public service browse and title search with a category filter, Clear Filters, 12-row load-more pages, and loading/empty/error-with-Retry states (Sprint 2 C13). Guest-accessible (public marketplace shell); reads the C11 `listPublishedListings` query, which enforces visibility. Cards link to `/marketplace/services/{id}` (`getServiceDetailHref`), which 404s until C14 adds the detail route. Cross-linked with `/marketplace` ("Browse Services" / "Browse jobs"). | Implemented, indexed (sitemap) |
 | `/jobs` | Legacy alias for marketplace browsing | Redirects to `/marketplace` |
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |
 | `/post-job` | Job creation | Implemented |

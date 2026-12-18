@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-11-26
+last_updated: 2026-12-17
 source_of_truth: repository
 ---
 
@@ -17,6 +17,7 @@ The authoritative schema entry point is `packages/backend/convex/schema.ts`, whi
 | `users` | `users/schema.ts` | Wallet-linked identity, role, profile, onboarding, wallet type. |
 | `privateEmails` | `users/private_email_schema.ts` | Per-wallet email, accessible only through verified-session owner query/mutation; excluded from returned user documents. |
 | `jobs` | `jobs/schema.ts` | Job/micro-gig or milestone-project parent, budget, asset, lifecycle, deadlines, revisions. |
+| `serviceListings` | `service_listings/schema.ts` | Freelancer service listing content, category, owner, draft/published state, and publication timestamps. |
 | `milestones` | `milestones/schema.ts` | Ordered project phases, assignment, escrow, deadline, continuation, and revision state. |
 | `applications` | `applications/schema.ts` | Freelancer proposals for jobs/milestones. |
 | `escrows` | `escrows/schema.ts` | Convex mirror of Soroban escrow plus transaction and sync metadata. |
@@ -48,6 +49,8 @@ The authoritative schema entry point is `packages/backend/convex/schema.ts`, whi
 | `waitlistEntries` | `waitlist/schema.ts` | Normalized waitlist email and timestamps. |
 
 The disputes table has optional assignee wallet/time/actor fields and the `by_assignedAdmin_updatedAt` index. Existing rows remain valid without assignment fields. `disputeEvents` has an optional `requestId` for keyed participant response events; the dedicated `by_dispute_actor_requestId` index covers `(disputeId, actorWallet, requestId)`. Existing events need no backfill, and the regular `by_dispute` timeline index remains `(disputeId, createdAt)`.
+
+`serviceListings` requires a user owner, title, plain-text description, category (`development`, `design`, `writing`, `marketing`, or `other`), `draft`/`published` status, and creation/update timestamps. `publishedAt` is optional. `by_ownerId` supports owner isolation and descending creation-order owner pagination; `by_status_publishedAt` and `by_status_category_publishedAt` support newest-first published browse with and without a category filter. `search_title` searches `title` with `status` and `category` equality filters. C01 adds the schema and typed data model. C02 adds action-backed verified owner reads without changing the schema or requiring migration; C06/C07 own verified-session lifecycle writes.
 
 ## Common schema conventions
 

@@ -11,6 +11,8 @@ source_of_truth: repository
 ## 2026-12-17
 
 - Added the `services` feature slice (Sprint 2 C03): owner listing form, management view and field contract, not yet connected to Convex. See [[frontend/Feature Slices]] and [[Current System State]].
+- **Sprint 2 C02 — Verified owner listing reads:** added public action-backed owner pagination and edit detail for draft and published service listings. Actions verify the signed session on every call; internal queries resolve an existing user by indexed wallet lookup and enforce ownership. Pagination is newest-first with a 50-row maximum; missing and other-owned detail IDs both return `null`. Added six `convex-test` cases for pagination, empty results, privacy, malformed arguments, forged/expired/unresolvable sessions, and expiry replay. Generated API bindings and `@repo/convex-client` aliases expose both typed references. C08 now must clear listing state and cursors on account changes. No schema migration or deployment.
+- **Sprint 2 C01 — Service Listing Foundation:** composed the `serviceListings` table with category/status validators, required user ownership and timestamps, optional `publishedAt`, owner and newest-published browse indexes, and title search with status/category filters. Added `convex-test` schema, validation, typed-ID, index-order, owner-isolation, draft-exclusion, and search-filter coverage. This is schema/data-model groundwork only: no callable functions, migration, routes, inquiries, lifecycle writes, or deployment. C02 owns protected reads; C06/C07 own verified-session lifecycle writes.
 
 ## 2026-12-15
 

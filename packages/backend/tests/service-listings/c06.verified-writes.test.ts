@@ -6,39 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
-
-const SESSION_SECRET = "service-listings-c06-session-secret-long-enough";
-const wallet = (prefix: "G" | "C", letter: string) => prefix + letter.repeat(55);
-
-function encode(value: Uint8Array): string {
-  return btoa(String.fromCharCode(...value))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-async function signSession(
-  address: string,
-  expiresAt = Date.now() + 15 * 60_000,
-  key = SESSION_SECRET,
-): Promise<string> {
-  const payload = encode(
-    new TextEncoder().encode(
-      JSON.stringify({ sub: address, exp: expiresAt, aud: "highrable-social" }),
-    ),
-  );
-  const hmac = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", hmac, new TextEncoder().encode(payload)),
-  );
-  return `${payload}.${encode(signature)}`;
-}
+import { SESSION_SECRET, signSession, wallet } from "./sessions";
 
 async function fixture() {
   const t = convexTest(schema, modules);

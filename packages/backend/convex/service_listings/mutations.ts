@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 
 import { mutation } from "../_generated/server";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
@@ -33,6 +34,19 @@ async function requireListingUser(ctx: Parameters<typeof findUserByWallet>[0], w
   const user = await findUserByWallet(ctx, sanitizeUserWalletAddress(wallet));
   if (!user) throw new ForbiddenError("A valid Highrable session is required.");
   return user;
+}
+
+async function requireOwnedListing(
+  ctx: MutationCtx,
+  walletAddress: string,
+  listingId: Id<"serviceListings">,
+) {
+  const user = await requireListingUser(ctx, walletAddress);
+  const listing = await ctx.db.get(listingId);
+  if (!listing || listing.ownerId !== user._id) {
+    throw new NotFoundError("Service listing not found.");
+  }
+  return listing;
 }
 
 export const createServiceListingDraft = mutation({
@@ -74,11 +88,7 @@ export const updateOwnedServiceListing = mutation({
   handler: async (ctx, args): Promise<Id<"serviceListings">> => {
     const walletAddress = await requireVerifiedWallet(args.sessionToken);
     const { title, description } = sanitizeListingText(args.title, args.description);
-    const user = await requireListingUser(ctx, walletAddress);
-    const listing = await ctx.db.get(args.listingId);
-    if (!listing || listing.ownerId !== user._id) {
-      throw new NotFoundError("Service listing not found.");
-    }
+    await requireOwnedListing(ctx, walletAddress, args.listingId);
 
     await ctx.db.patch(args.listingId, {
       title,
@@ -87,5 +97,42 @@ export const updateOwnedServiceListing = mutation({
       updatedAt: Date.now(),
     });
     return args.listingId;
+  },
+});
+
+const publicationArgs = {
+  sessionToken: v.optional(v.string()),
+  listingId: v.id("serviceListings"),
+};
+
+export const publishOwnedServiceListing = mutation({
+  args: publicationArgs,
+  returns: v.object({ listingId: v.id("serviceListings"), status: v.literal("published") }),
+  handler: async (ctx, { sessionToken, listingId }) => {
+    const walletAddress = await requireVerifiedWallet(sessionToken);
+    const listing = await requireOwnedListing(ctx, walletAddress, listingId);
+    const status = "published" as const;
+
+    if (listing.status !== status) {
+      sanitizeListingText(listing.title, listing.description);
+      const now = Date.now();
+      await ctx.db.patch(listingId, { status, publishedAt: now, updatedAt: now });
+    }
+    return { listingId, status };
+  },
+});
+
+export const unpublishOwnedServiceListing = mutation({
+  args: publicationArgs,
+  returns: v.object({ listingId: v.id("serviceListings"), status: v.literal("draft") }),
+  handler: async (ctx, { sessionToken, listingId }) => {
+    const walletAddress = await requireVerifiedWallet(sessionToken);
+    const listing = await requireOwnedListing(ctx, walletAddress, listingId);
+    const status = "draft" as const;
+
+    if (listing.status !== status) {
+      await ctx.db.patch(listingId, { status, publishedAt: undefined, updatedAt: Date.now() });
+    }
+    return { listingId, status };
   },
 });

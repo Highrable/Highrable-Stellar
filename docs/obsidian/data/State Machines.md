@@ -52,15 +52,17 @@ The internal mirror mutation is idempotent for the same on-chain timestamp and r
 
 ## Service listings
 
-The stored statuses are `draft` and `published`. C06 implements draft creation and owner edits; publication transitions are reserved for C07.
+The stored statuses are `draft` and `published`. C06 implements draft creation and owner edits. C07 implements the owner-only transitions between them.
 
 | Operation | Required actor/state | Stored result |
 | --- | --- | --- |
-| create draft | Verified session resolves to an existing user with completed onboarding | New owner-bound `draft`; `createdAt` and `updatedAt` are equal; `publishedAt` is absent. |
-| edit draft | Verified session resolves to the stored owner | Preserve ID, owner, creation time, and `draft` status; patch title, description, category, and update time. |
-| edit published | Verified session resolves to the stored owner | Preserve ID, owner, creation time, `published` status, and `publishedAt`; patch title, description, category, and update time. |
+| Create draft | Verified session resolves to an existing user with completed onboarding | New owner-bound `draft` with matching `createdAt` and `updatedAt`. |
+| Edit draft or published | Verified session resolves to the stored owner | Patch title, description, category, and `updatedAt`. Preserve status and publication time. |
+| Publish draft | Verified session resolves to the stored owner and stored text passes validation | Set `status` to `published` and set `publishedAt` and `updatedAt` to the same server timestamp. |
+| Unpublish published | Verified session resolves to the stored owner | Set `status` to `draft`, remove `publishedAt`, and set `updatedAt` to the server timestamp. |
+| Repeat publish or unpublish in the requested state | Verified session resolves to the stored owner | Return the current status and listing ID without a write. |
 
-The write mutation resolves the current listing and owner within one Convex transaction. It does not accept caller-supplied owner, status, publication time, or timestamps. Text normalization trims both fields, collapses title whitespace, and preserves internal description line breaks.
+Each publication mutation checks ownership, reads status, and applies its transition in one Convex transaction. Publishing applies the C06 validation rules to stored text after trimming both fields and collapsing title whitespace. A valid title has 5–80 characters and a valid description has 20–2,000 characters. Both transitions preserve stored content, the listing ID, the owner, and the creation time. Republishing records a fresh publication timestamp. [Convex patch behavior](https://docs.convex.dev/database/writing-data#updating-existing-documents) · [Convex transaction atomicity](https://docs.convex.dev/database/advanced/occ)
 
 ## Work agreements
 

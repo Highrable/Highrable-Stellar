@@ -1,8 +1,12 @@
+import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 
 import {
+  SERVICE_DETAIL_ROUTE_AVAILABLE,
   SERVICE_LISTING_LIMITS,
   SERVICE_LISTING_STATUS,
+  getServiceDetailHref,
+  getServiceListingErrorCode,
   getServiceListingFieldErrors,
 } from "./listing-fields";
 
@@ -81,5 +85,20 @@ describe("service listing field contract", () => {
   it("maps every status to one label and tone", () => {
     expect(SERVICE_LISTING_STATUS.draft).toEqual({ label: "Draft", tone: "neutral" });
     expect(SERVICE_LISTING_STATUS.published).toEqual({ label: "Published", tone: "success" });
+  });
+});
+
+describe("service detail link and error codes", () => {
+  it("builds the agreed detail route, gated until C14", () => {
+    expect(getServiceDetailHref("listing 1/a")).toBe("/marketplace/services/listing%201%2Fa");
+    expect(SERVICE_DETAIL_ROUTE_AVAILABLE).toBe(false);
+  });
+
+  it("reads the backend error code from a ConvexError payload", () => {
+    expect(
+      getServiceListingErrorCode(new ConvexError({ code: "BAD_REQUEST", message: "Bad title." })),
+    ).toBe("BAD_REQUEST");
+    expect(getServiceListingErrorCode(new ConvexError("plain"))).toBeNull();
+    expect(getServiceListingErrorCode(new Error("network"))).toBeNull();
   });
 });

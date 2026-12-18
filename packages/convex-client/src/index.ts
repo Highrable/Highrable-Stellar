@@ -24,6 +24,30 @@ export type TGetOwnedServiceListingForEditArgs = FunctionArgs<
 export type TGetOwnedServiceListingForEditResult = FunctionReturnType<
   typeof api.service_listings.getOwnedListingForEdit
 >;
+export type TCreateServiceListingDraftArgs = FunctionArgs<
+  typeof api.service_listings.createServiceListingDraft
+>;
+export type TCreateServiceListingDraftResult = FunctionReturnType<
+  typeof api.service_listings.createServiceListingDraft
+>;
+export type TUpdateOwnedServiceListingArgs = FunctionArgs<
+  typeof api.service_listings.updateOwnedServiceListing
+>;
+export type TUpdateOwnedServiceListingResult = FunctionReturnType<
+  typeof api.service_listings.updateOwnedServiceListing
+>;
+export type TPublishOwnedServiceListingArgs = FunctionArgs<
+  typeof api.service_listings.publishOwnedServiceListing
+>;
+export type TPublishOwnedServiceListingResult = FunctionReturnType<
+  typeof api.service_listings.publishOwnedServiceListing
+>;
+export type TUnpublishOwnedServiceListingArgs = FunctionArgs<
+  typeof api.service_listings.unpublishOwnedServiceListing
+>;
+export type TUnpublishOwnedServiceListingResult = FunctionReturnType<
+  typeof api.service_listings.unpublishOwnedServiceListing
+>;
 
 export function resolveConvexUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();

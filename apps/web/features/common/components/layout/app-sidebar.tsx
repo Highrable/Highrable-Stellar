@@ -4,7 +4,13 @@ import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wa
 import { useWallet } from "@/core/wallet/hooks/use-wallet";
 import { usePasskeySmartAccount } from "@/core/wallet/passkey-smart-account-context";
 import { useIsVerifiedAdminOwner } from "@/features/admin/lib/admin-session-query";
-import { MODE_COPY, MODE_NAVIGATION, useAppMode, type IModeNavItem } from "@/features/mode";
+import {
+  MODE_COPY,
+  MODE_NAVIGATION,
+  getActiveNavHref,
+  useAppMode,
+  type IModeNavItem,
+} from "@/features/mode";
 import { api } from "@repo/convex-client";
 import { NavUser } from "@repo/ui/components/sidebar/nav-user";
 import {
@@ -74,14 +80,13 @@ function isActivePath(pathname: string, href: string) {
 
 function NavigationLink({
   item,
-  pathname,
+  isActive,
 }: {
   readonly item: IModeNavItem;
-  readonly pathname: string;
+  readonly isActive: boolean;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const Icon = item.icon;
-  const isActive = isActivePath(pathname, item.href);
 
   return (
     <SidebarMenuItem>
@@ -200,6 +205,9 @@ export function AppSidebar() {
   const navigation = isAdminRoute
     ? ADMIN_NAVIGATION.filter((item) => !item.ownerOnly || isVerifiedAdminOwner)
     : MODE_NAVIGATION[mode];
+  // Only the most specific match is active, so `/dashboard` does not also
+  // light up on `/dashboard/services` (nor `/admin` on `/admin/disputes`).
+  const activeHref = getActiveNavHref(navigation, pathname);
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
@@ -214,7 +222,7 @@ export function AppSidebar() {
             </SidebarGroupLabel>
             <SidebarMenu>
               {navigation.map((item) => (
-                <NavigationLink key={item.href} item={item} pathname={pathname} />
+                <NavigationLink key={item.href} item={item} isActive={item.href === activeHref} />
               ))}
             </SidebarMenu>
           </SidebarGroup>
@@ -225,8 +233,14 @@ export function AppSidebar() {
                 Community
               </SidebarGroupLabel>
               <SidebarMenu>
-                <NavigationLink item={MESSAGES_NAVIGATION} pathname={pathname} />
-                <NavigationLink item={NEWSFEED_NAVIGATION} pathname={pathname} />
+                <NavigationLink
+                  item={MESSAGES_NAVIGATION}
+                  isActive={isActivePath(pathname, MESSAGES_NAVIGATION.href)}
+                />
+                <NavigationLink
+                  item={NEWSFEED_NAVIGATION}
+                  isActive={isActivePath(pathname, NEWSFEED_NAVIGATION.href)}
+                />
               </SidebarMenu>
             </SidebarGroup>
           ) : null}

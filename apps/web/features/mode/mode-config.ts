@@ -4,6 +4,7 @@ import {
   Gavel,
   LayoutDashboard,
   Search,
+  Store,
   UserRound,
   UsersRound,
 } from "lucide-react";
@@ -78,6 +79,12 @@ export const MODE_NAVIGATION: Record<TAppMode, readonly IModeNavItem[]> = {
       icon: LayoutDashboard,
     },
     {
+      name: "My Services",
+      href: "/dashboard/services",
+      description: "Services you offer to clients",
+      icon: Store,
+    },
+    {
       name: "Disputes",
       href: "/disputes",
       description: "Problems you have raised or received",
@@ -111,3 +118,19 @@ export const MODE_NAVIGATION: Record<TAppMode, readonly IModeNavItem[]> = {
     },
   ],
 };
+
+/**
+ * The href of the most specific item matching `pathname`, so a nested entry
+ * (`/dashboard/services`) wins over its parent (`/dashboard`).
+ */
+export function getActiveNavHref(
+  items: readonly Pick<IModeNavItem, "href">[],
+  pathname: string,
+): string | undefined {
+  let active: string | undefined;
+  for (const { href } of items) {
+    const matches = pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (active === undefined || href.length > active.length)) active = href;
+  }
+  return active;
+}

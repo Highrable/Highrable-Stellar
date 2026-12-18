@@ -5,7 +5,7 @@ import { ProductPageHero } from "@/features/common";
 import {
   SERVICE_LISTING_STATUS,
   getServiceCategoryLabel,
-  type IOwnerServiceListingSummary,
+  type TOwnerServiceListingSummary,
 } from "@/features/services/lib/listing-fields";
 import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
 import { IconTile } from "@repo/ui/components/highrable/core/icon-tile";
@@ -13,28 +13,42 @@ import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { Skeleton, SkeletonGroup } from "@repo/ui/components/highrable/core/skeleton";
 import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import { Button } from "@repo/ui/components/ui/button";
-import { BriefcaseBusiness, Plus, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Loader2, Plus, Wallet } from "lucide-react";
 import * as React from "react";
 
 import type { ReactNode } from "react";
 
 /**
- * What the page can show. C08 derives this from the wallet identity, the
- * social session and the C02 owner list query; this view only renders it.
+ * What the page can show. `ServiceManagementPage` derives this from the wallet
+ * identity, the social session and the C02 owner list action; this view only
+ * renders it.
  */
 export type TServiceManagementState =
   | { readonly kind: "signed-out" }
   | { readonly kind: "verifying"; readonly sessionStatus?: ReactNode }
   | { readonly kind: "loading" }
   | { readonly kind: "error"; readonly message: string; readonly onRetry?: () => void }
-  | { readonly kind: "ready"; readonly listings: readonly IOwnerServiceListingSummary[] };
+  | { readonly kind: "ready"; readonly listings: readonly TOwnerServiceListingSummary[] };
+
+export type TServiceListingId = TOwnerServiceListingSummary["_id"];
+
+export interface IServiceManagementPagination {
+  readonly canLoadMore: boolean;
+  readonly isLoadingMore: boolean;
+  readonly loadMoreError?: string | null;
+  readonly onLoadMore: () => void;
+}
 
 export interface IServiceManagementViewProps {
   readonly state: TServiceManagementState;
   readonly onCreate?: () => void;
-  readonly onEdit?: (id: string) => void;
-  /** Slot for the create/edit form, so C08 can mount it without restructuring the page. */
+  readonly onEdit?: (id: TServiceListingId) => void;
+  /** Slot for the create/edit form. */
   readonly editor?: ReactNode;
+  /** Slot for save confirmations; announced politely. */
+  readonly notice?: ReactNode;
+  /** Shown under a non-empty ready list. */
+  readonly pagination?: IServiceManagementPagination;
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -48,6 +62,8 @@ export function ServiceManagementView({
   onCreate,
   onEdit,
   editor,
+  notice,
+  pagination,
 }: IServiceManagementViewProps) {
   if (state.kind === "signed-out") {
     return (
@@ -78,6 +94,8 @@ export function ServiceManagementView({
         description="Create and manage the services clients can find on Highrable."
         actions={state.kind === "ready" ? createButton : undefined}
       />
+
+      {notice ? <Notice tone="success">{notice}</Notice> : null}
 
       {editor ? <section aria-label="Service editor">{editor}</section> : null}
 
@@ -113,11 +131,14 @@ export function ServiceManagementView({
             action={createButton}
           />
         ) : (
-          <ul aria-label="Your services" className="m-0 grid list-none gap-3 p-0">
-            {state.listings.map((listing) => (
-              <ServiceListingRow key={listing.id} listing={listing} onEdit={onEdit} />
-            ))}
-          </ul>
+          <div className="grid gap-3">
+            <ul aria-label="Your services" className="m-0 grid list-none gap-3 p-0">
+              {state.listings.map((listing) => (
+                <ServiceListingRow key={listing._id} listing={listing} onEdit={onEdit} />
+              ))}
+            </ul>
+            {pagination ? <ServiceListPagination pagination={pagination} /> : null}
+          </div>
         )
       ) : null}
     </main>
@@ -128,8 +149,8 @@ function ServiceListingRow({
   listing,
   onEdit,
 }: {
-  readonly listing: IOwnerServiceListingSummary;
-  readonly onEdit?: (id: string) => void;
+  readonly listing: TOwnerServiceListingSummary;
+  readonly onEdit?: (id: TServiceListingId) => void;
 }) {
   const status = SERVICE_LISTING_STATUS[listing.status];
   return (
@@ -152,13 +173,59 @@ function ServiceListingRow({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => onEdit(listing.id)}
+          onClick={() => onEdit(listing._id)}
           aria-label={`Edit ${listing.title}`}
         >
           Edit
         </Button>
       ) : null}
     </li>
+  );
+}
+
+function ServiceListPagination({
+  pagination,
+}: {
+  readonly pagination: IServiceManagementPagination;
+}) {
+  const { canLoadMore, isLoadingMore, loadMoreError, onLoadMore } = pagination;
+  if (loadMoreError) {
+    return (
+      <Notice
+        tone="danger"
+        title="Couldn't load more services"
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isLoadingMore}
+            onClick={onLoadMore}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {loadMoreError}
+      </Notice>
+    );
+  }
+  if (!canLoadMore && !isLoadingMore) return null;
+  return (
+    <div className="flex justify-center">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isLoadingMore}
+        aria-busy={isLoadingMore || undefined}
+        onClick={onLoadMore}
+      >
+        {isLoadingMore ? (
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        ) : null}
+        Load more
+      </Button>
+    </div>
   );
 }
 

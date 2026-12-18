@@ -1,5 +1,8 @@
+import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
+import { ConvexError } from "convex/values";
 import { z } from "zod";
 
+import type { TListOwnedServiceListingsResult } from "@repo/convex-client";
 import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
 
 /**
@@ -7,7 +10,8 @@ import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badg
  *
  * C06 mirrors these field names, category values and text limits in the
  * verified Convex create/edit mutations. C08 connects this form contract to
- * the generated `@repo/convex-client` listing functions.
+ * the generated `@repo/convex-client` listing functions
+ * (see `components/service-management-page.tsx`).
  */
 
 export const SERVICE_CATEGORIES = [
@@ -109,17 +113,25 @@ export const SERVICE_LISTING_STATUS: Record<
   published: { label: "Published", tone: "success" },
 };
 
+/** Row shape for the owner management list: the C02 owner list page entry. */
+export type TOwnerServiceListingSummary = Pick<
+  TListOwnedServiceListingsResult["page"][number],
+  "_id" | "title" | "category" | "status" | "updatedAt" | "publishedAt"
+>;
+
 /**
- * Row shape for the owner management list.
- * C08 replaces this with the `@repo/convex-client` return type of the C02
- * owner list query.
+ * Turns a failed listing call into a message for the owner. Backend
+ * `ConvexError` payloads (e.g. "Title must be…", "Complete onboarding…") win
+ * over the transport message, which wraps them in request metadata.
  */
-export interface IOwnerServiceListingSummary {
-  readonly id: string;
-  readonly title: string;
-  readonly category: TServiceCategory;
-  readonly status: TServiceListingStatus;
-  /** Milliseconds since epoch. */
-  readonly updatedAt: number;
-  readonly publishedAt?: number;
+export function getServiceListingErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ConvexError) {
+    const data: unknown = error.data;
+    if (typeof data === "string" && data.trim()) return data.trim();
+    if (typeof data === "object" && data !== null && "message" in data) {
+      const message = (data as { message?: unknown }).message;
+      if (typeof message === "string" && message.trim()) return message.trim();
+    }
+  }
+  return getReadableErrorMessage(error, fallback);
 }

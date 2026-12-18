@@ -26,7 +26,9 @@ vi.mock("@/features/common", () => ({
   ),
 }));
 
-import { ServiceManagementView } from "./service-management-view";
+import { ServiceManagementView, type TServiceListingId } from "./service-management-view";
+
+const listingId = (value: string) => value as TServiceListingId;
 
 afterEach(() => {
   cleanup();
@@ -58,14 +60,14 @@ describe("ServiceManagementView", () => {
           kind: "ready",
           listings: [
             {
-              id: "listing-1",
+              _id: listingId("listing-1"),
               title: "Soroban contract review",
               category: "development",
               status: "draft",
               updatedAt: Date.UTC(2026, 11, 10, 12),
             },
             {
-              id: "listing-2",
+              _id: listingId("listing-2"),
               title: "Brand design",
               category: "design",
               status: "published",
@@ -84,6 +86,60 @@ describe("ServiceManagementView", () => {
     expect(screen.getByText("Dec 10, 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit Brand design" }));
     expect(onEdit).toHaveBeenCalledWith("listing-2");
+  });
+
+  it("offers Load more under the list and a retry when a page fails", () => {
+    const onLoadMore = vi.fn();
+    const listings = [
+      {
+        _id: listingId("listing-1"),
+        title: "Soroban contract review",
+        category: "development" as const,
+        status: "draft" as const,
+        updatedAt: Date.UTC(2026, 11, 10, 12),
+      },
+    ];
+    const { rerender } = render(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        pagination={{ canLoadMore: true, isLoadingMore: false, onLoadMore }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        pagination={{ canLoadMore: true, isLoadingMore: true, onLoadMore }}
+      />,
+    );
+    const busy = screen.getByRole("button", { name: "Load more" });
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+
+    rerender(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        pagination={{
+          canLoadMore: true,
+          isLoadingMore: false,
+          loadMoreError: "The network is unavailable.",
+          onLoadMore,
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("The network is unavailable.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <ServiceManagementView
+        state={{ kind: "ready", listings }}
+        pagination={{ canLoadMore: false, isLoadingMore: false, onLoadMore }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("shows an error with a Retry action", () => {

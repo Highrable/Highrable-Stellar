@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-11-24
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -19,6 +19,7 @@ source_of_truth: repository
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |
 | `/post-job` | Job creation | Implemented |
 | `/dashboard` | Client/freelancer/admin dashboard modes | Implemented |
+| `/dashboard/services` | `app/dashboard/services/page.tsx` → `ServiceManagementPage`: owner service listing list, draft creation and edit (Sprint 2 C08). Needs a connected wallet, completed onboarding (route guard) and a verified social session; Convex derives the owner from the session token. No nav entry until C09; publish/unpublish controls are C09. | Implemented, noindex |
 | `/onboarding` | Wallet-linked profile onboarding | Implemented |
 | `/freelancers/[walletAddress]` | Public freelancer profile | Implemented |
 | `/clients/[walletAddress]` | Public client trust profile | Implemented |

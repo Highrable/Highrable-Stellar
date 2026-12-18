@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -52,9 +52,13 @@ Public Newsfeed profile routes share the feed's onboarding exemption. A connecte
 
 The passkey branch of `POST /api/newsfeed/session` requires the request origin to match the configured RP ID or one of its subdomains and verifies the assertion against that RP ID and exact origin. It checks the on-chain executable against `NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH` before reading the default context rule. Verification requires a policy-free rule with one external signer, the configured WebAuthn verifier, and an unexpired signer. The signed challenge is scoped to the origin, network and RP ID. A challenge for an already known account is also bound to that address. Discovery challenges defer account selection until the assertion is submitted, and the server verifies possession against the selected account’s active signer before atomically consuming the one-time challenge nonce.
 
-## Service listing owner reads
+## Service listing owner reads and mutations
 
-`api.service_listings.listOwnedListings` and `getOwnedListingForEdit` are read-only public actions. Each action verifies the signed wallet or passkey social session token and returns one generic `FORBIDDEN` error for absent, invalid, expired, or unresolvable sessions. It passes only the verified subject to an internal query, which resolves the existing user through `users.by_walletAddress` before reading listings. The list uses `serviceListings.by_ownerId` in descending creation order with a positive integer page size capped at 50; edit detail returns `null` for both missing and other-owned IDs. Token expiry is checked in the action on every call, keeping `Date.now()` out of cached queries. Listing reads do not require completed onboarding; listing creation and inquiry start retain that gate.
+`api.service_listings.listOwnedListings` and `getOwnedListingForEdit` are read-only public actions. Each action verifies the signed wallet or passkey social session token and returns one generic `FORBIDDEN` error for absent, invalid, expired, or unresolvable sessions. It passes only the verified subject to an internal query, which resolves the existing user through `users.by_walletAddress` before reading listings. The list uses `serviceListings.by_ownerId` in descending creation order with a positive integer page size capped at 50; edit detail returns `null` for both missing and other-owned IDs. Token expiry is checked in the action on every call.
+
+The public mutations use the same signed server token and resolve its subject to an existing user with `users.by_walletAddress` inside the write transaction. Draft creation requires `users.onboardingCompletedAt` and returns `BAD_REQUEST` for incomplete onboarding. Edit verifies the token, validates submitted text, then resolves the user and checks the stored `ownerId`. Edit patches only title, description, category, and `updatedAt`.
+
+`publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
 
 ## Public Convex limitation
 

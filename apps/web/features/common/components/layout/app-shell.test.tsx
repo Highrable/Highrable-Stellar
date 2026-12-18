@@ -23,9 +23,10 @@ vi.mock("@repo/ui/components/highrable/theme-toggle", () => ({
   ThemeToggle: () => null,
 }));
 vi.mock("@/features/mode", async () => {
-  const { MODE_NAVIGATION } = await import("@/features/mode/mode-config");
+  const { MODE_NAVIGATION, getActiveNavHref } = await import("@/features/mode/mode-config");
   return {
     MODE_NAVIGATION,
+    getActiveNavHref,
     AppModeProvider: ({ children }: { children: React.ReactNode }) => children,
     ModeBanner: () => null,
     useAppMode: () => ({ mode: "client" }),

@@ -6,39 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
-
-const SESSION_SECRET = "service-listings-c02-session-secret-long-enough";
-const wallet = (prefix: "G" | "C", letter: string) => prefix + letter.repeat(55);
-
-function encode(value: Uint8Array): string {
-  return btoa(String.fromCharCode(...value))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-async function signSession(
-  address: string,
-  expiresAt = Date.now() + 15 * 60_000,
-  key = SESSION_SECRET,
-): Promise<string> {
-  const payload = encode(
-    new TextEncoder().encode(
-      JSON.stringify({ sub: address, exp: expiresAt, aud: "highrable-social" }),
-    ),
-  );
-  const hmac = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", hmac, new TextEncoder().encode(payload)),
-  );
-  return `${payload}.${encode(signature)}`;
-}
+import { SESSION_SECRET, signSession, wallet } from "./sessions";
 
 async function fixture() {
   const t = convexTest(schema, modules);
@@ -296,30 +264,26 @@ describe("C02 verified owner service-listing reads", () => {
     );
     const expiredToken = await signSession(f.ownerWallet, Date.now() - 1);
     const unresolvableToken = await signSession(wallet("G", "D"));
-    const readActions = (sessionToken: string) => [
-      f.t.action(api.service_listings.listOwnedListings, {
-        sessionToken,
-        paginationOpts: { cursor: null, numItems: 10 },
-      }),
-      f.t.action(api.service_listings.getOwnedListingForEdit, {
-        sessionToken,
-        listingId: f.firstListingId,
-      }),
-    ];
-
-    for (const token of [forgedToken, expiredToken, unresolvableToken, ""]) {
-      for (const request of readActions(token)) await expectForbidden(request);
+    for (const session of [
+      { sessionToken: forgedToken },
+      { sessionToken: expiredToken },
+      { sessionToken: unresolvableToken },
+      { sessionToken: "" },
+      {},
+    ]) {
+      await expectForbidden(
+        f.t.action(api.service_listings.listOwnedListings, {
+          ...session,
+          paginationOpts: { cursor: null, numItems: 10 },
+        }),
+      );
+      await expectForbidden(
+        f.t.action(api.service_listings.getOwnedListingForEdit, {
+          ...session,
+          listingId: f.firstListingId,
+        }),
+      );
     }
-    await expectForbidden(
-      f.t.action(api.service_listings.listOwnedListings, {
-        paginationOpts: { cursor: null, numItems: 10 },
-      } as never),
-    );
-    await expectForbidden(
-      f.t.action(api.service_listings.getOwnedListingForEdit, {
-        listingId: f.firstListingId,
-      } as never),
-    );
   });
 
   it("rechecks a signed session on every action call when the same token expires", async () => {

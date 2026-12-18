@@ -10,6 +10,8 @@ source_of_truth: repository
 
 ## 2026-12-18
 
+- C16 connects the public service detail view to the verified inquiry mutation, with retry and account-scoped confirmation. See [[frontend/Feature Slices]].
+
 - **Sprint 2 C13 — Public service browse.** Added `/marketplace/services` (`ServiceDiscoveryPage`, `usePublishedServiceListings`) over the C11 query: debounced title search, category filter, Clear Filters, 12-row load-more, loading/empty/Retry states, an indexed SEO entry, a client "Browse Services" nav item, and jobs↔services cross-links. Detail links 404 until C14. See [[frontend/Routes and API]], [[frontend/Feature Slices]] and [[Current System State]].
 - C14 connects the public service detail route to C12, enables owner links and replaces service IDs in analytics paths, locations and referrers with `[serviceId]`. See [[frontend/Routes and API]].
 

@@ -6,6 +6,7 @@ import React from "react";
 
 import { getServiceCategoryLabel } from "../lib/listing-fields";
 import { ServiceDetailView } from "./service-detail-view";
+import { ServiceRequest } from "./service-request";
 
 export function ServiceDetailPage({ serviceId }: { readonly serviceId: string }) {
   const listing = useQuery(api.service_listings.getPublishedListing, { listingId: serviceId });
@@ -15,6 +16,7 @@ export function ServiceDetailPage({ serviceId }: { readonly serviceId: string })
 
   return (
     <ServiceDetailView
+      requestSlot={<ServiceRequest listingId={listing._id} />}
       state={{
         kind: "ready",
         title: listing.title,

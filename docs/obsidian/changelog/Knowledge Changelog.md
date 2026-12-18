@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-18
+
+- **Sprint 2 C06 — Verified listing drafts and owner edits:** added signed-session public mutations for draft creation and full-payload owner edits. Both resolve the user by indexed wallet address; creation also requires completed onboarding, while edits conceal missing and other-owned IDs behind one `NOT_FOUND` result. Server validation mirrors the owner form, and edits preserve lifecycle fields. Added 12 `convex-test` cases for external-wallet/passkey creation, C02 readback, both listing states, rejected sessions and payloads, and no-write guarantees. The focused listing suite passes 30 tests and the full backend passes 576 tests across 26 files; backend and Convex client type checks, scoped lint/format, and `git diff --check` pass. No schema migration, Stellar transaction, or deployment.
 
 ## 2026-12-17
 

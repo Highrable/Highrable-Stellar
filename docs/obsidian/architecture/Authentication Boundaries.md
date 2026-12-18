@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -54,7 +54,9 @@ The passkey branch of `POST /api/newsfeed/session` requires the request origin t
 
 ## Service listing owner reads
 
-`api.service_listings.listOwnedListings` and `getOwnedListingForEdit` are read-only public actions. Each action verifies the signed wallet or passkey social session token and returns one generic `FORBIDDEN` error for absent, invalid, expired, or unresolvable sessions. It passes only the verified subject to an internal query, which resolves the existing user through `users.by_walletAddress` before reading listings. The list uses `serviceListings.by_ownerId` in descending creation order with a positive integer page size capped at 50; edit detail returns `null` for both missing and other-owned IDs. Token expiry is checked in the action on every call, keeping `Date.now()` out of cached queries. Listing reads do not require completed onboarding; listing creation and inquiry start retain that gate.
+`api.service_listings.listOwnedListings` and `getOwnedListingForEdit` are read-only public actions. Each action verifies the signed wallet or passkey social session token and returns one generic `FORBIDDEN` error for absent, invalid, expired, or unresolvable sessions. It passes only the verified subject to an internal query, which resolves the existing user through `users.by_walletAddress` before reading listings. The list uses `serviceListings.by_ownerId` in descending creation order with a positive integer page size capped at 50; edit detail returns `null` for both missing and other-owned IDs. Token expiry is checked in the action on every call.
+
+`createServiceListingDraft` and `updateOwnedServiceListing` are public mutations. They verify the same session token in the mutation call and resolve its subject to an existing user with the indexed `users.by_walletAddress` lookup in the same write transaction. Missing, blank, forged, expired, and unresolvable sessions receive the same generic `FORBIDDEN` response. Creation requires `users.onboardingCompletedAt`; incomplete onboarding returns the existing onboarding `BAD_REQUEST`. Edit checks the stored `ownerId` in the transaction and returns the same `NOT_FOUND` response for a missing listing and one owned by someone else. No profile role or dashboard mode controls eligibility. The update patches only title, description, category, and `updatedAt`, preserving any concurrent lifecycle-field changes. These operations verify signed server tokens; they do not reverify wallet signatures or WebAuthn assertions on each listing mutation.
 
 ## Public Convex limitation
 

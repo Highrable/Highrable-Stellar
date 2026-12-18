@@ -2,7 +2,7 @@
 type: reference
 area: backend
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -12,7 +12,7 @@ The names below are the current Convex function surface found in the domain modu
 
 | Domain | Main source | Representative functions | Notes |
 | --- | --- | --- | --- |
-| Service listings | `packages/backend/convex/service_listings/` | `listOwnedListings`, `getOwnedListingForEdit` | Public action-backed owner reads verify the signed session on every call, then resolve the subject to a user before reading listings. C02 adds no listing writes. |
+| Service listings | `packages/backend/convex/service_listings/` | `listOwnedListings`, `getOwnedListingForEdit`, `createServiceListingDraft`, `updateOwnedServiceListing` | Owner reads are public actions; create/edit are public mutations. All verify the signed session and resolve the subject through the indexed user lookup. Create requires completed onboarding; edit enforces stored ownership and updates only form fields plus `updatedAt`. C06 does not publish listings. |
 | Jobs | `packages/backend/convex/jobs/` | `createJob`, `selectFreelancer`, `getJob`, `listOpenJobs`, `listMarketplaceJobs`, `listJobsByClient`, `listJobsByFreelancer` | Owns job lifecycle and client/freelancer association. |
 | Applications | `packages/backend/convex/applications/` | `applyToJob`, `applyToMilestone`, application list queries | Application acceptance feeds milestone/job assignment. |
 | Milestones | `packages/backend/convex/milestones/` | project/milestone creation, assign, continuation/replacement, escrow record creation/update | Handles ordered milestone projects and assignment gates. |

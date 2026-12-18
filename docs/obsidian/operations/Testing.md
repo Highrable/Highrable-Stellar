@@ -2,7 +2,7 @@
 type: runbook
 area: operations
 status: current
-last_updated: 2026-11-28
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -36,7 +36,7 @@ The C02 backend harness uses `convex-test` with the real composed schema from `p
 
 ### Sprint 2 service listing owner-read coverage
 
-`packages/backend/tests/service-listings/c02.owned-reads.test.ts` exercises the public listing owner-read actions against the composed schema and explicit Convex module map. C05 coverage proves wallet and passkey session fixtures can list and open their own drafts, cannot observe another account's draft through pagination or edit detail, and receive the same unavailable detail result for other-owned and deleted listings. Forged, expired, unresolvable, blank, and omitted sessions are rejected at both public action boundaries. A signed token is accepted before expiry and rejected after expiry for both wallet types. The focused service-listing run passes 18 tests. These deterministic `convex-test` fixtures verify server-side token checks and ownership resolution, not live wallet signatures, WebAuthn possession, or deployed Convex behavior.
+`packages/backend/tests/service-listings/` exercises the composed schema, public owner-read actions, and public C06 write mutations through the explicit Convex module map. The C02 cases cover pagination, privacy, malformed arguments, and forged/expired/unresolvable sessions. The C06 cases cover external-wallet and passkey draft creation, C02 readback, draft and published edits, preservation of lifecycle fields, onboarding, denied sessions/owners, malformed IDs, rejected fields, and no-write snapshots. These deterministic `convex-test` fixtures verify server-side token checks and ownership resolution, not live wallet signatures, WebAuthn possession, or deployed Convex behavior. Run the focused suite with `pnpm --filter @repo/backend exec vitest run tests/service-listings`.
 
 Dispute fixtures seed users, a client, an assigned freelancer, an unrelated wallet, a configured administrator, a job, and a funded or submitted escrow directly. They support both micro-gig and milestone parents. Tests then create disputes through `api.disputes.createDispute` and exercise administrator paths through `api.admin` with synthetic test-only environment values. Each test receives a fresh in-memory database and deterministic clock; environment and timer stubs are restored after each test. No network calls, live credentials, or mocked authorization/dispute helpers are used.
 

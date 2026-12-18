@@ -5,11 +5,9 @@ import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badg
 /**
  * Agreed owner service listing field contract (Sprint 2 Deliverable 1, C03).
  *
- * The Convex listing table and owner functions (C01/C02) do not exist yet, so
- * this file is the single frontend source for field names, the category
- * vocabulary and text limits. C08 swaps the summary type for the generated
- * `@repo/convex-client` return type; C01 should mirror (or correct) the
- * limits below so the frontend and backend reject the same input.
+ * C06 mirrors these field names, category values and text limits in the
+ * verified Convex create/edit mutations. C08 connects this form contract to
+ * the generated `@repo/convex-client` listing functions.
  */
 
 export const SERVICE_CATEGORIES = [

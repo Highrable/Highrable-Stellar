@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-10-15
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -49,6 +49,18 @@ profile draft saved → registry read/reconciliation → transaction pending
 | `users.onboardingCompletedAt` present | New signup completion is durable. Existing completed values are preserved and are not gated on registry configuration. |
 
 The internal mirror mutation is idempotent for the same on-chain timestamp and rejects a conflicting timestamp or scope. Client transaction callbacks never create registry mirror rows.
+
+## Service listings
+
+The stored statuses are `draft` and `published`. C06 implements draft creation and owner edits; publication transitions are reserved for C07.
+
+| Operation | Required actor/state | Stored result |
+| --- | --- | --- |
+| create draft | Verified session resolves to an existing user with completed onboarding | New owner-bound `draft`; `createdAt` and `updatedAt` are equal; `publishedAt` is absent. |
+| edit draft | Verified session resolves to the stored owner | Preserve ID, owner, creation time, and `draft` status; patch title, description, category, and update time. |
+| edit published | Verified session resolves to the stored owner | Preserve ID, owner, creation time, `published` status, and `publishedAt`; patch title, description, category, and update time. |
+
+The write mutation resolves the current listing and owner within one Convex transaction. It does not accept caller-supplied owner, status, publication time, or timestamps. Text normalization trims both fields, collapses title whitespace, and preserves internal description line breaks.
 
 ## Work agreements
 

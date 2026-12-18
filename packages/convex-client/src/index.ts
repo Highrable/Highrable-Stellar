@@ -60,6 +60,12 @@ export type TUnpublishOwnedServiceListingArgs = FunctionArgs<
 export type TUnpublishOwnedServiceListingResult = FunctionReturnType<
   typeof api.service_listings.unpublishOwnedServiceListing
 >;
+export type TRequestServiceListingArgs = FunctionArgs<
+  typeof api.service_listings.requestServiceListing
+>;
+export type TRequestServiceListingResult = FunctionReturnType<
+  typeof api.service_listings.requestServiceListing
+>;
 
 export function resolveConvexUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();

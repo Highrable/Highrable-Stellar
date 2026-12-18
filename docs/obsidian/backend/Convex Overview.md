@@ -2,7 +2,7 @@
 type: reference
 area: backend
 status: current
-last_updated: 2026-09-21
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -12,7 +12,7 @@ Highrable's application backend is the `packages/backend` workspace package. Its
 
 ## Responsibilities
 
-- Persist product state for users, jobs, applications, milestones, escrows, agreements, submissions, disputes, cancellations, conversations, attachments, reminders, notifications, transactions, reports, waitlist entries, and reputation mirrors.
+- Persist product state for users, service listings/inquiries, jobs, applications, milestones, escrows, agreements, submissions, disputes, cancellations, conversations, attachments, reminders, notifications, transactions, reports, waitlist entries, and reputation mirrors.
 - Expose typed queries and mutations consumed by the web app through the generated Convex API.
 - Run server-side actions that read Soroban contract state through `packages/backend/convex/lib/stellarReads.ts`.
 - Maintain guarded admin queries/mutations for metrics, dispute review, notes, and resolution bookkeeping.

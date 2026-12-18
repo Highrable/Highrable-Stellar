@@ -26,6 +26,7 @@ import jobReports from "./reports/schema";
 import reputationRecords from "./reputation_records/schema";
 import revisionRequests from "./revisions/schema";
 import serviceListings from "./service_listings/schema";
+import serviceInquiries from "./service_inquiries/schema";
 import transactions from "./transactions/schema";
 import privateEmails from "./users/private_email_schema";
 import users from "./users/schema";
@@ -68,6 +69,7 @@ export default defineSchema({
   disputes,
   disputeEvents,
   serviceListings,
+  serviceInquiries,
   disputeAdmins,
   disputeAdminOperations,
   disputeAssignmentEvents,

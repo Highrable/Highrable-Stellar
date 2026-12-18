@@ -89,9 +89,9 @@ describe("service listing field contract", () => {
 });
 
 describe("service detail link and error codes", () => {
-  it("builds the agreed detail route, gated until C14", () => {
+  it("enables the public detail route and encodes the listing ID", () => {
     expect(getServiceDetailHref("listing 1/a")).toBe("/marketplace/services/listing%201%2Fa");
-    expect(SERVICE_DETAIL_ROUTE_AVAILABLE).toBe(false);
+    expect(SERVICE_DETAIL_ROUTE_AVAILABLE).toBe(true);
   });
 
   it("reads the backend error code from a ConvexError payload", () => {

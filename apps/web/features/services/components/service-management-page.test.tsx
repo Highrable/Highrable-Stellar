@@ -471,8 +471,11 @@ describe("ServiceManagementPage publication", () => {
     expect(listRow.textContent).toContain("Published");
     expect(screen.getByRole("button", { name: "Unpublish Soroban contract review" })).toBeTruthy();
     await waitFor(() => expect(mocks.listOwnedListings).toHaveBeenCalledTimes(2));
-    // The detail route (C14) is not available yet: no published link anywhere.
-    expect(screen.queryByRole("link", { name: /View/ })).toBeNull();
+    const links = screen.getAllByRole("link", { name: /^View / });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/marketplace/services/listing-1",
+      "/marketplace/services/listing-1",
+    ]);
   });
 
   it("unpublishes a listing back to drafts with a confirmation", async () => {
@@ -500,6 +503,7 @@ describe("ServiceManagementPage publication", () => {
     });
     expect(screen.getByRole("button", { name: "Publish Brand identity design" })).toBeTruthy();
     expect(getRow("Brand identity design").textContent).toContain("Draft");
+    expect(screen.queryByRole("link", { name: /^View / })).toBeNull();
   });
 
   it("shows a publish validation failure with an Edit service action", async () => {

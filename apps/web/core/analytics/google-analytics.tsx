@@ -6,6 +6,7 @@ import React, { Suspense, useEffect, useRef } from "react";
 const GA_MEASUREMENT_ID = "G-VLGZ3N3N99";
 const DYNAMIC_ROUTE_PATTERNS = [
   [/^\/marketplace\/jobs\/[^/]+$/u, "/marketplace/jobs/[jobId]"],
+  [/^\/marketplace\/services\/[^/]+\/?$/u, "/marketplace/services/[serviceId]"],
   [/^\/freelancers\/[^/]+$/u, "/freelancers/[walletAddress]"],
   [/^\/clients\/[^/]+$/u, "/clients/[walletAddress]"],
   [/^\/proof\/[^/]+$/u, "/proof/[escrowId]"],

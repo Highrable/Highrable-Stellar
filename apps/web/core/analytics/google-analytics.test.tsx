@@ -73,6 +73,21 @@ describe("GoogleAnalytics", () => {
     ]);
   });
 
+  it("keeps service IDs out of analytics locations, paths and subsequent referrers", () => {
+    route.pathname = "/marketplace/services/listing-123";
+    const view = render(<GoogleAnalytics />);
+    route.pathname = "/marketplace/services";
+    view.rerender(<GoogleAnalytics />);
+
+    const template = "/marketplace/services/[serviceId]";
+    const location = window.location.origin + template;
+    expect(getPageViewPayloads()).toEqual([
+      expect.objectContaining({ page_path: template, page_location: location }),
+      expect.objectContaining({ page_path: "/marketplace/services", page_referrer: location }),
+    ]);
+    expect(JSON.stringify(window.dataLayer)).not.toContain("listing-123");
+  });
+
   it("tracks route changes using route templates without query strings or dynamic IDs", () => {
     route.pathname = "/freelancers/GPRIVATEWALLET";
     window.history.replaceState(

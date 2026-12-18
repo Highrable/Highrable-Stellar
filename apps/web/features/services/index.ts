@@ -2,6 +2,7 @@ export {
   ServiceListingForm,
   type IServiceListingFormProps,
 } from "./components/service-listing-form";
+export { ServiceDiscoveryPage } from "./components/service-discovery-page";
 export { ServiceManagementPage } from "./components/service-management-page";
 export {
   ServiceManagementView,
@@ -20,4 +21,14 @@ export {
   type IUseOwnedServiceListingsResult,
   type TOwnedServiceListingsStatus,
 } from "./hooks/use-owned-service-listings";
+export {
+  PUBLISHED_SERVICE_LISTINGS_PAGE_SIZE,
+  toPublishedServiceListingsArgs,
+  usePublishedServiceListings,
+  type IPublishedServiceListingsFilters,
+  type IUsePublishedServiceListingsResult,
+  type TPublishedServiceCategoryFilter,
+  type TPublishedServiceListing,
+  type TPublishedServiceListingsArgs,
+} from "./hooks/use-published-service-listings";
 export * from "./lib/listing-fields";

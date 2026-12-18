@@ -25,6 +25,7 @@ import {
 import { useMutation, useQuery } from "convex/react";
 import { Search } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import React from "react";
@@ -196,15 +197,20 @@ export function MarketplacePage() {
             : "Open jobs from clients on Highrable. Jobs with the payment already on hold are listed first."
         }
         actions={
-          mode === "client" ? (
-            <Button
-              type="button"
-              className="h-11 rounded-full px-6 font-semibold"
-              onClick={() => setIsCreateJobOpen((open) => !open)}
-            >
-              {isCreateJobOpen ? "Close Job Form" : "Post a Job"}
+          <>
+            <Button asChild variant="outline" className="h-11 rounded-full px-6 font-semibold">
+              <Link href="/marketplace/services">Browse Services</Link>
             </Button>
-          ) : undefined
+            {mode === "client" ? (
+              <Button
+                type="button"
+                className="h-11 rounded-full px-6 font-semibold"
+                onClick={() => setIsCreateJobOpen((open) => !open)}
+              >
+                {isCreateJobOpen ? "Close Job Form" : "Post a Job"}
+              </Button>
+            ) : null}
+          </>
         }
       />
 

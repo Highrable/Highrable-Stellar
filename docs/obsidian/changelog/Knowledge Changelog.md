@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-18
 
+- **Sprint 2 C18 — Owner management and discovery UI regressions.** Test-only: 12 new mocked web tests covering combined search/category filtering by rendered results, filter reset (including before the debounce), empty results, published-listing edits, the save/publication lock, unpublish failure, edit-load Retry, and stale edit loads. The focused services run passes 70 tests across 7 files. Corrected the stale "C14 remaining" line in [[Current System State]]. See [[operations/Testing]].
 - **Sprint 2 C13 — Public service browse.** Added `/marketplace/services` (`ServiceDiscoveryPage`, `usePublishedServiceListings`) over the C11 query: debounced title search, category filter, Clear Filters, 12-row load-more, loading/empty/Retry states, an indexed SEO entry, a client "Browse Services" nav item, and jobs↔services cross-links. Detail links 404 until C14. See [[frontend/Routes and API]], [[frontend/Feature Slices]] and [[Current System State]].
 - C14 connects the public service detail route to C12, enables owner links and replaces service IDs in analytics paths, locations and referrers with `[serviceId]`. See [[frontend/Routes and API]].
 

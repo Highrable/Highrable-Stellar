@@ -128,6 +128,12 @@ function fillForm(values: { title?: string; category?: string; description?: str
   }
 }
 
+function getRow(title: string) {
+  const item = screen.getByRole("heading", { name: title }).closest("li");
+  if (!item) throw new Error(`No row for ${title}`);
+  return item;
+}
+
 beforeEach(() => {
   vi.stubGlobal("React", React);
   mocks.token = "token-a";
@@ -440,12 +446,6 @@ describe("ServiceManagementPage", () => {
 });
 
 describe("ServiceManagementPage publication", () => {
-  function getRow(title: string) {
-    const row = screen.getByRole("heading", { name: title }).closest("li");
-    if (!row) throw new Error(`No row for ${title}`);
-    return row;
-  }
-
   it("publishes a draft, confirms it, and refreshes the list", async () => {
     mocks.listOwnedListings
       .mockResolvedValueOnce(page([row("listing-1", "Soroban contract review")]))
@@ -607,5 +607,238 @@ describe("ServiceManagementPage publication", () => {
     expect(screen.queryByText(/is published/)).toBeNull();
     expect(getRow("Account B listing").textContent).toContain("Draft");
     expect(mocks.listOwnedListings).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ServiceManagementPage edit and publication regressions (C18)", () => {
+  const DRAFT_ONE = row("listing-1", "Soroban contract review");
+  const DRAFT_TWO = row("listing-2", "Brand identity design");
+
+  function titleInput() {
+    return screen.getByLabelText(/^Title/) as HTMLInputElement;
+  }
+
+  function saveButton() {
+    return screen.getByRole("button", { name: "Save Changes" }) as HTMLButtonElement;
+  }
+
+  function publicationButtons() {
+    return screen.getAllByRole("button", {
+      name: /^(Publish|Unpublish) /,
+    }) as HTMLButtonElement[];
+  }
+
+  async function openEditor(title: string, expectedTitle = title) {
+    fireEvent.click(await screen.findByRole("button", { name: `Edit ${title}` }));
+    await waitFor(() => expect(titleInput().value).toBe(expectedTitle));
+  }
+
+  it("keeps a published listing published after its fields are edited", async () => {
+    mocks.listOwnedListings
+      .mockResolvedValueOnce(
+        page([row("listing-1", "Brand identity design", { status: "published" })]),
+      )
+      .mockResolvedValueOnce(
+        page([row("listing-1", "Brand identity redesign", { status: "published" })]),
+      );
+    mocks.getOwnedListingForEdit.mockResolvedValue(
+      row("listing-1", "Brand identity design", { status: "published", category: "design" }),
+    );
+    mocks.updateOwnedServiceListing.mockResolvedValue("listing-1");
+
+    render(<ServiceManagementPage />);
+    await openEditor("Brand identity design");
+    fillForm({ title: "Brand identity redesign" });
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText("Changes saved.")).toBeTruthy();
+    expect(mocks.updateOwnedServiceListing).toHaveBeenCalledTimes(1);
+    const [args] = mocks.updateOwnedServiceListing.mock.calls[0]!;
+    expect(Object.keys(args).sort()).toEqual([
+      "category",
+      "description",
+      "listingId",
+      "sessionToken",
+      "title",
+    ]);
+    expect(args).toEqual({
+      sessionToken: "token-a",
+      listingId: "listing-1",
+      title: "Brand identity redesign",
+      category: "design",
+      description: "A detailed description of the service on offer.",
+    });
+
+    expect(await screen.findByRole("heading", { name: "Brand identity redesign" })).toBeTruthy();
+    const listRow = getRow("Brand identity redesign");
+    expect(listRow.textContent).toContain("Published");
+    expect(listRow.textContent).toContain("View listing");
+    expect(screen.getByRole("button", { name: "Unpublish Brand identity redesign" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Publish / })).toBeNull();
+    expect(mocks.publishOwnedServiceListing).not.toHaveBeenCalled();
+    expect(mocks.unpublishOwnedServiceListing).not.toHaveBeenCalled();
+  });
+
+  it("locks the editor while a publication call is pending", async () => {
+    const pending = deferred<{ listingId: string; status: "published" }>();
+    mocks.listOwnedListings.mockResolvedValue(page([DRAFT_ONE, DRAFT_TWO]));
+    mocks.getOwnedListingForEdit.mockResolvedValue(DRAFT_ONE);
+    mocks.publishOwnedServiceListing.mockReturnValueOnce(pending.promise);
+    mocks.updateOwnedServiceListing.mockResolvedValue("listing-1");
+
+    render(<ServiceManagementPage />);
+    await openEditor("Soroban contract review");
+    fireEvent.click(screen.getByRole("button", { name: "Publish Brand identity design" }));
+
+    expect(saveButton().disabled).toBe(true);
+    expect(titleInput().disabled).toBe(true);
+    expect((screen.getByLabelText(/^Category/) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Description/) as HTMLTextAreaElement).disabled).toBe(true);
+    fireEvent.submit(saveButton().closest("form")!);
+    expect(mocks.updateOwnedServiceListing).not.toHaveBeenCalled();
+
+    await act(async () => {
+      pending.resolve({ listingId: "listing-2", status: "published" });
+      await pending.promise;
+    });
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    expect(titleInput().value).toBe("Soroban contract review");
+
+    fireEvent.click(saveButton());
+    expect(await screen.findByText("Changes saved.")).toBeTruthy();
+    expect(mocks.updateOwnedServiceListing).toHaveBeenCalledTimes(1);
+    expect(mocks.updateOwnedServiceListing).toHaveBeenCalledWith(
+      expect.objectContaining({ listingId: "listing-1" }),
+    );
+  });
+
+  it("locks every publication control while a save is pending", async () => {
+    const pendingSave = deferred<string>();
+    mocks.listOwnedListings.mockResolvedValue(
+      page([DRAFT_ONE, row("listing-2", "Brand identity design", { status: "published" })]),
+    );
+    mocks.getOwnedListingForEdit.mockResolvedValue(DRAFT_ONE);
+    mocks.updateOwnedServiceListing.mockReturnValueOnce(pendingSave.promise);
+
+    render(<ServiceManagementPage />);
+    await openEditor("Soroban contract review");
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(mocks.updateOwnedServiceListing).toHaveBeenCalledTimes(1));
+
+    const buttons = publicationButtons();
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Publish Soroban contract review",
+      "Unpublish Brand identity design",
+    ]);
+    for (const button of buttons) {
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(mocks.publishOwnedServiceListing).not.toHaveBeenCalled();
+    expect(mocks.unpublishOwnedServiceListing).not.toHaveBeenCalled();
+
+    await act(async () => {
+      pendingSave.resolve("listing-1");
+      await pendingSave.promise;
+    });
+    expect(await screen.findByText("Changes saved.")).toBeTruthy();
+    await waitFor(() =>
+      expect(publicationButtons().every((button) => !button.disabled)).toBe(true),
+    );
+  });
+
+  it("keeps the row published when unpublishing fails, then recovers on retry", async () => {
+    mocks.listOwnedListings
+      .mockResolvedValueOnce(
+        page([row("listing-1", "Brand identity design", { status: "published" })]),
+      )
+      .mockResolvedValueOnce(page([row("listing-1", "Brand identity design")]));
+    mocks.unpublishOwnedServiceListing
+      .mockRejectedValueOnce(new Error(""))
+      .mockResolvedValueOnce({ listingId: "listing-1", status: "draft" });
+
+    render(<ServiceManagementPage />);
+    const unpublish = (await screen.findByRole("button", {
+      name: "Unpublish Brand identity design",
+    })) as HTMLButtonElement;
+    fireEvent.click(unpublish);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Could not move this service back to drafts. Try again.");
+    expect(screen.queryByRole("button", { name: "Edit service" })).toBeNull();
+    expect(getRow("Brand identity design").textContent).toContain("Published");
+    await waitFor(() => expect(unpublish.disabled).toBe(false));
+    expect(mocks.listOwnedListings).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(unpublish);
+    expect(
+      await screen.findByText(
+        "\u201cBrand identity design\u201d is back in drafts. Clients can no longer see it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.unpublishOwnedServiceListing).toHaveBeenCalledTimes(2);
+    expect(getRow("Brand identity design").textContent).toContain("Draft");
+  });
+
+  it("offers Retry and Close when the edit load fails", async () => {
+    mocks.listOwnedListings.mockResolvedValue(page([DRAFT_ONE]));
+    const loadError = new ConvexError({ code: "FORBIDDEN", message: "Your session has expired." });
+    mocks.getOwnedListingForEdit
+      .mockRejectedValueOnce(loadError)
+      .mockRejectedValueOnce(loadError)
+      .mockResolvedValueOnce(DRAFT_ONE);
+
+    render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Soroban contract review" }));
+    expect(await screen.findByText("Couldn't load this service")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("Your session has expired.");
+    expect(screen.queryByLabelText(/^Title/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("Couldn't load this service")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Service editor" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Soroban contract review" }));
+    expect(await screen.findByText("Couldn't load this service")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(titleInput().value).toBe("Soroban contract review"));
+    expect(screen.queryByText("Couldn't load this service")).toBeNull();
+    expect(mocks.getOwnedListingForEdit).toHaveBeenCalledTimes(3);
+    expect(mocks.getOwnedListingForEdit).toHaveBeenLastCalledWith({
+      sessionToken: "token-a",
+      listingId: "listing-1",
+    });
+  });
+
+  it("drops a stale edit load when the owner opens a different listing", async () => {
+    const pendingFirst = deferred<ReturnType<typeof row>>();
+    mocks.listOwnedListings.mockResolvedValue(page([DRAFT_ONE, DRAFT_TWO]));
+    mocks.getOwnedListingForEdit
+      .mockReturnValueOnce(pendingFirst.promise)
+      .mockResolvedValueOnce(DRAFT_TWO);
+    mocks.updateOwnedServiceListing.mockResolvedValue("listing-2");
+
+    render(<ServiceManagementPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Soroban contract review" }));
+    await openEditor("Brand identity design");
+
+    await act(async () => {
+      pendingFirst.resolve(DRAFT_ONE);
+      await pendingFirst.promise;
+    });
+    expect(titleInput().value).toBe("Brand identity design");
+
+    fireEvent.click(saveButton());
+    expect(await screen.findByText("Changes saved.")).toBeTruthy();
+    expect(mocks.updateOwnedServiceListing).toHaveBeenCalledTimes(1);
+    expect(mocks.updateOwnedServiceListing).toHaveBeenCalledWith({
+      sessionToken: "token-a",
+      listingId: "listing-2",
+      title: "Brand identity design",
+      category: "development",
+      description: "A detailed description of the service on offer.",
+    });
   });
 });

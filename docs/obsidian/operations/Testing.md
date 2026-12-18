@@ -46,6 +46,10 @@ The Deliverable 2 C02 extension adds parameterized parent/reason/wallet/status/e
 
 At the Deliverable 2 C02 checkpoint, the focused schema/index/API contract run passed 59 tests and the backend suite passed 154 tests across 10 files. The backend source and test TypeScript projects both type-check; local tests use deterministic in-memory Convex state and do not prove Stellar RPC execution, transaction signing/submission, deployed contract identity, or chain event ingestion.
 
+## Sprint 2 services web UI coverage
+
+C18: `pnpm --filter web test features/services` passes 70 tests across 7 files (12 new owner management and discovery regressions in `service-management-page.test.tsx` and `service-discovery-page.test.tsx`); web typecheck and lint (0 errors) pass. Mocked local UI evidence only.
+
 ## Deliverable 3 C02 participant API contract coverage
 
 The Deliverable 3 C02 extension keeps the existing public dispute API and adds compile-time drift checks in [`api.contract.test.ts`](../../packages/backend/tests/disputes/api.contract.test.ts). The generated `api.disputes` key set and all 20 public function names are checked, and `FunctionArgs`/`FunctionReturnType` plus Vitest `expectTypeOf` assertions cover ten participant queries and six creation/evidence/response/marking mutations. Expected types are local to the test: typed IDs, required versus optional arguments, mutation returns, nullability, serialized attachment enrichment, permission-result shapes, and the current status, marking-phase, reason, and event unions are frozen without adding competing application types.

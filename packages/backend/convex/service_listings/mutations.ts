@@ -136,3 +136,41 @@ export const unpublishOwnedServiceListing = mutation({
     return { listingId, status };
   },
 });
+
+export const requestServiceListing = mutation({
+  args: {
+    sessionToken: v.optional(v.string()),
+    listingId: v.id("serviceListings"),
+  },
+  returns: v.id("serviceInquiries"),
+  handler: async (ctx, { sessionToken, listingId }): Promise<Id<"serviceInquiries">> => {
+    const walletAddress = await requireVerifiedWallet(sessionToken);
+    const client = await requireListingUser(ctx, walletAddress);
+    if (!client.onboardingCompletedAt) {
+      throw new BadRequestError("Complete onboarding before using this action.");
+    }
+
+    const listing = await ctx.db.get(listingId);
+    if (!listing || listing.status !== "published") {
+      throw new NotFoundError("Service listing not found.");
+    }
+    if (listing.ownerId === client._id) {
+      throw new ForbiddenError("You cannot request your own service listing.");
+    }
+
+    const existingInquiry = await ctx.db
+      .query("serviceInquiries")
+      .withIndex("by_listingId_clientId", (q) =>
+        q.eq("listingId", listingId).eq("clientId", client._id),
+      )
+      .unique();
+    if (existingInquiry) return existingInquiry._id;
+
+    return await ctx.db.insert("serviceInquiries", {
+      listingId,
+      clientId: client._id,
+      freelancerId: listing.ownerId,
+      status: "open",
+    });
+  },
+});

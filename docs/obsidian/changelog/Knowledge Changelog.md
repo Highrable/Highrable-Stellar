@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-17
+
+- Added the `services` feature slice (Sprint 2 C03): owner listing form, management view and field contract, not yet connected to Convex. See [[frontend/Feature Slices]] and [[Current System State]].
 
 ## 2026-12-15
 

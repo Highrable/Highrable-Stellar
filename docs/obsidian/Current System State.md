@@ -2,7 +2,7 @@
 type: reference
 area: system
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -25,7 +25,8 @@ This classification is based on current source, tests, manifests, deployment art
 - `contracts/registry` implements wallet-authorized self-registration, immutable duplicate behavior, a versioned event, and TTL extension. Six focused Rust tests pass and the registry WASM builds locally. No registry deployment or live-chain verification was performed.
 - The release path transfers the escrow asset to the freelancer and invokes reputation `record_completion`.
 - Convex has a composed schema for users, jobs, service listings, milestones, applications, escrows, agreements, submissions, attachments, collaboration, deadlines, revisions, cancellations, disputes, reputation and registry mirrors, transactions, reports, and waitlist entries.
-- C01 adds the `serviceListings` schema foundation with required user ownership, title, plain-text description, category and draft/published status validators, optional publication time, and owner/browse/search indexes. C02 adds typed, action-backed `listOwnedListings` and `getOwnedListingForEdit` reads through the shared signed session verifier; each call resolves the verified subject through the indexed user lookup, paginates newest-first with a 50-row cap, and hides missing and other-owned details identically. C05 adds `convex-test` coverage showing wallet and passkey owners can read their own drafts through both public actions, while cross-owner drafts and published listings remain hidden and omitted, forged, expired, or unresolvable sessions are denied. The focused service-listing suite passes 18 tests. These are local signed-token fixtures, not live wallet or WebAuthn verification. The composed schema and `@repo/convex-client` expose typed listing documents and API references. C02 requires no migration; C06/C07 derive listing-write ownership from the verified session.
+- Sprint 2 C01 adds `serviceListings` with user ownership, title, plain-text description, category, draft/published status, optional publication time, and owner, browse, and search indexes. C02 adds signed-session owner list and edit-detail reads, with newest-first pagination capped at 50 rows and a shared `null` result for missing or other-owned detail IDs. C06 adds draft creation for users with completed onboarding and edits that preserve the lifecycle fields of an owned draft or published listing.
+- Sprint 2 C07 adds verified owner-only `publishOwnedServiceListing` and `unpublishOwnedServiceListing` mutations with typed results in `@repo/convex-client`. Publishing validates stored title and description and records the latest publication time. Unpublishing clears it on the same listing ID. Authorized repeats preserve the stored row and timestamps. These transitions use the existing schema and Convex indexes. The focused suite passes 45 tests across four files, and the full backend suite passes 591 tests across 27 files. Backend lint and TypeScript checks for the backend and Convex client pass. See [[data/State Machines]] and [[operations/Testing]].
 - New onboarding saves a validated profile draft, synchronizes wallet registration from the configured registry through RPC, and completes only after the scoped mirror exists. Existing completed users retain their timestamp and access and receive an optional dashboard prompt. Backend tests cover draft validation, handle uniqueness, completion gating, mirror scope/idempotency, and existing-user compatibility.
 - Convex dispute creation preserves C05 parent/participant authorization and now validates all related submissions, revisions, messages, deadline events, and evidence before writes; opening is canonical, deduplicated, atomic, and audited with one `dispute_opened` event while agreement context and notification/system-message side effects remain intact.
 - Convex dispute evidence handling is C08-hardened: raw attachment limits are checked before first-seen deduplication, the unique typed IDs are reused for reassignment, dispute evidence, and audit attachments across creation/evidence/response mutations, and supplied participant messages are sanitized before writes. Existing attachment ownership/case rules, raw related-reference limits, public contracts, schemas, indexes, statuses, optional-link compatibility, and caller-supplied wallet boundary remain unchanged. The focused C08 suite passes 23 tests; the full backend suite passes 262 tests across 11 files.
@@ -88,7 +89,7 @@ This classification is based on current source, tests, manifests, deployment art
 - Complete file-content hashing for agreement source uploads and work-submission attachments.
 - A production-hardened, audited relayer and broader production operations around passkey fee sponsorship.
 - A live talent directory/search experience.
-- Service listings: `apps/web/features/services` holds the owner form and management view structure only. There is no Convex listing table, no owner functions, no route, and the UI is not connected (Sprint 2 C01/C02/C08 pending).
+- `apps/web/features/services` holds the owner form and management view structure. Convex supports verified owner reads, draft creation, edits, and publication transitions. C08 connects the owner routes, C09 adds management controls, and C11–C12 provide public discovery and detail reads.
 
 ## Known Technical Debt
 

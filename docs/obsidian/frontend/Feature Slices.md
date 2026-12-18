@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -26,7 +26,7 @@ source_of_truth: repository
 | `onboarding` | Wallet-linked profile setup and avatar upload. | `onboarding-page.tsx` |
 | `post-job` | Job creation UI. | `post-job-page.tsx` |
 | `proof` | Public escrow proof page and status/timeline/reputation display. | `escrow-proof-page.tsx` |
-| `services` | Owner service listing form and management view structure (Sprint 2 C03). Props-driven and not connected to Convex yet: no route, schema or functions; C08 wires it. Field contract and limits live in `lib/listing-fields.ts`. | `components/service-listing-form.tsx`, `components/service-management-view.tsx`, `lib/listing-fields.ts` |
+| `services` | Owner service listing form and management view structure (Sprint 2 C03). The Convex schema, verified owner reads, draft creation, and owner edits are implemented (C01/C02/C06); the UI is still props-driven and has no route. C08 connects it. Field contract and limits live in `lib/listing-fields.ts`. | `components/service-listing-form.tsx`, `components/service-management-view.tsx`, `lib/listing-fields.ts` |
 | `talent` | Planned directory presentation only. | `talent-page.tsx` |
 | `work-agreements` | Agreement review and agreement UI. | `components.tsx`, `lib/agreement-status.ts`, index exports |
 | `work-submissions` | Delivery/proof UI. | `index.ts` and consuming surfaces |

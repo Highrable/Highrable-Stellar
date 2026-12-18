@@ -1,5 +1,8 @@
+import { getReadableErrorMessage } from "@/features/marketplace/lib/errors";
+import { ConvexError } from "convex/values";
 import { z } from "zod";
 
+import type { TListOwnedServiceListingsResult } from "@repo/convex-client";
 import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badge";
 
 /**
@@ -7,7 +10,8 @@ import type { TStatusTone } from "@repo/ui/components/highrable/core/status-badg
  *
  * C06 mirrors these field names, category values and text limits in the
  * verified Convex create/edit mutations. C08 connects this form contract to
- * the generated `@repo/convex-client` listing functions.
+ * the generated `@repo/convex-client` listing functions
+ * (see `components/service-management-page.tsx`).
  */
 
 export const SERVICE_CATEGORIES = [
@@ -109,17 +113,51 @@ export const SERVICE_LISTING_STATUS: Record<
   published: { label: "Published", tone: "success" },
 };
 
+/** Row shape for the owner management list: the C02 owner list page entry. */
+export type TOwnerServiceListingSummary = Pick<
+  TListOwnedServiceListingsResult["page"][number],
+  "_id" | "title" | "category" | "status" | "updatedAt" | "publishedAt"
+>;
+
 /**
- * Row shape for the owner management list.
- * C08 replaces this with the `@repo/convex-client` return type of the C02
- * owner list query.
+ * Public service detail route agreed in the Sprint 2 interface decisions.
+ * The route itself lands in C14.
  */
-export interface IOwnerServiceListingSummary {
-  readonly id: string;
-  readonly title: string;
-  readonly category: TServiceCategory;
-  readonly status: TServiceListingStatus;
-  /** Milliseconds since epoch. */
-  readonly updatedAt: number;
-  readonly publishedAt?: number;
+export function getServiceDetailHref(id: string): string {
+  return `/marketplace/services/${encodeURIComponent(id)}`;
+}
+
+/**
+ * Gates every "View listing" link in owner management. C14 flips this to
+ * `true` when `/marketplace/services/[serviceId]` exists, so owners are never
+ * sent to a missing page.
+ */
+export const SERVICE_DETAIL_ROUTE_AVAILABLE: boolean = false;
+
+/** The backend `AppError` code (`BAD_REQUEST`, `NOT_FOUND`, …), when there is one. */
+export function getServiceListingErrorCode(error: unknown): string | null {
+  if (!(error instanceof ConvexError)) return null;
+  const data: unknown = error.data;
+  if (typeof data === "object" && data !== null && "code" in data) {
+    const code = (data as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return null;
+}
+
+/**
+ * Turns a failed listing call into a message for the owner. Backend
+ * `ConvexError` payloads (e.g. "Title must be…", "Complete onboarding…") win
+ * over the transport message, which wraps them in request metadata.
+ */
+export function getServiceListingErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ConvexError) {
+    const data: unknown = error.data;
+    if (typeof data === "string" && data.trim()) return data.trim();
+    if (typeof data === "object" && data !== null && "message" in data) {
+      const message = (data as { message?: unknown }).message;
+      if (typeof message === "string" && message.trim()) return message.trim();
+    }
+  }
+  return getReadableErrorMessage(error, fallback);
 }

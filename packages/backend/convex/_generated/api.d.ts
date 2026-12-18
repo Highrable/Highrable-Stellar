@@ -87,6 +87,8 @@ import type * as revisions_mutations from "../revisions/mutations.js";
 import type * as revisions_queries from "../revisions/queries.js";
 import type * as service_listings from "../service_listings.js";
 import type * as service_listings_actions from "../service_listings/actions.js";
+import type * as service_listings_auth from "../service_listings/auth.js";
+import type * as service_listings_mutations from "../service_listings/mutations.js";
 import type * as service_listings_queries from "../service_listings/queries.js";
 import type * as sync from "../sync.js";
 import type * as syncMutations from "../syncMutations.js";
@@ -112,7 +114,12 @@ import type * as work_submissions from "../work_submissions.js";
 import type * as work_submissions_helpers from "../work_submissions/helpers.js";
 import type * as work_submissions_mutations from "../work_submissions/mutations.js";
 import type * as work_submissions_queries from "../work_submissions/queries.js";
-import type { ApiFromModules, FilterApi, FunctionReference } from "convex/server";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
 
 declare const fullApi: ApiFromModules<{
   "_shared/adminAuth": typeof _shared_adminAuth;
@@ -194,6 +201,8 @@ declare const fullApi: ApiFromModules<{
   "revisions/queries": typeof revisions_queries;
   service_listings: typeof service_listings;
   "service_listings/actions": typeof service_listings_actions;
+  "service_listings/auth": typeof service_listings_auth;
+  "service_listings/mutations": typeof service_listings_mutations;
   "service_listings/queries": typeof service_listings_queries;
   sync: typeof sync;
   syncMutations: typeof syncMutations;
@@ -229,7 +238,10 @@ declare const fullApi: ApiFromModules<{
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>;
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
 
 /**
  * A utility for referencing Convex functions in your app's internal API.
@@ -239,7 +251,10 @@ export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "publ
  * const myFunctionReference = internal.myModule.myFunction;
  * ```
  */
-export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>;
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
 
 export declare const components: {
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;

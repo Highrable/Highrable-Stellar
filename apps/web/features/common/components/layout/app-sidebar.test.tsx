@@ -14,9 +14,10 @@ const otherWallet = `G${"B".repeat(55)}`;
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/disputes/case-1",
 }));
-vi.mock("@/features/mode", () => ({
-  useAppMode: () => ({ mode: "client" }),
-}));
+vi.mock("@/features/mode", async () => {
+  const { getActiveNavHref } = await import("@/features/mode/mode-config");
+  return { getActiveNavHref, useAppMode: () => ({ mode: "client" }) };
+});
 vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
   useHighrableWalletIdentity: () => ({ activeWalletMode: "external_wallet", isConnected: true }),
 }));

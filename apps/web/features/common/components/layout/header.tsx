@@ -2,7 +2,7 @@
 
 import { WalletConnectTrigger } from "@/core/wallet/components/wallet-connect-trigger";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
-import { MODE_NAVIGATION, useAppMode } from "@/features/mode";
+import { MODE_NAVIGATION, getActiveNavHref, useAppMode } from "@/features/mode";
 import { ThemeToggle } from "@repo/ui/components/highrable/theme-toggle";
 import {
   Breadcrumb,
@@ -26,9 +26,9 @@ export function Header({ showSidebarToggle }: { readonly showSidebarToggle: bool
   const walletIdentity = useHighrableWalletIdentity();
   const { mode } = useAppMode();
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
-  const activeItem = MODE_NAVIGATION[mode].find(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
+  const navigation = MODE_NAVIGATION[mode];
+  const activeHref = getActiveNavHref(navigation, pathname);
+  const activeItem = navigation.find((item) => item.href === activeHref);
   const pageLabel = isAdminRoute
     ? pathname.startsWith("/admin/disputes")
       ? "Disputes"

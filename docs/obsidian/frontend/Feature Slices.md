@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -25,12 +25,12 @@ The public route and Convex request are planned for C14 and C16.
 | `jobs` | Job browsing/listing surface. | `jobs-page.tsx` |
 | `landing-v3` | Current marketing/landing page: a single-column deck that snaps one full screen per scroll (one pinned stage that crossfades from the hero through five strengths on one still phone, then to how it works and the final invitation; only the footer scrolls). | `landing-v3-page.tsx`, `components/v3-deck.tsx`, `components/v3-stage.tsx`, `components/phone-screens.tsx` |
 | `marketplace` | Marketplace, job detail, application, escrow and sync hooks. | `marketplace-page.tsx`, `job-detail-page.tsx`, hooks |
-| `mode` | App-wide Freelancer/Client mode: provider, header switch, banner, `ModeGate`/`ModeOnly`, per-mode navigation. | `mode-provider.tsx`, `mode-config.ts`, `mode-gate.tsx` |
+| `mode` | App-wide Freelancer/Client mode: provider, header switch, banner, `ModeGate`/`ModeOnly`, per-mode navigation (freelancer: Find Work, My Work, My Services, Disputes). `getActiveNavHref` picks the most specific matching href, so the sidebar and header breadcrumb mark only `/dashboard/services` there, not `/dashboard` too (the admin nav uses it the same way). Mode is presentation only; it grants no access. | `mode-provider.tsx`, `mode-config.ts`, `mode-gate.tsx` |
 | `newsfeed` | Verified-session social feed, post/repost composer, expiring showcases, and media editing. | `newsfeed-page.tsx`, `composer.tsx`, `stories.tsx`, `image-editor.tsx` |
 | `onboarding` | Wallet-linked profile setup and avatar upload. | `onboarding-page.tsx` |
 | `post-job` | Job creation UI. | `post-job-page.tsx` |
 | `proof` | Public escrow proof page and status/timeline/reputation display. | `escrow-proof-page.tsx` |
-| `services` | Owner service listing form and management view structure (Sprint 2 C03). Props-driven and not connected to Convex yet: no route, schema or functions; C08 wires it. Field contract and limits live in `lib/listing-fields.ts`. | `components/service-listing-form.tsx`, `components/service-management-view.tsx`, `lib/listing-fields.ts` |
+| `services` | Owner service management at `/dashboard/services` (Sprint 2 C03 view/form, C08 Convex wiring). `ServiceManagementPage` wraps `<SocialSession>` and maps wallet identity + session token + list state onto the props-only view. `useOwnedServiceListings` pages the C02 `listOwnedListings` action (20 rows, `continueCursor` load-more) and keys all results, cursors and pending responses to `walletType:walletAddress`: an account change resets during render and late responses from the old account are dropped. Edit loads use `getOwnedListingForEdit` (`null` → unavailable notice); saves use `createServiceListingDraft` / `updateOwnedServiceListing`, keep the form input on failure and show `ConvexError` messages via `getServiceListingErrorMessage`. Row type is derived from `TListOwnedServiceListingsResult`. C09 publication controls: rows call `publishOwnedServiceListing` / `unpublishOwnedServiceListing` one at a time (saves and publication calls lock each other). `setListingStatus` shows the confirmed status at once and `refresh()` then replaces the row with server truth. A publish `BAD_REQUEST` (read with `getServiceListingErrorCode`) offers Edit service. The published "View listing" link uses `getServiceDetailHref` and is hidden while `SERVICE_DETAIL_ROUTE_AVAILABLE` is `false` (C14 flips it). | `components/service-management-page.tsx`, `hooks/use-owned-service-listings.ts`, `components/service-listing-form.tsx`, `components/service-management-view.tsx`, `lib/listing-fields.ts` |
 | `talent` | Planned directory presentation only. | `talent-page.tsx` |
 | `work-agreements` | Agreement review and agreement UI. | `components.tsx`, `lib/agreement-status.ts`, index exports |
 | `work-submissions` | Delivery/proof UI. | `index.ts` and consuming surfaces |

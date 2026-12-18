@@ -87,6 +87,8 @@ import type * as revisions_mutations from "../revisions/mutations.js";
 import type * as revisions_queries from "../revisions/queries.js";
 import type * as service_listings from "../service_listings.js";
 import type * as service_listings_actions from "../service_listings/actions.js";
+import type * as service_listings_auth from "../service_listings/auth.js";
+import type * as service_listings_mutations from "../service_listings/mutations.js";
 import type * as service_listings_queries from "../service_listings/queries.js";
 import type * as sync from "../sync.js";
 import type * as syncMutations from "../syncMutations.js";
@@ -199,6 +201,8 @@ declare const fullApi: ApiFromModules<{
   "revisions/queries": typeof revisions_queries;
   service_listings: typeof service_listings;
   "service_listings/actions": typeof service_listings_actions;
+  "service_listings/auth": typeof service_listings_auth;
+  "service_listings/mutations": typeof service_listings_mutations;
   "service_listings/queries": typeof service_listings_queries;
   sync: typeof sync;
   syncMutations: typeof syncMutations;

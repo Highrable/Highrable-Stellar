@@ -24,6 +24,12 @@ export type TListPublishedServiceListingsArgs = FunctionArgs<
 export type TListPublishedServiceListingsResult = FunctionReturnType<
   typeof api.service_listings.listPublishedListings
 >;
+export type TGetPublishedServiceListingArgs = FunctionArgs<
+  typeof api.service_listings.getPublishedListing
+>;
+export type TGetPublishedServiceListingResult = FunctionReturnType<
+  typeof api.service_listings.getPublishedListing
+>;
 export type TGetOwnedServiceListingForEditArgs = FunctionArgs<
   typeof api.service_listings.getOwnedListingForEdit
 >;

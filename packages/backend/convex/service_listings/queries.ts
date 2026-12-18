@@ -3,7 +3,7 @@ import { v } from "convex/values";
 
 import { internalQuery, query } from "../_generated/server";
 import { BadRequestError, ForbiddenError } from "../_shared/errors";
-import { findUserByWallet, sanitizeUserWalletAddress } from "../users/helpers";
+import { findUserByWallet, resolveAvatarUrl, sanitizeUserWalletAddress } from "../users/helpers";
 import { serviceListingCategoryValidator } from "./schema";
 
 const MAX_PAGE_SIZE = 50;
@@ -54,6 +54,44 @@ export const listPublishedListings = query({
         category,
         ...(publishedAt === undefined ? {} : { publishedAt }),
       })),
+    };
+  },
+});
+
+export const getPublishedListing = query({
+  args: { listingId: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      _id: v.id("serviceListings"),
+      title: v.string(),
+      description: v.string(),
+      category: serviceListingCategoryValidator,
+      freelancer: v.object({
+        displayName: v.string(),
+        avatarUrl: v.optional(v.string()),
+      }),
+    }),
+  ),
+  handler: async (ctx, { listingId }) => {
+    const normalizedId = ctx.db.normalizeId("serviceListings", listingId);
+    if (!normalizedId) return null;
+
+    const listing = await ctx.db.get(normalizedId);
+    if (!listing || listing.status !== "published") return null;
+
+    const freelancer = await ctx.db.get(listing.ownerId);
+    const avatarUrl = await resolveAvatarUrl(ctx, freelancer);
+
+    return {
+      _id: listing._id,
+      title: listing.title,
+      description: listing.description,
+      category: listing.category,
+      freelancer: {
+        displayName: freelancer?.name?.trim() || "Highrable participant",
+        ...(avatarUrl === undefined ? {} : { avatarUrl }),
+      },
     };
   },
 });

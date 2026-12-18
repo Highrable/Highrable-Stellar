@@ -64,6 +64,8 @@ The public mutations use the same signed server token and resolve its subject to
 
 `api.service_listings.listPublishedListings` is a guest-accessible, read-only query and does not require a session. It reads only rows whose status is `published`, using the publication-time browse indexes or the title search index, with an optional category filter. Search text is trimmed; blank search uses browse order. Results expose only `_id`, `title`, `category`, and optional `publishedAt`, with Convex pagination metadata. Owner IDs and descriptions remain outside this discovery response.
 
+`api.service_listings.getPublishedListing` is also a guest-accessible read-only query. Its string route ID is normalized against `serviceListings` before lookup; malformed, wrong-table, missing, draft, and unpublished IDs return `null`. It checks publication before resolving the owner and returns only `_id`, `title`, `description`, `category`, and `freelancer: { displayName, avatarUrl? }`. `displayName` uses the professional `users.name` or `Highrable participant`; `avatarUrl` is resolved through the existing storage-aware helper. The return validator constrains this public detail payload. C14 owns the frontend detail route.
+
 ## Public Convex limitation
 
 The session cookie is not automatically attached as Convex identity for all public mutations. Several public mutations accept a `walletAddress`/`clientWallet`/`freelancerWallet` argument and compare it to stored participants. Source comments mark these as TODOs for signed-session replacement. This is a known authorization limitation.

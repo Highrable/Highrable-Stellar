@@ -60,6 +60,10 @@ The public mutations use the same signed server token and resolve its subject to
 
 `publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
 
+## Public service listing discovery
+
+`api.service_listings.listPublishedListings` is a guest-accessible, read-only query and does not require a session. It reads only rows whose status is `published`, using the publication-time browse indexes or the title search index, with an optional category filter. Search text is trimmed; blank search uses browse order. Results expose only `_id`, `title`, `category`, and optional `publishedAt`, with Convex pagination metadata. Owner IDs and descriptions remain outside this discovery response.
+
 ## Public Convex limitation
 
 The session cookie is not automatically attached as Convex identity for all public mutations. Several public mutations accept a `walletAddress`/`clientWallet`/`freelancerWallet` argument and compare it to stored participants. Source comments mark these as TODOs for signed-session replacement. This is a known authorization limitation.

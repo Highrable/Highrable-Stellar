@@ -18,6 +18,12 @@ export type TListOwnedServiceListingsArgs = FunctionArgs<
 export type TListOwnedServiceListingsResult = FunctionReturnType<
   typeof api.service_listings.listOwnedListings
 >;
+export type TListPublishedServiceListingsArgs = FunctionArgs<
+  typeof api.service_listings.listPublishedListings
+>;
+export type TListPublishedServiceListingsResult = FunctionReturnType<
+  typeof api.service_listings.listPublishedListings
+>;
 export type TGetOwnedServiceListingForEditArgs = FunctionArgs<
   typeof api.service_listings.getOwnedListingForEdit
 >;

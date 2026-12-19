@@ -110,7 +110,7 @@ beforeEach(() => {
   vi.stubEnv("NEWSFEED_SESSION_SECRET", SESSION_SECRET);
 });
 
-describe("C15 persisted service inquiries", () => {
+describe("service inquiry persistence", () => {
   it.each([
     {
       client: "an external-wallet client",
@@ -142,22 +142,39 @@ describe("C15 persisted service inquiries", () => {
     expect(await inquirySnapshot(f.t)).toHaveLength(1);
   });
 
-  it("returns the existing inquiry ID for repeat and concurrent requests", async () => {
-    const f = await fixture();
-    const args = { sessionToken: f.externalClientToken, listingId: f.listingId };
-    const firstId = await f.t.mutation(api.service_listings.requestServiceListing, args);
+  it.each([
+    { client: "external-wallet", tokenKey: "externalClientToken", clientKey: "externalClientId" },
+    { client: "passkey", tokenKey: "passkeyClientToken", clientKey: "passkeyClientId" },
+  ] as const)(
+    "creates one inquiry for concurrent $client requests before the first write",
+    async ({ tokenKey, clientKey }) => {
+      const f = await fixture();
+      const args = { sessionToken: f[tokenKey], listingId: f.listingId };
+      const concurrentIds = await Promise.all([
+        f.t.mutation(api.service_listings.requestServiceListing, args),
+        f.t.mutation(api.service_listings.requestServiceListing, args),
+        f.t.mutation(api.service_listings.requestServiceListing, args),
+      ]);
 
-    await expect(f.t.mutation(api.service_listings.requestServiceListing, args)).resolves.toBe(
-      firstId,
-    );
-    const concurrentIds = await Promise.all([
-      f.t.mutation(api.service_listings.requestServiceListing, args),
-      f.t.mutation(api.service_listings.requestServiceListing, args),
-    ]);
+      expect(new Set(concurrentIds).size).toBe(1);
+      const [inquiryId] = concurrentIds;
+      const beforeRetry = await inquirySnapshot(f.t);
+      expect(beforeRetry).toHaveLength(1);
+      expect(beforeRetry[0]).toMatchObject({
+        _id: inquiryId,
+        listingId: f.listingId,
+        clientId: f[clientKey],
+        freelancerId: f.ownerId,
+        status: "open",
+      });
 
-    expect(concurrentIds).toEqual([firstId, firstId]);
-    expect(await inquirySnapshot(f.t)).toHaveLength(1);
-  });
+      vi.setSystemTime(Date.now() + 60_000);
+      await expect(f.t.mutation(api.service_listings.requestServiceListing, args)).resolves.toBe(
+        inquiryId,
+      );
+      expect(await inquirySnapshot(f.t)).toStrictEqual(beforeRetry);
+    },
+  );
 
   it("creates separate inquiries for different clients or listings", async () => {
     const f = await fixture();
@@ -177,11 +194,41 @@ describe("C15 persisted service inquiries", () => {
     ]);
 
     expect(new Set(ids).size).toBe(3);
-    expect(await inquirySnapshot(f.t)).toHaveLength(3);
+    const inquiries = await inquirySnapshot(f.t);
+    expect(inquiries).toHaveLength(3);
+    expect(inquiries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          _id: ids[0],
+          listingId: f.listingId,
+          clientId: f.externalClientId,
+          freelancerId: f.ownerId,
+          status: "open",
+        }),
+        expect.objectContaining({
+          _id: ids[1],
+          listingId: f.listingId,
+          clientId: f.passkeyClientId,
+          freelancerId: f.ownerId,
+          status: "open",
+        }),
+        expect.objectContaining({
+          _id: ids[2],
+          listingId: f.secondListingId,
+          clientId: f.externalClientId,
+          freelancerId: f.secondOwnerId,
+          status: "open",
+        }),
+      ]),
+    );
   });
 
-  it("rejects unusable sessions without creating inquiries", async () => {
+  it("rejects unusable sessions without changing existing inquiries", async () => {
     const f = await fixture();
+    await f.t.mutation(api.service_listings.requestServiceListing, {
+      sessionToken: f.externalClientToken,
+      listingId: f.listingId,
+    });
     const invalidSessions = [
       undefined,
       " ",
@@ -209,8 +256,13 @@ describe("C15 persisted service inquiries", () => {
     }
   });
 
-  it("requires onboarding and forbids self-requests without creating inquiries", async () => {
+  it("requires onboarding and forbids self-requests without changing existing inquiries", async () => {
     const f = await fixture();
+    await f.t.mutation(api.service_listings.requestServiceListing, {
+      sessionToken: f.passkeyClientToken,
+      listingId: f.secondListingId,
+    });
+    const before = await inquirySnapshot(f.t);
     await expectRequestError(
       f.t.mutation(api.service_listings.requestServiceListing, {
         sessionToken: f.incompleteClientToken,
@@ -227,11 +279,15 @@ describe("C15 persisted service inquiries", () => {
       "FORBIDDEN",
       "You cannot request your own service listing.",
     );
-    expect(await inquirySnapshot(f.t)).toEqual([]);
+    expect(await inquirySnapshot(f.t)).toStrictEqual(before);
   });
 
-  it("uses one NOT_FOUND result for missing, draft, and unpublished listings", async () => {
+  it("uses one NOT_FOUND result for missing, draft, and unpublished listings without changing inquiries", async () => {
     const f = await fixture();
+    await f.t.mutation(api.service_listings.requestServiceListing, {
+      sessionToken: f.externalClientToken,
+      listingId: f.listingId,
+    });
     const unpublishedId = await f.t.run(async (ctx) => {
       const id = await ctx.db.insert("serviceListings", {
         ownerId: f.ownerId,
@@ -262,18 +318,23 @@ describe("C15 persisted service inquiries", () => {
     }
   });
 
-  it("rejects malformed and wrong-table IDs without creating inquiries", async () => {
+  it("rejects malformed and wrong-table IDs without changing existing inquiries", async () => {
     const f = await fixture();
+    await f.t.mutation(api.service_listings.requestServiceListing, {
+      sessionToken: f.externalClientToken,
+      listingId: f.listingId,
+    });
     const invalidIds = ["malformed", f.ownerId] as unknown as Id<"serviceListings">[];
 
     for (const listingId of invalidIds) {
+      const before = await inquirySnapshot(f.t);
       await expect(
         f.t.mutation(api.service_listings.requestServiceListing, {
           sessionToken: f.externalClientToken,
           listingId,
         }),
       ).rejects.toThrow();
-      expect(await inquirySnapshot(f.t)).toEqual([]);
+      expect(await inquirySnapshot(f.t)).toStrictEqual(before);
     }
   });
 

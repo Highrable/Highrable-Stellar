@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
     results: [] as unknown[],
     status: "Exhausted" as TStatus,
     throwError: false,
+    /**
+     * When set, results are derived from the query args like the C11 contract:
+     * exact category match, case-insensitive title substring match.
+     */
+    catalog: null as null | { title: string; category: string }[],
   },
   loadMore: vi.fn(),
   usePaginatedQuery: vi.fn(),
@@ -24,8 +29,16 @@ vi.mock("convex/react", () => ({
   usePaginatedQuery: (...args: unknown[]) => {
     mocks.usePaginatedQuery(...args);
     if (mocks.state.throwError) throw new Error("network down");
+    const { search, category } = (args[1] ?? {}) as { search?: string; category?: string };
+    const results = mocks.state.catalog
+      ? mocks.state.catalog.filter(
+          (listing) =>
+            (category === undefined || listing.category === category) &&
+            (search === undefined || listing.title.toLowerCase().includes(search.toLowerCase())),
+        )
+      : mocks.state.results;
     return {
-      results: mocks.state.results,
+      results,
       status: mocks.state.status,
       isLoading: mocks.state.status === "LoadingFirstPage" || mocks.state.status === "LoadingMore",
       loadMore: mocks.loadMore,
@@ -83,6 +96,7 @@ beforeEach(() => {
   mocks.state.results = [];
   mocks.state.status = "Exhausted";
   mocks.state.throwError = false;
+  mocks.state.catalog = null;
   mocks.loadMore.mockReset();
   mocks.usePaginatedQuery.mockReset();
 });
@@ -207,6 +221,138 @@ describe("ServiceDiscoveryPage", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("link", { name: "Logo design" })).toBeTruthy();
+    consoleError.mockRestore();
+  });
+});
+
+describe("ServiceDiscoveryPage regressions (C18)", () => {
+  const CATALOG = [
+    row("listing-1", "Logo design", { category: "design" }),
+    row("listing-2", "Brand book", { category: "design" }),
+    row("listing-3", "Logo API integration", { category: "development" }),
+    row("listing-4", "Blog writing", { category: "writing" }),
+  ];
+  const ALL_TITLES = CATALOG.map((listing) => listing.title);
+
+  function renderedTitles() {
+    const list = screen.queryByRole("list", { name: "Services" });
+    if (!list) return [];
+    return within(list)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+  }
+
+  function headerClearButtons() {
+    return screen.queryAllByRole("button", { name: "Clear Filters" });
+  }
+
+  beforeEach(() => {
+    mocks.state.catalog = CATALOG;
+  });
+
+  it("narrows the rendered results by search and category together", () => {
+    render(<ServiceDiscoveryPage />);
+    expect(renderedTitles()).toEqual(ALL_TITLES);
+
+    fireEvent.change(categorySelect(), { target: { value: "design" } });
+    expect(renderedTitles()).toEqual(["Logo design", "Brand book"]);
+    expect(screen.getByText("2 services shown")).toBeTruthy();
+
+    typeSearch("logo");
+    expect(lastArgs()).toEqual({ search: "logo", category: "design" });
+    expect(renderedTitles()).toEqual(["Logo design"]);
+    expect(screen.getByText("1 service shown")).toBeTruthy();
+
+    fireEvent.change(categorySelect(), { target: { value: "all" } });
+    expect(lastArgs()).toEqual({ search: "logo" });
+    expect(renderedTitles()).toEqual(["Logo design", "Logo API integration"]);
+    expect(screen.getByText("2 services shown")).toBeTruthy();
+  });
+
+  it("resets every filter from the header Clear Filters while results are showing", () => {
+    render(<ServiceDiscoveryPage />);
+    fireEvent.change(categorySelect(), { target: { value: "design" } });
+    typeSearch("logo");
+    expect(renderedTitles()).toEqual(["Logo design"]);
+
+    const buttons = headerClearButtons();
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+
+    expect(lastArgs()).toEqual({});
+    expect(searchInput().value).toBe("");
+    expect(categorySelect().value).toBe("all");
+    expect(renderedTitles()).toEqual(ALL_TITLES);
+    expect(screen.getByText("4 services shown")).toBeTruthy();
+    expect(headerClearButtons()).toHaveLength(0);
+  });
+
+  it("cancels a pending search when filters are cleared before the debounce fires", () => {
+    render(<ServiceDiscoveryPage />);
+    fireEvent.change(searchInput(), { target: { value: "logo" } });
+    expect(headerClearButtons()).toHaveLength(1);
+
+    fireEvent.click(headerClearButtons()[0]!);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(lastArgs()).toEqual({});
+    expect(
+      mocks.usePaginatedQuery.mock.calls.some(
+        ([, args]) => (args as Record<string, unknown>).search !== undefined,
+      ),
+    ).toBe(false);
+    expect(searchInput().value).toBe("");
+    expect(renderedTitles()).toEqual(ALL_TITLES);
+    expect(headerClearButtons()).toHaveLength(0);
+  });
+
+  it("does not treat a whitespace-only search as a filter", () => {
+    mocks.state.catalog = [];
+    render(<ServiceDiscoveryPage />);
+
+    typeSearch("   ");
+    expect(lastArgs()).toEqual({});
+    expect(headerClearButtons()).toHaveLength(0);
+    expect(screen.getByText("No Services Published Yet")).toBeTruthy();
+    expect(screen.queryByText("No Services Match These Filters")).toBeNull();
+  });
+
+  it("shows the filtered empty state for a search-only or category-only miss", () => {
+    render(<ServiceDiscoveryPage />);
+
+    typeSearch("zzz");
+    expect(lastArgs()).toEqual({ search: "zzz" });
+    expect(screen.getByText("No Services Match These Filters")).toBeTruthy();
+    expect(screen.queryByText("No Services Published Yet")).toBeNull();
+
+    // Header button plus the empty-state action; use the empty-state one.
+    const buttons = headerClearButtons();
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(lastArgs()).toEqual({});
+    expect(searchInput().value).toBe("");
+    expect(renderedTitles()).toEqual(ALL_TITLES);
+
+    fireEvent.change(categorySelect(), { target: { value: "other" } });
+    expect(lastArgs()).toEqual({ category: "other" });
+    expect(screen.getByText("No Services Match These Filters")).toBeTruthy();
+    expect(renderedTitles()).toEqual([]);
+  });
+
+  it("clears a load error when a filter changes, without Retry", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.state.throwError = true;
+    render(<ServiceDiscoveryPage />);
+    expect(screen.getByRole("alert").textContent).toContain("Could not load services.");
+
+    mocks.state.throwError = false;
+    fireEvent.change(categorySelect(), { target: { value: "design" } });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(lastArgs()).toEqual({ category: "design" });
+    expect(renderedTitles()).toEqual(["Logo design", "Brand book"]);
     consoleError.mockRestore();
   });
 });

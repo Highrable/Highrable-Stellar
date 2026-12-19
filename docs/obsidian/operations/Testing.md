@@ -8,6 +8,14 @@ source_of_truth: repository
 
 # Testing
 
+## Sprint 2 service requests
+
+Run `pnpm --filter web test features/services` for public detail, discovery, management and request interactions.
+The C19 request suite mounts `ServiceDetailPage` inside `SocialSessionProvider` with simulated wallet, passkey, session transport and Convex responses.
+It checks verification, duplicate submission prevention, safe retry, the returned inquiry ID, access errors and late results after account changes, disconnects, navigation or unpublishing.
+Run `pnpm --filter @repo/backend test c15.inquiries` separately to check persistence and authorization in the local Convex harness.
+Live wallet and deployment checks remain separate.
+
 ## GitHub Actions CI
 
 `.github/workflows/ci.yml` runs on pushes to every branch, including merge commits on the target branch, and when pull requests are opened, reopened, or updated. Updating an open pull request by pushing to its branch can create both a push run and a pull request run. Each event can finish independently when commits arrive close together.

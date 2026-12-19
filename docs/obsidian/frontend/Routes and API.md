@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-11-24
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -15,10 +15,13 @@ source_of_truth: repository
 | `/` | `app/page.tsx`, landing-v3 | Implemented |
 | `/home` | Alternate landing-v3 route | Implemented |
 | `/marketplace` | Marketplace browsing, safety sorting, and applications | Implemented |
+| `/marketplace/services` | `app/marketplace/services/page.tsx` → `ServiceDiscoveryPage`: public service browse and title search with a category filter, Clear Filters, 12-row load-more pages, and loading/empty/error-with-Retry states (Sprint 2 C13). Guest-accessible (public marketplace shell); reads the C11 `listPublishedListings` query, which enforces visibility. Cards link to `/marketplace/services/{id}` (`getServiceDetailHref`). Cross-linked with `/marketplace` ("Browse Services" / "Browse jobs"). | Implemented, indexed (sitemap) |
 | `/jobs` | Legacy alias for marketplace browsing | Redirects to `/marketplace` |
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |
 | `/post-job` | Job creation | Implemented |
 | `/dashboard` | Client/freelancer/admin dashboard modes | Implemented |
+| `/marketplace/services/[serviceId]` | `ServiceDetailPage` subscribes to `getPublishedListing` for guests and connected users. Invalid, missing and hidden listings share one unavailable state. Query failures offer a retry. Verified users can request a service and receive the saved inquiry ID without funding escrow. Analytics records the route template for views and referrers. | Implemented |
+| `/dashboard/services` | `app/dashboard/services/page.tsx` → `ServiceManagementPage`: owner service listing list, draft creation and edit (Sprint 2 C08). Needs a connected wallet, completed onboarding (route guard) and a verified social session; Convex derives the owner from the session token. C09 adds per-row Publish/Unpublish and the freelancer "My Services" nav entry. The published-listing link targets `/marketplace/services/{id}` on published rows and in the publish confirmation. | Implemented, noindex |
 | `/onboarding` | Wallet-linked profile onboarding | Implemented |
 | `/freelancers/[walletAddress]` | Public freelancer profile | Implemented |
 | `/clients/[walletAddress]` | Public client trust profile | Implemented |

@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-10-15
+last_updated: 2026-12-18
 source_of_truth: repository
 ---
 
@@ -49,6 +49,22 @@ profile draft saved → registry read/reconciliation → transaction pending
 | `users.onboardingCompletedAt` present | New signup completion is durable. Existing completed values are preserved and are not gated on registry configuration. |
 
 The internal mirror mutation is idempotent for the same on-chain timestamp and rejects a conflicting timestamp or scope. Client transaction callbacks never create registry mirror rows.
+
+## Service listings
+
+The stored statuses are `draft` and `published`. C06 implements draft creation and owner edits. C07 implements the owner-only transitions between them.
+
+| Operation | Required actor/state | Stored result |
+| --- | --- | --- |
+| Create draft | Verified session resolves to an existing user with completed onboarding | New owner-bound `draft` with matching `createdAt` and `updatedAt`. |
+| Edit draft or published | Verified session resolves to the stored owner | Patch title, description, category, and `updatedAt`. Preserve status and publication time. |
+| Publish draft | Verified session resolves to the stored owner and stored text passes validation | Set `status` to `published` and set `publishedAt` and `updatedAt` to the same server timestamp. |
+| Unpublish published | Verified session resolves to the stored owner | Set `status` to `draft`, remove `publishedAt`, and set `updatedAt` to the server timestamp. |
+| Repeat publish or unpublish in the requested state | Verified session resolves to the stored owner | Return the current status and listing ID without a write. |
+
+Each publication mutation checks ownership, reads status, and applies its transition in one Convex transaction. Publishing applies the C06 validation rules to stored text after trimming both fields and collapsing title whitespace. A valid title has 5–80 characters and a valid description has 20–2,000 characters. Both transitions preserve stored content, the listing ID, the owner, and the creation time. Republishing records a fresh publication timestamp. [Convex patch behavior](https://docs.convex.dev/database/writing-data#updating-existing-documents) · [Convex transaction atomicity](https://docs.convex.dev/database/advanced/occ)
+
+`serviceInquiries` starts at status `open`. C15's signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing, rejects self-requests, and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. It checks publication before the pair index, so an inquiry cannot be newly requested while the listing is a draft; an existing inquiry survives unpublish and is reused after republish. Rejected calls do not write an inquiry.
 
 ## Work agreements
 

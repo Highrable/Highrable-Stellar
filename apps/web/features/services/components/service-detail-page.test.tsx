@@ -8,6 +8,16 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const query = vi.hoisted(() => vi.fn<() => TGetPublishedServiceListingResult | undefined>());
+vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
+  useHighrableWalletIdentity: () => ({ isConnected: false }),
+}));
+vi.mock("@/core/wallet/components/wallet-connect-trigger", () => ({
+  WalletConnectTrigger: ({ label }: { label: string }) => <button type="button">{label}</button>,
+}));
+vi.mock("@/features/newsfeed/session", () => ({
+  SocialSession: ({ children }: { children: React.ReactNode }) => children,
+  useSocialSession: () => ({ token: "" }),
+}));
 vi.mock("convex/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("convex/react")>()),
   useQuery: query,
@@ -45,6 +55,7 @@ describe("public service detail route", () => {
     expect(screen.getByText("Development")).toBeTruthy();
     expect(screen.getByText(/A written review/)).toBeTruthy();
     expect(screen.getByText("Mia Reyes")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Request this service" })).toBeTruthy();
 
     query.mockReturnValue(null);
     view.rerender(await ServiceDetailRoute({ params }));

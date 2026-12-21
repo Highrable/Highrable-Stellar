@@ -2,7 +2,7 @@
 type: reference
 area: backend
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -13,6 +13,7 @@ The names below are the current Convex function surface found in the domain modu
 | Domain | Main source | Representative functions | Notes |
 | --- | --- | --- | --- |
 | Service listings | `packages/backend/convex/service_listings/` | `listPublishedListings`, `getPublishedListing`, `listOwnedListings`, `getOwnedListingForEdit`, `createServiceListingDraft`, `updateOwnedServiceListing`, `publishOwnedServiceListing`, `unpublishOwnedServiceListing` | `listPublishedListings` is a guest-accessible query that browses newest published listings or searches titles, with an optional category filter and a public result projection. `getPublishedListing` normalizes a string route ID, returns only published details, and projects the listing content plus the freelancer's professional name and resolved optional avatar. Owner reads are public actions. The public mutations verify signed sessions and resolve the subject through the indexed user lookup. Creation requires completed onboarding. Edit and publication enforce stored ownership. Publish and unpublish return the same `listingId` and the resulting `status`, and authorized calls for the current state skip the write. |
+| Service inquiries | `packages/backend/convex/service_listings/mutations.ts` | `requestServiceListing` | Verifies the signed session, requires an onboarded client and a published listing, and rejects self-requests. Returns `Id<"serviceInquiries">` after reusing the indexed listing/client inquiry or inserting it as `open`. Frontend consumers derive the response type through `@repo/convex-client`. |
 | Jobs | `packages/backend/convex/jobs/` | `createJob`, `selectFreelancer`, `getJob`, `listOpenJobs`, `listMarketplaceJobs`, `listJobsByClient`, `listJobsByFreelancer` | Owns job lifecycle and client/freelancer association. |
 | Applications | `packages/backend/convex/applications/` | `applyToJob`, `applyToMilestone`, application list queries | Application acceptance feeds milestone/job assignment. |
 | Milestones | `packages/backend/convex/milestones/` | project/milestone creation, assign, continuation/replacement, escrow record creation/update | Handles ordered milestone projects and assignment gates. |
@@ -22,7 +23,7 @@ The names below are the current Convex function surface found in the domain modu
 | Revisions | `packages/backend/convex/revisions/` | set policy, request, submit, accept, cancel | Links review changes to agreements/submissions. |
 | Disputes | `packages/backend/convex/disputes/` | create, on-chain started/succeeded/failed, evidence/response/status/note, resolution records | Tracks review workflow and chain transaction phases. |
 | Cancellations | `packages/backend/convex/cancellations/` | create, withdraw, respond, approve, on-chain phases, expire, notification | Separate cancellation request flow with audit events. |
-| Collaboration | `packages/backend/convex/conversations/`, `attachments.ts` | conversation/message/read functions, attachment upload/access functions | Participant-scoped communication and file access metadata. |
+| Collaboration | `packages/backend/convex/conversations/`, `attachments.ts` | conversation/message/read functions, attachment upload/access functions | Participant-scoped communication and file access metadata. The validators for `getConversationByParent`, `getOrCreateConversationForParent`, and internal `sendSystemMessage` reject `service_inquiry` until C06 adds inquiry participant authorization. |
 | Deadlines | `packages/backend/convex/deadlines/` | deadline/reminder queries and `scanUpcomingDeadlines` | Scanner creates reminder/notification state; see [[backend/Sync and Scheduled Jobs]]. |
 | Notifications | `packages/backend/convex/deadlines/` and `notifications` schema | reminder and notification mutations/queries | Notification types are schema-backed; delivery integrations are separate concerns. |
 | Users/profiles | `packages/backend/convex/users/`, `profiles.ts` | user lookup/update/profile functions | Wallet-linked role/profile data; some mutation auth TODOs remain. |

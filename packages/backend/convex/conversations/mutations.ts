@@ -19,11 +19,11 @@ import {
   upsertConversationParticipant,
   validateMessagePayload,
 } from "./helpers";
-import { conversationParentTypeValidator, messageEventTypeValidator } from "./schema";
+import { conversationParentArgumentValidator, messageEventTypeValidator } from "./schema";
 
 export const getOrCreateConversationForParent = mutation({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: conversationParentArgumentValidator,
     parentId: v.string(),
     sessionToken: v.string(),
     title: v.optional(v.string()),
@@ -512,7 +512,7 @@ export const softDeleteMessage = mutation({
 
 export const sendSystemMessage = internalMutation({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: conversationParentArgumentValidator,
     parentId: v.string(),
     eventType: messageEventTypeValidator,
     body: v.optional(v.string()),

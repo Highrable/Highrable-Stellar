@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-22
+
+- **Sprint 2 Deliverable 2 C01 — Inquiry and chat schema contract.** Added four accepted inquiry statuses and the `service_inquiry` storage parent for conversations and messages, using the inquiry ID and existing `by_parent` index. The request mutation creates `open` inquiries and returns their IDs. C06 owns authorized inquiry chat access. The focused Convex suites pass 91 tests, and backend lint and backend, Convex client, and web type checks pass. See [[data/Convex Schema]], [[data/State Machines]], and [[backend/Domain Functions]].
 
 ## 2026-12-18
 

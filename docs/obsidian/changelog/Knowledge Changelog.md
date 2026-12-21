@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-21
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-21
+
+- **Deliverable 2 C02 — Request-success discussion link.** Added the shared `getServiceInquiryHref` formatter and the `/marketplace/services/inquiries/[inquiryId]` template, and a gated "Open private discussion" link on the request confirmation. The link stays hidden in production until C11. See [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].
 
 ## 2026-12-18
 

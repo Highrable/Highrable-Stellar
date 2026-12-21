@@ -2,7 +2,7 @@
 type: reference
 area: system
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-21
 source_of_truth: repository
 ---
 
@@ -98,7 +98,7 @@ This classification is based on current source, tests, manifests, deployment art
 - Complete file-content hashing for agreement source uploads and work-submission attachments.
 - A production-hardened, audited relayer and broader production operations around passkey fee sponsorship.
 - A live talent directory/search experience.
-- `apps/web/features/services` holds the owner form and management view structure. Convex supports verified owner reads, draft creation, edits, publication transitions, C11 public discovery, and C12 public detail reads. C08 connected the owner route (`/dashboard/services`) for list, create and edit, C09 added publish/unpublish controls and the freelancer "My Services" nav entry, and C13 added public discovery at `/marketplace/services` with the client "Browse Services" nav entry. C14 connects the public detail route at `/marketplace/services/[serviceId]`. C16 lets verified clients open or reuse an inquiry through C15.
+- `apps/web/features/services` holds the owner form and management view structure. Convex supports verified owner reads, draft creation, edits, publication transitions, C11 public discovery, and C12 public detail reads. C08 connected the owner route (`/dashboard/services`) for list, create and edit, C09 added publish/unpublish controls and the freelancer "My Services" nav entry, and C13 added public discovery at `/marketplace/services` with the client "Browse Services" nav entry. C14 connects the public detail route at `/marketplace/services/[serviceId]`. C16 lets verified clients open or reuse an inquiry through C15. Deliverable 2 C02 adds the shared inquiry route formatter and an "Open private discussion" link on the request confirmation. The link is gated behind `SERVICE_INQUIRY_ROUTE_AVAILABLE = false` and stays hidden in production until C11 enables it after the C09 route exists. Mocked web tests only.
 
 ## Known Technical Debt
 

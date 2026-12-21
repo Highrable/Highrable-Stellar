@@ -8,6 +8,14 @@ source_of_truth: repository
 
 # Testing
 
+## Sprint 2 service requests
+
+Run `pnpm --filter web test features/services` for public detail, discovery, management and request interactions.
+The C19 request suite mounts `ServiceDetailPage` inside `SocialSessionProvider` with simulated wallet, passkey, session transport and Convex responses.
+It checks verification, duplicate submission prevention, safe retry, the returned inquiry ID, access errors and late results after account changes, disconnects, navigation or unpublishing.
+Run `pnpm --filter @repo/backend test c15.inquiries` separately to check persistence and authorization in the local Convex harness.
+Live wallet and deployment checks remain separate.
+
 ## GitHub Actions CI
 
 `.github/workflows/ci.yml` runs on pushes to every branch, including merge commits on the target branch, and when pull requests are opened, reopened, or updated. Updating an open pull request by pushing to its branch can create both a push run and a pull request run. Each event can finish independently when commits arrive close together.
@@ -49,6 +57,10 @@ Dispute fixtures seed users, a client, an assigned freelancer, an unrelated wall
 The Deliverable 2 C02 extension adds parameterized parent/reason/wallet/status/event vocabulary checks, optional event-status fields, unknown/type/wrong-table rejection checks, `by_assignedAdmin_updatedAt` isolation and ordering, generated `api.disputes` export references, malformed public arguments with rejected-write preservation, participant present/missing/denied result shapes, and the legacy rejecting moderator-note/resolution placeholders. Working administrator APIs remain under `api.admin`.
 
 At the Deliverable 2 C02 checkpoint, the focused schema/index/API contract run passed 59 tests and the backend suite passed 154 tests across 10 files. The backend source and test TypeScript projects both type-check; local tests use deterministic in-memory Convex state and do not prove Stellar RPC execution, transaction signing/submission, deployed contract identity, or chain event ingestion.
+
+## Sprint 2 services web UI coverage
+
+C18: `pnpm --filter web test features/services` passes 70 tests across 7 files (12 new owner management and discovery regressions in `service-management-page.test.tsx` and `service-discovery-page.test.tsx`); web typecheck and lint (0 errors) pass. Mocked local UI evidence only.
 
 ## Deliverable 3 C02 participant API contract coverage
 

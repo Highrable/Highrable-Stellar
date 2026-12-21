@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-22
+
+- Sprint 2 Deliverable 2 C03 adds the private inquiry view and fixture tests for participant context, empty history, loading, unavailable and retry states. See [[frontend/Feature Slices]].
 
 ## 2026-12-18
 

@@ -8,6 +8,14 @@ source_of_truth: repository
 
 # Testing
 
+## Sprint 2 service requests
+
+Run `pnpm --filter web test features/services` for public detail, discovery, management and request interactions.
+The C19 request suite mounts `ServiceDetailPage` inside `SocialSessionProvider` with simulated wallet, passkey, session transport and Convex responses.
+It checks verification, duplicate submission prevention, safe retry, the returned inquiry ID, access errors and late results after account changes, disconnects, navigation or unpublishing.
+Run `pnpm --filter @repo/backend test c15.inquiries` separately to check persistence and authorization in the local Convex harness.
+Live wallet and deployment checks remain separate.
+
 ## GitHub Actions CI
 
 `.github/workflows/ci.yml` runs on pushes to every branch, including merge commits on the target branch, and when pull requests are opened, reopened, or updated. Updating an open pull request by pushing to its branch can create both a push run and a pull request run. Each event can finish independently when commits arrive close together.
@@ -40,11 +48,19 @@ The C02 backend harness uses `convex-test` with the real composed schema from `p
 
 C07 adds 15 cases for publish, unpublish, and republish on the same ID, including an external-wallet owner and a passkey owner without completed onboarding. It covers repeated and concurrent duplicate calls, C02 list and detail readback, controlled timestamps, and complete stored listing records. Rejection cases cover invalid stored text, malformed arguments, invalid sessions, missing IDs, and other owners' rows in both statuses. C10 adds 10 connected lifecycle and write-authorization cases. Both external-wallet and passkey owners create, edit in draft and published states, publish, unpublish, and republish the same listing. Invalid owner edits and unrelated-owner edit/publication attempts verify complete listing-table snapshots remain unchanged. C11 covers public browse and title search through the generated API, cursor pagination, category filtering in both modes, description-only exclusion, exact public projection including an absent optional timestamp, draft hiding, validation, and visibility changes through real C07 mutations. C12 exercises `getPublishedListing` through the generated API: exact guest projection, literal description, optional avatar, display-name fallback, hidden drafts, deleted/malformed/wrong-table IDs, argument validation, and publish/unpublish/republish visibility on the same ID. The harness uses local in-memory Convex state, signed token fixtures, and a controlled clock. Run `pnpm --filter @repo/backend exec vitest run tests/service-listings` for the focused suite, which passes 68 tests across seven files. The full backend suite passes 614 tests across 30 files. Backend lint, backend and Convex-client type checks, formatting, and `git diff --check` pass. These are local in-memory tests; they do not prove deployed Convex behavior.
 
+C15 implements the `requestServiceListing` mutation. C17 extends its regression coverage with concurrent initial requests for external-wallet and passkey clients, retries after advancing the clock, exact inquiry associations for different listing/client pairs, and complete inquiry-table snapshots around invalid-session, onboarding, self-request, unavailable-listing, and malformed-ID rejections. The unpublish/republish flow confirms the existing inquiry survives and its ID is reused. The focused service-listing suite passes 78 tests across eight files, and the full backend suite passes 624 tests across 31 files. Backend typecheck, lint, formatting, and `git diff --check` pass. The current local harness serializes top-level mutations, so concurrent calls verify overlap behavior within `convex-test`, not production contention. These signed-token tests exercise session verification paths but do not prove wallet possession or deployed Convex behavior.
+
+C20 connects owner publication, guest browse/search/detail, client request/retry, and owner unpublication through the generated Convex API in `c20.payment-boundary.test.ts`. It verifies the same listing and inquiry IDs across the workflow, confirms unpublication removes browse/search/detail visibility while preserving the inquiry, and checks complete escrow and transaction table snapshots at each phase. The fixture includes an existing funded escrow and successful funding transaction, so both unchanged records and the absence of new payment records are covered. The focused service-listing suite passes 79 tests across nine files; the full backend suite passes 625 tests across 32 files. This remains local in-memory evidence. It does not prove deployed Convex behavior or wallet possession.
+
 Dispute fixtures seed users, a client, an assigned freelancer, an unrelated wallet, a configured administrator, a job, and a funded or submitted escrow directly. They support both micro-gig and milestone parents. Tests then create disputes through `api.disputes.createDispute` and exercise administrator paths through `api.admin` with synthetic test-only environment values. Each test receives a fresh in-memory database and deterministic clock; environment and timer stubs are restored after each test. No network calls, live credentials, or mocked authorization/dispute helpers are used.
 
 The Deliverable 2 C02 extension adds parameterized parent/reason/wallet/status/event vocabulary checks, optional event-status fields, unknown/type/wrong-table rejection checks, `by_assignedAdmin_updatedAt` isolation and ordering, generated `api.disputes` export references, malformed public arguments with rejected-write preservation, participant present/missing/denied result shapes, and the legacy rejecting moderator-note/resolution placeholders. Working administrator APIs remain under `api.admin`.
 
 At the Deliverable 2 C02 checkpoint, the focused schema/index/API contract run passed 59 tests and the backend suite passed 154 tests across 10 files. The backend source and test TypeScript projects both type-check; local tests use deterministic in-memory Convex state and do not prove Stellar RPC execution, transaction signing/submission, deployed contract identity, or chain event ingestion.
+
+## Sprint 2 services web UI coverage
+
+C18: `pnpm --filter web test features/services` passes 70 tests across 7 files (12 new owner management and discovery regressions in `service-management-page.test.tsx` and `service-discovery-page.test.tsx`); web typecheck and lint (0 errors) pass. Mocked local UI evidence only.
 
 ## Deliverable 3 C02 participant API contract coverage
 

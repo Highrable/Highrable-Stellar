@@ -2,11 +2,21 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-21
+
+- **Deliverable 2 C02 — Request-success discussion link.** Added the shared `getServiceInquiryHref` formatter and the `/marketplace/services/inquiries/[inquiryId]` template, and a gated "Open private discussion" link on the request confirmation. The link stays hidden in production until C11. See [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].
+
+## 2026-12-22
+
+- Sprint 2 Deliverable 2 C03 adds the private inquiry view and fixture tests for participant context, empty history, loading, unavailable and retry states. See [[frontend/Feature Slices]].
+
+- **Sprint 2 Deliverable 2 C01 — Inquiry and chat schema contract.** Added four accepted inquiry statuses and the `service_inquiry` storage parent for conversations and messages, using the inquiry ID and existing `by_parent` index. The request mutation creates `open` inquiries and returns their IDs. C06 owns authorized inquiry chat access. The focused Convex suites pass 91 tests, and backend lint and backend, Convex client, and web type checks pass. See [[data/Convex Schema]], [[data/State Machines]], and [[backend/Domain Functions]].
 
 ## 2026-12-18
 

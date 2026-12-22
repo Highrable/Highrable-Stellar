@@ -2,11 +2,16 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
 # Feature Slices
+
+Sprint 2 Deliverable 2 C03 adds `apps/web/features/services/components/service-inquiry-view.tsx`.
+Only the ready state takes a participant role, listing title, inquiry status and discussion content.
+Its tests supply typed fixtures for both roles and all four statuses.
+The verified route (C09) and shared thread (C13) remain planned.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.

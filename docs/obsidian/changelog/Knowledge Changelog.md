@@ -8,6 +8,10 @@ source_of_truth: repository
 
 # Knowledge Changelog
 
+## 2026-12-21
+
+- **Deliverable 2 C02 — Request-success discussion link.** Added the shared `getServiceInquiryHref` formatter and the `/marketplace/services/inquiries/[inquiryId]` template, and a gated "Open private discussion" link on the request confirmation. The link stays hidden in production until C11. See [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].
+
 ## 2026-12-22
 
 - Sprint 2 Deliverable 2 C03 adds the private inquiry view and fixture tests for participant context, empty history, loading, unavailable and retry states. See [[frontend/Feature Slices]].

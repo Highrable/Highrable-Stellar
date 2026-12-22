@@ -20,6 +20,7 @@ C16 mounts `ServiceRequest` only for a published result.
 Guests use the wallet connection dialog and connected users verify through `SocialSession`.
 The action calls `requestServiceListing` with the session token and published ID, disables repeat clicks and shows the returned inquiry ID.
 Account and listing changes remount the action, isolating late responses.
+Deliverable 2 C02 adds `lib/inquiry-route.ts` (`getServiceInquiryHref`, `SERVICE_INQUIRY_ROUTE_TEMPLATE`, re-exported from the slice index) and extracts the presentational `ServiceRequestConfirmation`. When given a formatter, it renders an "Open private discussion" link outside the status region. `SERVICE_INQUIRY_ROUTE_AVAILABLE` is `false`, so production confirmations show no link until C11 enables it after the C09 route lands.
 
 | Slice | Main responsibility | Common entry points |
 | --- | --- | --- |

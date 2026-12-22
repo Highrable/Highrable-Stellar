@@ -5,5 +5,8 @@ export function getServiceInquiryHref(inquiryId: string): string {
   return `/marketplace/services/inquiries/${encodeURIComponent(inquiryId)}`;
 }
 
-/** C11 enables the confirmation link separately from C09 direct access. */
+/**
+ * Gates only the Messages → Clients inquiry rows. The listing confirmation links to the
+ * saved inquiry unconditionally since C11; C14 finishes the inbox path and removes this flag.
+ */
 export const SERVICE_INQUIRY_ROUTE_AVAILABLE: boolean = false;

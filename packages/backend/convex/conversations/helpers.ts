@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { TWalletType } from "../users/schema";
 import type {
+  TConversationParentArgument,
   TConversationParentType,
   TMessageEventType,
   TMessageKind,
@@ -21,7 +22,7 @@ export type TConversationParticipant = {
 };
 
 export type TResolvedConversationParent = {
-  parentType: TConversationParentType;
+  parentType: TConversationParentArgument;
   parentId: string;
   jobId?: Id<"jobs">;
   microGigId?: Id<"jobs">;
@@ -263,7 +264,7 @@ function ensureRelationshipParticipants(input: {
 
 export async function resolveConversationParticipants(
   ctx: QueryCtx,
-  input: { parentType: TConversationParentType; parentId: string },
+  input: { parentType: TConversationParentArgument; parentId: string },
 ): Promise<TResolvedConversationParent> {
   const parentId = optionalNonEmptyString(input.parentId, "parentId");
   if (!parentId) {
@@ -489,7 +490,7 @@ export async function insertSystemMessage(
 export async function createSystemMessageForEvent(
   ctx: MutationCtx,
   input: {
-    parentType: TConversationParentType;
+    parentType: TConversationParentArgument;
     parentId: string;
     eventType: TMessageEventType;
     body?: string;

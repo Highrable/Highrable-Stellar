@@ -9,6 +9,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ServiceDetailPage } from "./service-detail-page";
+import { ServiceRequestConfirmation } from "./service-request";
 
 const mocks = vi.hoisted(() => ({
   identity: { isConnected: true, walletAddress: "wallet-a", walletType: "external_wallet" },
@@ -17,11 +18,21 @@ const mocks = vi.hoisted(() => ({
   verifyPasskey: vi.fn(),
   request: vi.fn(),
   published: true,
+  inquiryRouteAvailable: true,
 }));
 
 vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
   useHighrableWalletIdentity: () => mocks.identity,
 }));
+vi.mock("../lib/inquiry-route", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/inquiry-route")>();
+  return {
+    ...actual,
+    get SERVICE_INQUIRY_ROUTE_AVAILABLE() {
+      return mocks.inquiryRouteAvailable;
+    },
+  };
+});
 vi.mock("@/core/wallet/hooks/use-wallet", () => ({
   useWallet: () => ({ authenticateWallet: mocks.authenticate }),
 }));
@@ -66,12 +77,14 @@ function detail(serviceId = "listing-a") {
 }
 
 const requestButton = () => screen.findByRole("button", { name: "Request this service" });
+const discussionLink = () => screen.queryByRole("link", { name: "Open private discussion" });
 const verified = (token: string) => ({ token, expiresAt: Date.now() + 60_000 });
 
 beforeEach(() => {
   vi.stubGlobal("React", React);
   mocks.identity = { isConnected: true, walletAddress: "wallet-a", walletType: "external_wallet" };
   mocks.published = true;
+  mocks.inquiryRouteAvailable = true;
   mocks.session.mockResolvedValue(verified("token-a"));
   mocks.request.mockResolvedValue("saved-inquiry");
 });
@@ -101,6 +114,18 @@ describe("service inquiry from a public detail", () => {
       listingId: "listing-a",
     });
     expect(screen.queryByRole("button")).toBeNull();
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/saved-inquiry",
+    );
+  });
+
+  it("hides the discussion link while the private route is unavailable", async () => {
+    mocks.inquiryRouteAvailable = false;
+    render(detail());
+    fireEvent.click(await requestButton());
+    expect(await screen.findByText("saved-inquiry")).toBeTruthy();
+    expect(screen.getByText("Inquiry Open")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("locks pending requests and retries the same listing after a transport failure", async () => {
@@ -116,10 +141,15 @@ describe("service inquiry from a public detail", () => {
     expect(button.hasAttribute("disabled")).toBe(true);
     fireEvent.click(button);
     expect(mocks.request).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link")).toBeNull();
     reject(new Error("network"));
     expect((await screen.findByRole("alert")).textContent).toContain("try again");
+    expect(screen.queryByRole("link")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("saved-inquiry")).toBeTruthy();
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/saved-inquiry",
+    );
     expect(mocks.request).toHaveBeenCalledTimes(2);
     expect(mocks.request.mock.calls[1]).toEqual(mocks.request.mock.calls[0]);
   });
@@ -144,6 +174,7 @@ describe("service inquiry from a public detail", () => {
       view.rerender(detail(change === "listing" ? "listing-b" : "listing-a"));
       await act(async () => resolve("obsolete-inquiry"));
       expect(screen.queryByText("obsolete-inquiry")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
       if (change === "unpublish") {
         expect(screen.getByRole("heading", { name: "Service Unavailable" })).toBeTruthy();
         expect(screen.queryByText("Mia Reyes")).toBeNull();
@@ -172,5 +203,27 @@ describe("service inquiry from a public detail", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("Inquiry Open")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("fixture confirmation", () => {
+  it("links the saved inquiry to its private discussion when given a formatter", () => {
+    render(
+      <ServiceRequestConfirmation
+        inquiryId="inq 1/a"
+        getDiscussionHref={(id) => `/marketplace/services/inquiries/${encodeURIComponent(id)}`}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toContain("inq 1/a");
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/inq%201%2Fa",
+    );
+  });
+
+  it("shows only the inquiry ID without a formatter", () => {
+    render(<ServiceRequestConfirmation inquiryId="saved-inquiry" />);
+    expect(screen.getByRole("status").textContent).toContain("saved-inquiry");
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

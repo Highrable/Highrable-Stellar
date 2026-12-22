@@ -52,6 +52,7 @@ type TConversationParentType =
   | "escrow"
   | "work_submission"
   | "dispute"
+  | "service_inquiry"
   | "direct";
 
 interface IConversationThreadProps {
@@ -79,6 +80,7 @@ interface IMessageAttachmentListProps {
 }
 
 interface IMessageComposerProps {
+  textOnly: boolean;
   conversationId: TConvexId<"conversations">;
   disabled?: boolean;
   senderRole: "client" | "freelancer";
@@ -87,6 +89,7 @@ interface IMessageComposerProps {
 }
 
 interface IMessageBubbleProps {
+  textOnly: boolean;
   message: TMessageWithAttachments;
   currentWallet: string;
   replyToMessage: TReplyTarget | null;
@@ -444,6 +447,7 @@ function ReplyPreview({
 }
 
 function MessageBubble({
+  textOnly,
   message,
   currentWallet,
   replyToMessage,
@@ -498,7 +502,9 @@ function MessageBubble({
               {message.body}
             </p>
           ) : null}
-          <MessageAttachmentList attachments={message.attachments} isOwnMessage={isOwnMessage} />
+          {!textOnly && (
+            <MessageAttachmentList attachments={message.attachments} isOwnMessage={isOwnMessage} />
+          )}
           {message.status !== "deleted" ? (
             <div
               className={`mt-2 flex gap-3 text-xs ${isOwnMessage ? "text-current/80" : "text-muted-foreground"}`}
@@ -516,7 +522,11 @@ function MessageBubble({
                   onClick={() => {
                     void deleteMessage({ messageId: message._id, sessionToken: token }).catch(
                       (caughtError) =>
-                        onError(getReadableChatError(caughtError, "Message could not be deleted.")),
+                        onError(
+                          textOnly
+                            ? "Message could not be deleted."
+                            : getReadableChatError(caughtError, "Message could not be deleted."),
+                        ),
                     );
                   }}
                   className="rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -542,21 +552,27 @@ function MessageBubble({
   );
 }
 
-function EmptyConversationState() {
+function EmptyConversationState({ textOnly }: { textOnly: boolean }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center">
+    <div
+      role={textOnly ? "status" : undefined}
+      className="rounded-2xl border border-dashed border-border bg-card p-6 text-center"
+    >
       <div className="hr-mode-text mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-(--mode-border) bg-(--mode-soft)">
         <MessageCircle className="h-5 w-5" aria-hidden="true" />
       </div>
       <p className="mt-3 text-sm font-semibold text-foreground">No messages yet.</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Start with a short update or attach a file for the work context.
+        {textOnly
+          ? "Send a message to start the discussion."
+          : "Start with a short update or attach a file for the work context."}
       </p>
     </div>
   );
 }
 
 function MessageComposer({
+  textOnly,
   conversationId,
   disabled,
   senderRole,
@@ -572,6 +588,11 @@ function MessageComposer({
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (textOnly && replyToMessage) inputRef.current?.focus();
+  }, [replyToMessage, textOnly]);
+
   const readyAttachmentIds = useMemo(
     () =>
       attachments
@@ -586,6 +607,7 @@ function MessageComposer({
   const canSend = sanitizedBody.length > 0 || readyAttachmentIds.length > 0;
 
   const handleSend = async () => {
+    if (disabled || isSending || hasUploadingAttachments || !canSend) return;
     if (!walletIdentity.walletAddress || !walletIdentity.walletType || !token) {
       const nextWarning = "Verify your wallet session before sending a message.";
       setError(nextWarning);
@@ -610,7 +632,7 @@ function MessageComposer({
         conversationId,
         sessionToken: token,
         body: validatedPayload.body,
-        attachmentIds: readyAttachmentIds,
+        attachmentIds: textOnly ? [] : readyAttachmentIds,
         ...(replyToMessage ? { replyToMessageId: replyToMessage._id } : {}),
       });
       setBody("");
@@ -618,24 +640,26 @@ function MessageComposer({
       setShowAttachments(false);
       onCancelReply();
     } catch (error) {
-      setError(getReadableChatError(error, "One or more attachments could not be sent."));
+      setError(
+        textOnly
+          ? "Message not sent. Check your connection and try again."
+          : getReadableChatError(error, "One or more attachments could not be sent."),
+      );
     } finally {
       setIsSending(false);
     }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      if (!isSending && !hasUploadingAttachments) {
-        void handleSend();
-      }
+      void handleSend();
     }
   };
 
   return (
     <div className="space-y-2 border-t border-border bg-card pt-3">
-      {showAttachments ? (
+      {!textOnly && showAttachments ? (
         <div className="max-h-72 overflow-y-auto rounded-2xl border border-border bg-muted p-3">
           <div className="mb-2 flex items-center justify-between px-1">
             <p className="hr-text-muted text-xs">Attachments</p>
@@ -661,30 +685,34 @@ function MessageComposer({
       ) : null}
 
       <div className="flex items-end gap-2 rounded-2xl border border-input bg-muted/40 p-1.5 focus-within:ring-2 focus-within:ring-ring/40">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={disabled || isSending}
-          onClick={() => setShowAttachments((current) => !current)}
-          className={`h-10 w-10 shrink-0 rounded-xl border-0 ${
-            showAttachments || readyAttachmentIds.length > 0
-              ? "hr-mode-text border-highrable-orange-2 bg-accent hover:bg-accent"
-              : "border-input bg-card text-muted-foreground hover:bg-muted"
-          }`}
-          aria-label={showAttachments ? "Hide attachment uploader" : "Show attachment uploader"}
-        >
-          <Paperclip className="h-4 w-4" />
-        </Button>
+        {!textOnly && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={disabled || isSending}
+            onClick={() => setShowAttachments((current) => !current)}
+            className={`h-10 w-10 shrink-0 rounded-xl border-0 ${
+              showAttachments || readyAttachmentIds.length > 0
+                ? "hr-mode-text border-highrable-orange-2 bg-accent hover:bg-accent"
+                : "border-input bg-card text-muted-foreground hover:bg-muted"
+            }`}
+            aria-label={showAttachments ? "Hide attachment uploader" : "Show attachment uploader"}
+          >
+            <Paperclip className="h-4 w-4" />
+          </Button>
+        )}
         <Textarea
+          ref={inputRef}
           value={body}
-          disabled={disabled || isSending}
+          disabled={disabled || (!textOnly && isSending)}
+          readOnly={textOnly && isSending}
           onChange={(event) => {
             setBody(event.target.value.slice(0, MAX_MESSAGE_BODY_LENGTH));
             setError(null);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Write a secure work update..."
+          placeholder={textOnly ? "Write a message…" : "Write a secure work update..."}
           aria-label="Message text"
           rows={1}
           maxLength={MAX_MESSAGE_BODY_LENGTH}
@@ -703,14 +731,19 @@ function MessageComposer({
           {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>
-      {readyAttachmentIds.length > 0 && !showAttachments ? (
+      {!textOnly && readyAttachmentIds.length > 0 && !showAttachments ? (
         <p className="hr-mode-text px-12 text-[0.7rem]">
           {readyAttachmentIds.length} attachment{readyAttachmentIds.length === 1 ? "" : "s"} ready
           to send.
         </p>
       ) : null}
       {replyToMessage ? (
-        <div className="mx-12 flex items-start gap-2 rounded-xl border border-(--mode-border) bg-(--mode-soft) px-3 py-2">
+        <div
+          className={cn(
+            "flex items-start gap-2 rounded-xl border border-(--mode-border) bg-(--mode-soft) px-3 py-2",
+            !textOnly && "mx-12",
+          )}
+        >
           <div className="min-w-0 flex-1">
             <p className="text-xs text-(--mode-text)">
               Replying to {getReplySenderLabel(replyToMessage)}
@@ -731,8 +764,18 @@ function MessageComposer({
           </Button>
         </div>
       ) : null}
-      <div className="flex items-center justify-between gap-3 px-12">
-        {error ? <p className="text-sm text-red-700">{error}</p> : <span />}
+      <div className={cn("flex items-center justify-between gap-3", textOnly ? "px-2" : "px-12")}>
+        {error ? (
+          <p role="alert" className="text-sm text-danger-text">
+            {error}
+          </p>
+        ) : isSending ? (
+          <span role="status" className="sr-only">
+            Sending message…
+          </span>
+        ) : (
+          <span />
+        )}
         <p className="font-mono text-[0.62rem] text-muted-foreground">
           {sanitizedBody.length}/{MAX_MESSAGE_BODY_LENGTH}
         </p>
@@ -744,6 +787,8 @@ function MessageComposer({
 export function ConversationThread({ parentType, parentId, title }: IConversationThreadProps) {
   const walletIdentity = useHighrableWalletIdentity();
   const { token } = useSocialSession();
+  const isInquiry = parentType === "service_inquiry";
+  const [attempt, setAttempt] = useState(0);
   const getOrCreateConversation = useMutation(api.conversations.getOrCreateConversationForParent);
   const markConversationRead = useMutation(api.conversations.markConversationRead);
   const [conversationId, setConversationId] = useState<TConvexId<"conversations"> | null>(null);
@@ -761,6 +806,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
         }
       : "skip",
   );
+  const waitingForLookup = isInquiry && conversation === undefined;
   const activeConversationId = conversation?._id ?? conversationId;
   const {
     results,
@@ -798,7 +844,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
       : "This conversation is archived. New messages are unavailable.";
 
   useEffect(() => {
-    if (!token || activeConversationId) {
+    if (!token || activeConversationId || waitingForLookup) {
       return;
     }
 
@@ -815,37 +861,167 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
       .catch((error) => {
         if (!cancelled)
           setError(
-            getReadableChatError(
-              error,
-              "Only the client and assigned freelancer can use this chat.",
-            ),
+            isInquiry
+              ? "Couldn’t open the discussion."
+              : getReadableChatError(
+                  error,
+                  "Only the client and assigned freelancer can use this chat.",
+                ),
           );
       });
 
     return () => {
       cancelled = true;
     };
-  }, [activeConversationId, getOrCreateConversation, parentId, parentType, title, token]);
+  }, [
+    activeConversationId,
+    attempt,
+    getOrCreateConversation,
+    isInquiry,
+    parentId,
+    parentType,
+    title,
+    token,
+    waitingForLookup,
+  ]);
 
   useEffect(() => {
-    latestMessageRef.current?.scrollIntoView({ block: "end" });
-  }, [activeConversationId, latestMessageId]);
+    if (isInquiry && latestMessageRef.current) {
+      const history = latestMessageRef.current.parentElement;
+      if (history) history.scrollTop = history.scrollHeight;
+    } else {
+      latestMessageRef.current?.scrollIntoView({ block: "end" });
+    }
+  }, [activeConversationId, latestMessageId, isInquiry]);
 
   useEffect(() => {
     if (!activeConversationId || !token) {
       return;
     }
+    let current = true;
     void markConversationRead({
       conversationId: activeConversationId,
       sessionToken: token,
       ...(conversation?.lastMessageId ? { lastReadMessageId: conversation.lastMessageId } : {}),
+    }).catch(() => {
+      if (current) showWarningToast("Couldn’t mark the conversation as read.");
     });
+    return () => {
+      current = false;
+    };
   }, [activeConversationId, conversation?.lastMessageId, markConversationRead, token]);
 
   const senderRole =
     viewerWallet && conversation?.clientWallet?.toUpperCase() === viewerWallet.toUpperCase()
       ? "client"
       : "freelancer";
+
+  const thread = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {!token ? (
+        <p
+          role="status"
+          className="m-4 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground"
+        >
+          Verify your wallet session to view messages.
+        </p>
+      ) : error ? (
+        <p
+          role="alert"
+          className="m-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-foreground"
+        >
+          {error}
+          {isInquiry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="ml-2"
+              onClick={() => {
+                setError(null);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {activeConversationId ? "Back to discussion" : "Try again"}
+            </Button>
+          )}
+        </p>
+      ) : !activeConversationId || messageStatus === "LoadingFirstPage" ? (
+        <p role="status" className="p-4 text-sm text-muted-foreground">
+          Loading conversation...
+        </p>
+      ) : (
+        <>
+          <div
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background/70 p-4 sm:p-5"
+            aria-live="polite"
+          >
+            {messageStatus === "CanLoadMore" ? (
+              <div className="text-center">
+                <Button type="button" variant="outline" size="sm" onClick={() => loadMore(50)}>
+                  Load older messages
+                </Button>
+              </div>
+            ) : null}
+            {messageStatus === "LoadingMore" ? (
+              <p role="status" className="text-center text-xs text-muted-foreground">
+                Loading older messages…
+              </p>
+            ) : null}
+            {messages.length === 0 ? (
+              <EmptyConversationState textOnly={isInquiry} />
+            ) : (
+              messages.map((message, index) => (
+                <div key={message._id} className="space-y-3">
+                  {shouldShowDateDivider(message, messages[index - 1]) ? (
+                    <DateDivider timestamp={message.createdAt} />
+                  ) : null}
+                  <MessageBubble
+                    textOnly={isInquiry}
+                    message={message}
+                    currentWallet={viewerWallet ?? ""}
+                    replyToMessage={
+                      message.replyToMessageId
+                        ? (messagesById.get(message.replyToMessageId) ?? null)
+                        : null
+                    }
+                    onReply={setReplyToMessage}
+                    onError={setError}
+                  />
+                </div>
+              ))
+            )}
+            <div ref={latestMessageRef} />
+          </div>
+          <div className="bg-card px-4 pb-4">
+            {isReadOnly ? (
+              <p
+                role="status"
+                className="mb-3 rounded-xl border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
+              >
+                {readOnlyMessage}
+              </p>
+            ) : null}
+            <MessageComposer
+              textOnly={isInquiry}
+              key={activeConversationId}
+              conversationId={activeConversationId}
+              disabled={isReadOnly}
+              senderRole={senderRole}
+              replyToMessage={replyToMessage}
+              onCancelReply={() => setReplyToMessage(null)}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+  if (isInquiry)
+    return (
+      <div className="flex h-[60dvh] min-h-96 flex-col overflow-hidden rounded-hr-lg border border-line bg-surface">
+        {thread}
+      </div>
+    );
 
   return (
     <Sheet>
@@ -896,87 +1072,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
           </SheetClose>
         </SheetHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col">
-          {!token ? (
-            <p
-              role="status"
-              className="m-4 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground"
-            >
-              Verify your wallet session to view messages.
-            </p>
-          ) : error ? (
-            <p
-              role="alert"
-              className="m-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-foreground"
-            >
-              {error}
-            </p>
-          ) : !activeConversationId || messageStatus === "LoadingFirstPage" ? (
-            <p role="status" className="p-4 text-sm text-muted-foreground">
-              Loading conversation...
-            </p>
-          ) : (
-            <>
-              <div
-                className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-background/70 p-4 sm:p-5"
-                aria-live="polite"
-              >
-                {messageStatus === "CanLoadMore" ? (
-                  <div className="text-center">
-                    <Button type="button" variant="outline" size="sm" onClick={() => loadMore(50)}>
-                      Load older messages
-                    </Button>
-                  </div>
-                ) : null}
-                {messageStatus === "LoadingMore" ? (
-                  <p role="status" className="text-center text-xs text-muted-foreground">
-                    Loading older messages…
-                  </p>
-                ) : null}
-                {messages.length === 0 ? (
-                  <EmptyConversationState />
-                ) : (
-                  messages.map((message, index) => (
-                    <div key={message._id} className="space-y-3">
-                      {shouldShowDateDivider(message, messages[index - 1]) ? (
-                        <DateDivider timestamp={message.createdAt} />
-                      ) : null}
-                      <MessageBubble
-                        message={message}
-                        currentWallet={viewerWallet ?? ""}
-                        replyToMessage={
-                          message.replyToMessageId
-                            ? (messagesById.get(message.replyToMessageId) ?? null)
-                            : null
-                        }
-                        onReply={setReplyToMessage}
-                        onError={setError}
-                      />
-                    </div>
-                  ))
-                )}
-                <div ref={latestMessageRef} />
-              </div>
-              <div className="bg-card px-4 pb-4">
-                {isReadOnly ? (
-                  <p
-                    role="status"
-                    className="mb-3 rounded-xl border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
-                  >
-                    {readOnlyMessage}
-                  </p>
-                ) : null}
-                <MessageComposer
-                  conversationId={activeConversationId}
-                  disabled={isReadOnly}
-                  senderRole={senderRole}
-                  replyToMessage={replyToMessage}
-                  onCancelReply={() => setReplyToMessage(null)}
-                />
-              </div>
-            </>
-          )}
-        </div>
+        {thread}
       </SheetContent>
     </Sheet>
   );

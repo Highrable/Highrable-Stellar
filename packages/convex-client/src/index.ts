@@ -66,6 +66,12 @@ export type TRequestServiceListingArgs = FunctionArgs<
 export type TRequestServiceListingResult = FunctionReturnType<
   typeof api.service_listings.requestServiceListing
 >;
+export type TGetServiceInquiryDetailArgs = FunctionArgs<
+  typeof api.service_inquiries.getServiceInquiryDetail
+>;
+export type TGetServiceInquiryDetailResult = FunctionReturnType<
+  typeof api.service_inquiries.getServiceInquiryDetail
+>;
 
 export function resolveConvexUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();

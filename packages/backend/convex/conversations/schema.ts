@@ -11,6 +11,7 @@ const conversationParentArgumentEnum = createStringEnum([
   "escrow",
   "work_submission",
   "dispute",
+  "service_inquiry",
   "direct",
   "group",
 ] as const);
@@ -68,6 +69,16 @@ const messageEventTypeEnum = createStringEnum([
 ] as const);
 
 export const conversationParentArgumentValidator = conversationParentArgumentEnum.validator;
+export const systemMessageParentArgumentValidator = v.union(
+  v.literal("job"),
+  v.literal("micro_gig"),
+  v.literal("milestone"),
+  v.literal("escrow"),
+  v.literal("work_submission"),
+  v.literal("dispute"),
+  v.literal("direct"),
+  v.literal("group"),
+);
 export const conversationParentTypeValidator = v.union(
   ...conversationParentArgumentValidator.members,
   v.literal("service_inquiry"),
@@ -79,6 +90,7 @@ export const messageStatusValidator = messageStatusEnum.validator;
 export const messageEventTypeValidator = messageEventTypeEnum.validator;
 
 export type TConversationParentArgument = Infer<typeof conversationParentArgumentValidator>;
+export type TSystemMessageParentArgument = Infer<typeof systemMessageParentArgumentValidator>;
 export type TConversationParentType = Infer<typeof conversationParentTypeValidator>;
 export type TConversationStatus = Infer<typeof conversationStatusValidator>;
 export type TMessageSenderRole = Infer<typeof messageSenderRoleValidator>;

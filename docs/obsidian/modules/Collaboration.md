@@ -2,7 +2,7 @@
 type: module
 area: collaboration
 status: current
-last_updated: 2026-11-25
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -10,13 +10,15 @@ source_of_truth: repository
 
 ## Purpose
 
-Provide parent-linked conversations, messages, read tracking, attachments, protected previews/download policy, and access audit logs around jobs and delivery workflows.
+Provide parent-linked conversations, messages, read tracking, attachments, protected previews/download policy, and access audit logs around work, delivery workflows, and private service inquiries.
 
 ## Current Status
 
-Implemented in Convex and used by marketplace, submission, dispute, cancellation, and agreement surfaces. Attachment protection is a policy/deterrence layer; it is not a guarantee against screenshots or client-side capture.
+Implemented in Convex and used by marketplace, submission, dispute, cancellation, agreement, and service inquiry surfaces. Service inquiries resolve one thread from the saved inquiry ID for either stored participant, including after a listing is unpublished. Those threads accept text and same-thread replies and reject attachment association. Attachment protection is a policy/deterrence layer; it is not a guarantee against screenshots or client-side capture.
 
 The `/messages` inbox presents the conversation list and active conversation in separate rounded panels. Its list panel contains the Messages heading, new-conversation action, General/Clients category controls, and a local search that matches the displayed conversation name and last-message preview. The new-conversation action retains registered-person search and group creation. On narrow screens, the list and active conversation use a single-panel flow with a back action. List avatars and timestamps come from available participant profile and conversation data; no presence, call, video, or read-receipt controls are shown.
+
+Deliverable 2 C07 labels `service_inquiry` conversations in the Clients tab with a visible "Service inquiry" chip (part of the row's accessible name), a `title || "Service inquiry"` fallback name, and search matching on the label. Inquiry rows never open the inline `ConversationPane`, and a stale selection cannot mount one. When `SERVICE_INQUIRY_ROUTE_AVAILABLE` (C02) is `true`, the row links to `getServiceInquiryHref(parentId)`. While it is `false`, the row is static and reads "Private discussion opens soon". C11 flips the same flag for the request confirmation and this inbox entry. The label is not authorization: C06 enforces inquiry membership on inbox and thread reads. Job and other work rows, the General tab and the pane are unchanged.
 
 Embedded work threads use the same bubble, date-divider, avatar, and compact-composer visual language within their narrower sheet. Inbox and work threads retain participant-scoped access, read tracking, pagination, replies, deletion, and attachments; locked or archived conversations show a read-only notice and disable composing.
 
@@ -29,7 +31,7 @@ Embedded work threads use the same bubble, date-divider, avatar, and compact-com
 
 ## Responsibilities
 
-- Create/find conversations by parent (`job`, `milestone`, `escrow`, `work_submission`, `dispute`, or direct).
+- Create/find conversations by parent (`job`, `milestone`, `escrow`, `work_submission`, `dispute`, `service_inquiry`, or direct).
 - Send user/system/event messages and maintain read/unread snapshots.
 - Upload Convex storage files or create external links.
 - Evaluate visibility, viewer roles, preview/download permissions, protection settings, and access logs.
@@ -61,6 +63,8 @@ workflow mutation → system message + notification + timeline event
 ## Common Change Locations
 
 Use attachment helpers for policy/role rules and conversation helpers for participant membership. Keep storage IDs and external URLs distinct. Update schema validators when adding an event type.
+
+Inquiry chat reuses the signed conversation session and the stored `serviceInquiries.clientId` / `freelancerId` user IDs. ID-based reads and writes also verify that the conversation is the canonical `by_parent` row and that its wallets match those users. Inbox and unread results filter unavailable inquiry rows before projecting profiles or previews. The shared parent attachment guard rejects uploads, external links, and existing files when their target message belongs to an inquiry. Inquiry parents remain outside the internal system-message API.
 
 ## Risks / Gotchas
 

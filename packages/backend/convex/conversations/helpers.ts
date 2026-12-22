@@ -7,11 +7,13 @@ import type {
   TMessageEventType,
   TMessageKind,
   TMessageSenderRole,
+  TSystemMessageParentArgument,
 } from "./schema";
 
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress, optionalNonEmptyString } from "../_shared/input";
 import { verifyToken } from "../newsfeed/auth";
+import { findServiceInquiryParticipant } from "../service_inquiries/helpers";
 
 const MAX_MESSAGE_BODY_LENGTH = 4000;
 const MAX_ATTACHMENTS_PER_MESSAGE = 10;
@@ -241,6 +243,155 @@ export async function getConversationByParent(
     .first();
 }
 
+export async function resolveServiceInquiryConversationParent(ctx: QueryCtx, parentId: string) {
+  const inquiryId = ctx.db.normalizeId("serviceInquiries", parentId);
+  if (!inquiryId) return null;
+  const inquiry = await ctx.db.get(inquiryId);
+  if (!inquiry) return null;
+
+  const [client, freelancer, listing] = await Promise.all([
+    ctx.db.get(inquiry.clientId),
+    ctx.db.get(inquiry.freelancerId),
+    ctx.db.get(inquiry.listingId),
+  ]);
+  if (!client || !freelancer || !listing) return null;
+
+  const clientWallet = normalizeWalletAddress(client.walletAddress);
+  const freelancerWallet = normalizeWalletAddress(freelancer.walletAddress);
+  if (clientWallet === freelancerWallet) return null;
+  const participantType = (user: typeof client, walletAddress: string): TWalletType =>
+    user.walletType ??
+    (walletAddress.startsWith("C") ? "passkey_smart_account" : "external_wallet");
+  const participants = [
+    { walletAddress: clientWallet, walletType: participantType(client, clientWallet) },
+    { walletAddress: freelancerWallet, walletType: participantType(freelancer, freelancerWallet) },
+  ];
+
+  return {
+    inquiry,
+    inquiryId,
+    resolved: {
+      parentType: "service_inquiry" as const,
+      parentId: inquiryId,
+      clientWallet,
+      freelancerWallet,
+      title: listing.title,
+      participants,
+    } satisfies TResolvedConversationParent,
+  };
+}
+
+export async function isCanonicalServiceInquiryConversation(
+  ctx: QueryCtx,
+  conversation: Doc<"conversations">,
+  viewerUserId: Id<"users">,
+) {
+  if (conversation.parentType !== "service_inquiry") return true;
+  const participant = await findServiceInquiryParticipant(ctx, conversation.parentId, viewerUserId);
+  if (!participant) return false;
+
+  const parent = await resolveServiceInquiryConversationParent(ctx, conversation.parentId);
+  if (!parent || String(parent.inquiryId) !== conversation.parentId) return false;
+  const canonical = await getConversationByParent(ctx, "service_inquiry", parent.inquiryId);
+  if (!canonical || canonical._id !== conversation._id) return false;
+
+  const wallets = getParticipantWallets(parent.resolved.participants);
+  return (
+    conversation.clientWallet === parent.resolved.clientWallet &&
+    conversation.freelancerWallet === parent.resolved.freelancerWallet &&
+    wallets.length === 2 &&
+    wallets.every((wallet) => conversation.participantWallets.includes(wallet)) &&
+    conversation.participantWallets.length === 2
+  );
+}
+
+export async function assertConversationParticipant(
+  ctx: QueryCtx,
+  conversation: Doc<"conversations">,
+  viewer: { userId: Id<"users">; walletAddress: string },
+) {
+  if (conversation.parentType === "service_inquiry") {
+    if (!(await isCanonicalServiceInquiryConversation(ctx, conversation, viewer.userId))) {
+      throw new NotFoundError("Conversation not found.");
+    }
+    if (!conversation.participantWallets.includes(viewer.walletAddress)) {
+      throw new NotFoundError("Conversation not found.");
+    }
+    return viewer.walletAddress;
+  }
+  return assertParticipant(conversation, viewer.walletAddress);
+}
+
+export async function getOrCreateConversationForResolvedParent(
+  ctx: MutationCtx,
+  input: {
+    resolved: TResolvedConversationParent;
+    createdByWallet: string;
+    createdByWalletType?: TWalletType;
+    title?: string;
+    metadata?: unknown;
+  },
+) {
+  const existing = await getConversationByParent(
+    ctx,
+    input.resolved.parentType,
+    input.resolved.parentId,
+  );
+  if (existing) return existing._id;
+
+  const createdByWallet = normalizeWalletAddress(input.createdByWallet);
+  const now = Date.now();
+  const title = input.title?.trim() ? input.title.trim().slice(0, 160) : input.resolved.title;
+  const conversationId = await ctx.db.insert("conversations", {
+    parentType: input.resolved.parentType,
+    parentId: input.resolved.parentId,
+    ...(input.resolved.jobId !== undefined ? { jobId: input.resolved.jobId } : {}),
+    ...(input.resolved.microGigId !== undefined ? { microGigId: input.resolved.microGigId } : {}),
+    ...(input.resolved.milestoneId !== undefined
+      ? { milestoneId: input.resolved.milestoneId }
+      : {}),
+    ...(input.resolved.escrowId !== undefined ? { escrowId: input.resolved.escrowId } : {}),
+    ...(input.resolved.workSubmissionId !== undefined
+      ? { workSubmissionId: input.resolved.workSubmissionId }
+      : {}),
+    ...(input.resolved.disputeId !== undefined ? { disputeId: input.resolved.disputeId } : {}),
+    participantWallets: getParticipantWallets(input.resolved.participants),
+    participantWalletTypes: input.resolved.participants.map((participant) => ({
+      walletAddress: participant.walletAddress,
+      ...(participant.walletAddress === createdByWallet && input.createdByWalletType !== undefined
+        ? { walletType: input.createdByWalletType }
+        : participant.walletType !== undefined
+          ? { walletType: participant.walletType }
+          : {}),
+    })),
+    ...(input.resolved.clientWallet !== undefined
+      ? { clientWallet: input.resolved.clientWallet }
+      : {}),
+    ...(input.resolved.freelancerWallet !== undefined
+      ? { freelancerWallet: input.resolved.freelancerWallet }
+      : {}),
+    ...(title ? { title } : {}),
+    status: "active",
+    createdByWallet,
+    ...(input.createdByWalletType !== undefined
+      ? { createdByWalletType: input.createdByWalletType }
+      : {}),
+    createdAt: now,
+    updatedAt: now,
+    ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+  });
+  await Promise.all(
+    input.resolved.participants.map((participant) =>
+      upsertConversationParticipant(ctx, {
+        conversationId,
+        walletAddress: participant.walletAddress,
+        ...(participant.walletType !== undefined ? { walletType: participant.walletType } : {}),
+      }),
+    ),
+  );
+  return conversationId;
+}
+
 function ensureRelationshipParticipants(input: {
   clientWallet?: string;
   freelancerWallet?: string;
@@ -393,6 +544,12 @@ export async function resolveConversationParticipants(
     };
   }
 
+  if (input.parentType === "service_inquiry") {
+    const parent = await resolveServiceInquiryConversationParent(ctx, parentId);
+    if (!parent) throw new NotFoundError("Conversation not found.");
+    return parent.resolved;
+  }
+
   throw new BadRequestError("This conversation parent type is not supported yet.");
 }
 
@@ -420,6 +577,12 @@ export async function assertCanAttachToMessage(
   },
 ) {
   const normalizedWallet = normalizeWalletAddress(input.walletAddress);
+  if (input.attachmentIds.length === 0) return;
+  const message = await ctx.db.get(input.messageId);
+  const conversation = message ? await ctx.db.get(message.conversationId) : null;
+  if (conversation?.parentType === "service_inquiry") {
+    throw new BadRequestError("Service inquiry messages cannot include attachments.");
+  }
   const now = Date.now();
 
   for (const attachmentId of input.attachmentIds) {
@@ -490,7 +653,7 @@ export async function insertSystemMessage(
 export async function createSystemMessageForEvent(
   ctx: MutationCtx,
   input: {
-    parentType: TConversationParentArgument;
+    parentType: TSystemMessageParentArgument;
     parentId: string;
     eventType: TMessageEventType;
     body?: string;

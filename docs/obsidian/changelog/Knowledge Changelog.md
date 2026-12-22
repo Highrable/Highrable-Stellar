@@ -14,6 +14,8 @@ source_of_truth: repository
 
 ## 2026-12-22
 
+- **Deliverable 2 C07 — Service inquiry label in Messages → Clients.** Inquiry conversations show a "Service inquiry" label, are searchable by it, never open inline, and link to the private route only when the C02 flag is on. Mocked web tests cover the label, both flag states, search and the job-chat regression. See [[modules/Collaboration]], [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].
+
 - Sprint 2 Deliverable 2 C03 adds the private inquiry view and fixture tests for participant context, empty history, loading, unavailable and retry states. See [[frontend/Feature Slices]].
 
 - **Sprint 2 Deliverable 2 C01 — Inquiry and chat schema contract.** Added four accepted inquiry statuses and the `service_inquiry` storage parent for conversations and messages, using the inquiry ID and existing `by_parent` index. The request mutation creates `open` inquiries and returns their IDs. C06 owns authorized inquiry chat access. The focused Convex suites pass 91 tests, and backend lint and backend, Convex client, and web type checks pass. See [[data/Convex Schema]], [[data/State Machines]], and [[backend/Domain Functions]].

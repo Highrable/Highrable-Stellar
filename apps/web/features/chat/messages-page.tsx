@@ -11,6 +11,10 @@ import { formatAttachmentSize } from "@/features/attachments/lib";
 import { getReadableChatError } from "@/features/chat/lib/errors";
 import { ProductPageHero } from "@/features/common/components/layout/product-page-hero";
 import { SocialSession, useSocialSession } from "@/features/newsfeed/session";
+import {
+  getServiceInquiryHref,
+  SERVICE_INQUIRY_ROUTE_AVAILABLE,
+} from "@/features/services/lib/inquiry-route";
 import { api, type TConvexId } from "@repo/convex-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
@@ -31,6 +35,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { Component, useEffect, useMemo, useState } from "react";
 
 import type {
@@ -167,6 +172,13 @@ function MessageAttachment({ attachment }: { attachment: TMessageAttachment }) {
   );
 }
 
+const SERVICE_INQUIRY_LABEL = "Service inquiry";
+
+/** Service inquiries open on their private route (C09), never in the inline pane. */
+function isServiceInquiry(conversation: TConversation) {
+  return conversation.parentType === "service_inquiry";
+}
+
 function conversationLabel(conversation: TConversation, wallet: string) {
   if (conversation.parentType === "group") return conversation.title || "Group conversation";
   if (conversation.parentType === "direct") {
@@ -176,6 +188,7 @@ function conversationLabel(conversation: TConversation, wallet: string) {
       )?.displayName ?? "Direct conversation"
     );
   }
+  if (isServiceInquiry(conversation)) return conversation.title || SERVICE_INQUIRY_LABEL;
   return conversation.title || "Work conversation";
 }
 
@@ -259,6 +272,52 @@ function ConversationAvatar({
         )}
       </AvatarFallback>
     </Avatar>
+  );
+}
+
+function ConversationRowContent({
+  conversation,
+  wallet,
+  secondaryText,
+}: {
+  conversation: TConversation;
+  wallet: string;
+  secondaryText?: string;
+}) {
+  const label = conversationLabel(conversation, wallet);
+  const inquiry = isServiceInquiry(conversation);
+
+  return (
+    <div className="flex items-center gap-3">
+      <ConversationAvatar conversation={conversation} wallet={wallet} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm font-semibold text-foreground">{label}</span>
+            {inquiry && label !== SERVICE_INQUIRY_LABEL ? (
+              <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[0.65rem] font-semibold text-primary">
+                {SERVICE_INQUIRY_LABEL}
+              </span>
+            ) : null}
+          </span>
+          <span className="shrink-0 text-[0.68rem] text-muted-foreground">
+            {conversationTimestamp(conversation)}
+          </span>
+        </span>
+        <span className="mt-1 flex items-center gap-2">
+          <span className="truncate text-xs text-muted-foreground">
+            {secondaryText ?? relativePreview(conversation)}
+          </span>
+          {conversation.unread ? (
+            <span
+              className="size-2 shrink-0 rounded-full bg-primary"
+              role="img"
+              aria-label="Unread conversation"
+            />
+          ) : null}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -1012,14 +1071,17 @@ function MessagesContent() {
   const searchTerm = conversationSearch.trim().toLocaleLowerCase();
   const filtered = visible.filter((conversation) => {
     if (!searchTerm) return true;
-    return `${conversationLabel(conversation, wallet)} ${relativePreview(conversation)}`
+    const inquiryLabel = isServiceInquiry(conversation) ? SERVICE_INQUIRY_LABEL : "";
+    return `${conversationLabel(conversation, wallet)} ${inquiryLabel} ${relativePreview(conversation)}`
       .toLocaleLowerCase()
       .includes(searchTerm);
   });
   const selected =
     conversations?.find(
       (conversation) =>
-        conversation._id === selectedId && visible.some((item) => item._id === conversation._id),
+        conversation._id === selectedId &&
+        !isServiceInquiry(conversation) &&
+        visible.some((item) => item._id === conversation._id),
     ) ?? null;
   const unreadCount = conversations?.filter((conversation) => conversation.unread).length ?? 0;
   const [actionError, setActionError] = useState("");
@@ -1138,46 +1200,45 @@ function MessagesContent() {
                   ? "Try a different name or message preview."
                   : tab === "general"
                     ? "Search for a person or create a group to begin."
-                    : "Work conversations will appear here when you are a participant."}
+                    : "Work and service inquiry conversations will appear here when you are a participant."}
               </p>
             </div>
           ) : (
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Conversations">
               {filtered.map((conversation) => {
-                const label = conversationLabel(conversation, wallet);
+                const rowClassName =
+                  "group block w-full rounded-2xl border border-transparent px-3 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:border-primary/30 aria-[current=page]:bg-accent/50";
+                if (isServiceInquiry(conversation)) {
+                  return (
+                    <li key={conversation._id}>
+                      {SERVICE_INQUIRY_ROUTE_AVAILABLE ? (
+                        <Link
+                          href={getServiceInquiryHref(conversation.parentId)}
+                          className={rowClassName}
+                        >
+                          <ConversationRowContent conversation={conversation} wallet={wallet} />
+                        </Link>
+                      ) : (
+                        <div className="w-full rounded-2xl border border-transparent px-3 py-3 text-left opacity-80">
+                          <ConversationRowContent
+                            conversation={conversation}
+                            wallet={wallet}
+                            secondaryText="Private discussion opens soon"
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                }
                 return (
                   <li key={conversation._id}>
                     <button
                       type="button"
                       onClick={() => setSelectedId(conversation._id)}
                       aria-current={selectedId === conversation._id ? "page" : undefined}
-                      className="group w-full rounded-2xl border border-transparent px-3 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:border-primary/30 aria-[current=page]:bg-accent/50"
+                      className={rowClassName}
                     >
-                      <div className="flex items-center gap-3">
-                        <ConversationAvatar conversation={conversation} wallet={wallet} />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-sm font-semibold text-foreground">
-                              {label}
-                            </span>
-                            <span className="shrink-0 text-[0.68rem] text-muted-foreground">
-                              {conversationTimestamp(conversation)}
-                            </span>
-                          </span>
-                          <span className="mt-1 flex items-center gap-2">
-                            <span className="truncate text-xs text-muted-foreground">
-                              {relativePreview(conversation)}
-                            </span>
-                            {conversation.unread ? (
-                              <span
-                                className="size-2 shrink-0 rounded-full bg-primary"
-                                role="img"
-                                aria-label="Unread conversation"
-                              />
-                            ) : null}
-                          </span>
-                        </span>
-                      </div>
+                      <ConversationRowContent conversation={conversation} wallet={wallet} />
                     </button>
                   </li>
                 );

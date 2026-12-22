@@ -13,7 +13,7 @@ Only the ready state takes a participant role, listing title, inquiry status and
 Its tests supply typed fixtures for both roles and all four statuses.
 C09 mounts `ServiceInquiryPage` for direct links and calls `getServiceInquiryDetail` only with a verified social session.
 Changing the wallet, inquiry or session discards private state and pending responses.
-Only authorized participants see the listing title, role and status. The shared thread is planned for C13.
+Only authorized participants see the listing title, role and status. C13 renders the shared `ConversationThread` inline with the `service_inquiry` parent only after a successful participant read.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.

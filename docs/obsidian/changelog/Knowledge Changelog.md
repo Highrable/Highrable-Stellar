@@ -14,6 +14,8 @@ source_of_truth: repository
 
 ## 2026-12-22
 
+- Deliverable 2 C13 connects the verified inquiry page to the shared text-only conversation, including older inquiry provisioning, replies, history and retry. See [[modules/Collaboration]].
+
 - Deliverable 2 C09 adds the private inquiry detail route, clears stale participant details and removes inquiry IDs from analytics paths and referrers. See [[frontend/Routes and API]].
 
 - **Deliverable 2 C07 — Service inquiry label in Messages → Clients.** Inquiry conversations show a "Service inquiry" label, are searchable by it, never open inline, and link to the private route only when the C02 flag is on. Mocked web tests cover the label, both flag states, search and the job-chat regression. See [[modules/Collaboration]], [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].

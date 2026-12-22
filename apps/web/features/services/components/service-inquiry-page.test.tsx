@@ -18,6 +18,13 @@ const mocks = vi.hoisted(() => ({
   address: "wallet-a",
   token: "token-a",
   read: vi.fn<(args: TGetServiceInquiryDetailArgs) => Promise<TGetServiceInquiryDetailResult>>(),
+  thread: vi.fn(),
+}));
+vi.mock("@/features/chat/components/conversation-thread", () => ({
+  ConversationThread: (props: { parentType: string; parentId: string }) => {
+    mocks.thread(props);
+    return <p>Private thread</p>;
+  },
 }));
 vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
   useHighrableWalletIdentity: () => ({
@@ -54,6 +61,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   mocks.read.mockReset();
+  mocks.thread.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -69,14 +77,20 @@ describe("private inquiry route", () => {
     view.rerender(await route());
     expect(screen.getByText("Verify wallet")).toBeTruthy();
     expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.thread).not.toHaveBeenCalled();
     mocks.token = "verified";
     view.rerender(await route());
     expect(await screen.findByText(detail.listingTitle)).toBeTruthy();
     expect(mocks.read).toHaveBeenCalledWith({ sessionToken: "verified", inquiryId: "private-id" });
     expect(screen.getByText("You’re the client")).toBeTruthy();
+    expect(mocks.thread).toHaveBeenCalledWith({
+      parentType: "service_inquiry",
+      parentId: "private-id",
+    });
     mocks.token = "";
     view.rerender(await route());
     expect(screen.queryByText(detail.listingTitle)).toBeNull();
+    expect(screen.queryByText("Private thread")).toBeNull();
     expect(screen.getByText("Verify wallet")).toBeTruthy();
   });
 
@@ -103,6 +117,7 @@ describe("private inquiry route", () => {
       else mocks.read.mockResolvedValueOnce(null);
       render(await route(id));
       expect(await screen.findByText("Discussion Unavailable")).toBeTruthy();
+      expect(mocks.thread).not.toHaveBeenCalled();
       expect(screen.queryByText(/sensitive|Private design brief/)).toBeNull();
       expect(screen.queryByRole("button")).toBeNull();
     },

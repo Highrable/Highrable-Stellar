@@ -2,6 +2,7 @@
 
 import { WalletConnectTrigger } from "@/core/wallet/components/wallet-connect-trigger";
 import { useHighrableWalletIdentity } from "@/core/wallet/hooks/use-highrable-wallet-identity";
+import { ConversationThread } from "@/features/chat/components/conversation-thread";
 import { SocialSession, useSocialSession } from "@/features/newsfeed/session";
 import { api, type TGetServiceInquiryDetailArgs } from "@repo/convex-client";
 import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
@@ -68,9 +69,7 @@ function InquiryDetail({
         finish({
           kind: "ready",
           ...detail,
-          discussion: (
-            <p className="text-body-sm text-ink-2">Message history isn’t available here yet.</p>
-          ),
+          discussion: <ConversationThread parentType="service_inquiry" parentId={inquiryId} />,
         });
       },
       (error: unknown) => {

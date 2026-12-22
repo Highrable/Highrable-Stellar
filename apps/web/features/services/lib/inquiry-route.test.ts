@@ -15,7 +15,7 @@ describe("service inquiry route", () => {
     expect(SERVICE_INQUIRY_ROUTE_TEMPLATE).toBe("/marketplace/services/inquiries/[inquiryId]");
   });
 
-  it("keeps the discussion link hidden until the route exists", () => {
+  it("keeps the Messages inbox entry gated until C14", () => {
     expect(SERVICE_INQUIRY_ROUTE_AVAILABLE).toBe(false);
   });
 });

@@ -18,21 +18,11 @@ const mocks = vi.hoisted(() => ({
   verifyPasskey: vi.fn(),
   request: vi.fn(),
   published: true,
-  inquiryRouteAvailable: true,
 }));
 
 vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
   useHighrableWalletIdentity: () => mocks.identity,
 }));
-vi.mock("../lib/inquiry-route", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../lib/inquiry-route")>();
-  return {
-    ...actual,
-    get SERVICE_INQUIRY_ROUTE_AVAILABLE() {
-      return mocks.inquiryRouteAvailable;
-    },
-  };
-});
 vi.mock("@/core/wallet/hooks/use-wallet", () => ({
   useWallet: () => ({ authenticateWallet: mocks.authenticate }),
 }));
@@ -84,7 +74,6 @@ beforeEach(() => {
   vi.stubGlobal("React", React);
   mocks.identity = { isConnected: true, walletAddress: "wallet-a", walletType: "external_wallet" };
   mocks.published = true;
-  mocks.inquiryRouteAvailable = true;
   mocks.session.mockResolvedValue(verified("token-a"));
   mocks.request.mockResolvedValue("saved-inquiry");
 });
@@ -119,12 +108,68 @@ describe("service inquiry from a public detail", () => {
     );
   });
 
-  it("hides the discussion link while the private route is unavailable", async () => {
-    mocks.inquiryRouteAvailable = false;
+  it("follows the same saved inquiry when a repeat request returns it again", async () => {
+    const first = render(detail());
+    fireEvent.click(await requestButton());
+    expect(await screen.findByText("saved-inquiry")).toBeTruthy();
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/saved-inquiry",
+    );
+    first.unmount();
+
     render(detail());
     fireEvent.click(await requestButton());
     expect(await screen.findByText("saved-inquiry")).toBeTruthy();
-    expect(screen.getByText("Inquiry Open")).toBeTruthy();
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/saved-inquiry",
+    );
+    expect(mocks.request).toHaveBeenCalledTimes(2);
+    expect(mocks.request.mock.calls[1]).toEqual(mocks.request.mock.calls[0]);
+  });
+
+  it("builds the discussion link from the exact returned inquiry ID", async () => {
+    mocks.request.mockResolvedValueOnce("inq 1/a");
+    render(detail());
+    fireEvent.click(await requestButton());
+    expect(await screen.findByText("inq 1/a")).toBeTruthy();
+    expect(discussionLink()?.getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/inq%201%2Fa",
+    );
+  });
+
+  it.each(["wallet address", "wallet type", "listing"])(
+    "clears a visible confirmation after the %s changes",
+    async (change) => {
+      const view = render(detail());
+      fireEvent.click(await requestButton());
+      expect(await screen.findByText("Inquiry Open")).toBeTruthy();
+      expect(discussionLink()).toBeTruthy();
+
+      if (change === "wallet address") {
+        mocks.identity.walletAddress = "wallet-b";
+        mocks.session.mockResolvedValue(verified("token-b"));
+      }
+      if (change === "wallet type") {
+        mocks.identity.walletType = "passkey_smart_account";
+        mocks.session.mockResolvedValue(verified("passkey-token"));
+      }
+      view.rerender(detail(change === "listing" ? "listing-b" : "listing-a"));
+
+      expect(await requestButton()).toBeTruthy();
+      expect(screen.queryByText("Inquiry Open")).toBeNull();
+      expect(screen.queryByText("saved-inquiry")).toBeNull();
+      expect(discussionLink()).toBeNull();
+      expect(mocks.request).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps guest discovery free of requests and confirmations", async () => {
+    mocks.identity = { isConnected: false, walletAddress: "", walletType: "external_wallet" };
+    render(detail());
+    expect(await screen.findByRole("heading", { name: "Design a banner" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect wallet" })).toBeTruthy();
+    expect(mocks.request).not.toHaveBeenCalled();
+    expect(screen.queryByText("Inquiry Open")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 

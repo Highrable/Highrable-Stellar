@@ -113,6 +113,95 @@ beforeEach(() => {
 describe("service inquiry persistence", () => {
   it.each([
     {
+      client: "external-wallet",
+      tokenKey: "externalClientToken",
+      walletAddress: EXTERNAL_CLIENT_WALLET,
+    },
+    { client: "passkey", tokenKey: "passkeyClientToken", walletAddress: PASSKEY_CLIENT_WALLET },
+  ] as const)(
+    "provisions one inbox thread for both participants with a $client request",
+    async ({ tokenKey, walletAddress }) => {
+      const f = await fixture();
+      const request = {
+        sessionToken: f[tokenKey],
+        listingId: f.listingId,
+      };
+      const inquiryId = await f.t.mutation(api.service_listings.requestServiceListing, request);
+      const clientInbox = await f.t.query(api.conversations.getConversationsForCurrentWallet, {
+        sessionToken: f[tokenKey],
+      });
+      const freelancerInbox = await f.t.query(api.conversations.getConversationsForCurrentWallet, {
+        sessionToken: f.ownerToken,
+      });
+      const clientThread = clientInbox.find((conversation) => conversation.parentId === inquiryId);
+
+      expect(clientThread).toMatchObject({ parentType: "service_inquiry", parentId: inquiryId });
+      expect(freelancerInbox).toContainEqual(expect.objectContaining({ _id: clientThread?._id }));
+      expect(clientThread?.lastMessageId).toBeUndefined();
+      const memberships = await f.t.run((ctx) =>
+        ctx.db
+          .query("conversationParticipants")
+          .withIndex("by_conversation_wallet", (q) => q.eq("conversationId", clientThread!._id))
+          .collect(),
+      );
+      expect(memberships.map(({ walletAddress, status }) => ({ walletAddress, status }))).toEqual(
+        [
+          { walletAddress: OWNER_WALLET, status: "active" },
+          { walletAddress, status: "active" },
+        ].sort((left, right) => left.walletAddress.localeCompare(right.walletAddress)),
+      );
+
+      const beforeReplay = await f.t.run(async (ctx) => ({
+        inquiries: await ctx.db.query("serviceInquiries").collect(),
+        conversations: await ctx.db.query("conversations").collect(),
+        participants: await ctx.db.query("conversationParticipants").collect(),
+      }));
+      await expect(f.t.mutation(api.service_listings.requestServiceListing, request)).resolves.toBe(
+        inquiryId,
+      );
+      expect(
+        await f.t.run(async (ctx) => ({
+          inquiries: await ctx.db.query("serviceInquiries").collect(),
+          conversations: await ctx.db.query("conversations").collect(),
+          participants: await ctx.db.query("conversationParticipants").collect(),
+        })),
+      ).toStrictEqual(beforeReplay);
+
+      const unrelatedInbox = await f.t.query(api.conversations.getConversationsForCurrentWallet, {
+        sessionToken: await signSession(SECOND_OWNER_WALLET),
+      });
+      expect(unrelatedInbox).not.toContainEqual(
+        expect.objectContaining({ _id: clientThread?._id }),
+      );
+    },
+  );
+
+  it("rolls back inquiry creation when a valid thread cannot be provisioned", async () => {
+    const f = await fixture();
+    await f.t.run((ctx) => ctx.db.delete(f.ownerId));
+    const before = await f.t.run(async (ctx) => ({
+      inquiries: await ctx.db.query("serviceInquiries").collect(),
+      conversations: await ctx.db.query("conversations").collect(),
+      participants: await ctx.db.query("conversationParticipants").collect(),
+    }));
+
+    await expect(
+      f.t.mutation(api.service_listings.requestServiceListing, {
+        sessionToken: f.externalClientToken,
+        listingId: f.listingId,
+      }),
+    ).rejects.toMatchObject({ data: { code: "NOT_FOUND", message: "Conversation not found." } });
+    expect(
+      await f.t.run(async (ctx) => ({
+        inquiries: await ctx.db.query("serviceInquiries").collect(),
+        conversations: await ctx.db.query("conversations").collect(),
+        participants: await ctx.db.query("conversationParticipants").collect(),
+      })),
+    ).toStrictEqual(before);
+  });
+
+  it.each([
+    {
       client: "an external-wallet client",
       tokenKey: "externalClientToken",
       clientKey: "externalClientId",

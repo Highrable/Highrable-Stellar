@@ -16,7 +16,9 @@ source_of_truth: repository
 
 - Sprint 2 Deliverable 2 C03 adds the private inquiry view and fixture tests for participant context, empty history, loading, unavailable and retry states. See [[frontend/Feature Slices]].
 
-- **Sprint 2 Deliverable 2 C01 — Inquiry and chat schema contract.** Added four accepted inquiry statuses and the `service_inquiry` storage parent for conversations and messages, using the inquiry ID and existing `by_parent` index. The request mutation creates `open` inquiries and returns their IDs. C06 owns authorized inquiry chat access. The focused Convex suites pass 91 tests, and backend lint and backend, Convex client, and web type checks pass. See [[data/Convex Schema]], [[data/State Machines]], and [[backend/Domain Functions]].
+- **Sprint 2 Deliverable 2 C05 — Private service inquiry detail.** Added `api.service_inquiries.getServiceInquiryDetail` as a signed-session action backed by an internal query. It resolves the stored user, authorizes only the inquiry's client or freelancer, and returns the exact role/status/current listing-title projection. Both participants retain access after unpublishing; malformed, wrong-table, missing, deleted, unrelated, and missing-listing cases return `null`. Generated Convex bindings and `@repo/convex-client` argument/result aliases are refreshed. The focused listing/conversation run passes 102 tests and the full backend passes 643 tests; type checks, backend lint, scoped formatting, and `git diff --check` pass. See [[architecture/Authentication Boundaries]], [[data/Convex Schema]], and [[operations/Testing]].
+
+- **Sprint 2 Deliverable 2 C01 — Inquiry and chat schema contract.** Added four accepted inquiry statuses and the `service_inquiry` storage parent for conversations and messages, using the inquiry ID and existing `by_parent` index. The request mutation creates `open` inquiries and returns their IDs. C06 owns authorized inquiry chat access. The focused Convex suites passed 92 tests at the C01 checkpoint. See [[data/Convex Schema]], [[data/State Machines]], and [[backend/Domain Functions]].
 
 ## 2026-12-18
 

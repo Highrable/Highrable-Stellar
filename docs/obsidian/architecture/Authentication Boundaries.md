@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -59,6 +59,8 @@ The passkey branch of `POST /api/newsfeed/session` requires the request origin t
 The public mutations use the same signed server token and resolve its subject to an existing user with `users.by_walletAddress` inside the write transaction. Draft creation requires `users.onboardingCompletedAt` and returns `BAD_REQUEST` for incomplete onboarding. Edit verifies the token, validates submitted text, then resolves the user and checks the stored `ownerId`. Edit patches only title, description, category, and `updatedAt`.
 
 `publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
+
+`api.service_inquiries.getServiceInquiryDetail({ inquiryId, sessionToken })` verifies the signed wallet or passkey session in a public action, then passes only the verified wallet to an internal query. The query resolves an existing user through `users.by_walletAddress`, normalizes the string ID against `serviceInquiries`, and checks stored `clientId`/`freelancerId` membership before reading the linked listing. Both participants retain access when the listing is unpublished. Malformed, wrong-table, missing, deleted, unrelated, or missing-listing cases return `null`; missing, invalid, expired, or unresolvable sessions share the generic `FORBIDDEN` result. The result is exactly `{ role, status, listingTitle }`, with `listingTitle` read from the current linked listing. This read does not create inquiry or conversation records.
 
 ## Public service listing discovery
 

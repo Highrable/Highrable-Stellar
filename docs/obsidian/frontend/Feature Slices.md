@@ -11,7 +11,9 @@ source_of_truth: repository
 Sprint 2 Deliverable 2 C03 adds `apps/web/features/services/components/service-inquiry-view.tsx`.
 Only the ready state takes a participant role, listing title, inquiry status and discussion content.
 Its tests supply typed fixtures for both roles and all four statuses.
-The verified route (C09) and shared thread (C13) remain planned.
+C09 mounts `ServiceInquiryPage` for direct links and calls `getServiceInquiryDetail` only with a verified social session.
+Changing the wallet, inquiry or session discards private state and pending responses.
+Only authorized participants see the listing title, role and status. C13 renders the shared `ConversationThread` inline with the `service_inquiry` parent only after a successful participant read.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.
@@ -20,7 +22,7 @@ C16 mounts `ServiceRequest` only for a published result.
 Guests use the wallet connection dialog and connected users verify through `SocialSession`.
 The action calls `requestServiceListing` with the session token and published ID, disables repeat clicks and shows the returned inquiry ID.
 Account and listing changes remount the action, isolating late responses.
-Deliverable 2 C02 adds `lib/inquiry-route.ts` (`getServiceInquiryHref`, `SERVICE_INQUIRY_ROUTE_TEMPLATE`, re-exported from the slice index) and extracts the presentational `ServiceRequestConfirmation`. When given a formatter, it renders an "Open private discussion" link outside the status region. `SERVICE_INQUIRY_ROUTE_AVAILABLE` is `false`, so production confirmations show no link until C11 enables it after the C09 route lands.
+Deliverable 2 C02 adds `lib/inquiry-route.ts` (`getServiceInquiryHref`, `SERVICE_INQUIRY_ROUTE_TEMPLATE`, re-exported from the slice index) and extracts the presentational `ServiceRequestConfirmation`. When given a formatter, it renders an "Open private discussion" link outside the status region. Since C11, `ServiceRequest` always passes `getServiceInquiryHref`, so the confirmation links to the exact saved inquiry ID for new and repeat requests. Wallet, wallet-type and listing changes remount the request and clear the confirmation, and guests see only the connect trigger. `SERVICE_INQUIRY_ROUTE_AVAILABLE` stays `false` and now gates only the Messages inbox rows until C14.
 Deliverable 2 C07 reuses that formatter and flag in `features/chat/messages-page.tsx`: Clients inbox rows for `service_inquiry` conversations carry a "Service inquiry" label and either link to the private route (flag on) or stay static (flag off). They never open inline. See [[modules/Collaboration]].
 
 | Slice | Main responsibility | Common entry points |

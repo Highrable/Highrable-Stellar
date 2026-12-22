@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -20,8 +20,8 @@ source_of_truth: repository
 | `/marketplace/jobs/[jobId]` | Job detail, proposals, agreements, escrow actions | Implemented |
 | `/post-job` | Job creation | Implemented |
 | `/dashboard` | Client/freelancer/admin dashboard modes | Implemented |
-| `/marketplace/services/[serviceId]` | `ServiceDetailPage` subscribes to `getPublishedListing` for guests and connected users. Invalid, missing and hidden listings share one unavailable state. Query failures offer a retry. Verified users can request a service and receive the saved inquiry ID without funding escrow. Analytics records the route template for views and referrers. | Implemented |
-| `/marketplace/services/inquiries/[inquiryId]` | Private inquiry discussion (Deliverable 2 kickoff route). Only the formatter exists: `getServiceInquiryHref` / `SERVICE_INQUIRY_ROUTE_TEMPLATE` in `features/services/lib/inquiry-route.ts` (C02). The route itself comes in C03/C09; C11 enables the gated confirmation link. The Messages Clients inbox (C07) is a second entry point behind the same flag. Analytics does not normalize this path yet (C09). | Planned, no route yet |
+| `/marketplace/services/[serviceId]` | `ServiceDetailPage` subscribes to `getPublishedListing` for guests and connected users. Invalid, missing and hidden listings share one unavailable state. Query failures offer a retry. Verified users can request a service and receive the saved inquiry ID without funding escrow. Since C11 the confirmation links to `/marketplace/services/inquiries/{inquiryId}` for that saved ID. Analytics records the route template for views and referrers. | Implemented |
+| `/marketplace/services/inquiries/[inquiryId]` | C09 uses `ServiceInquiryPage` and C05’s verified detail action. Invalid, missing and unrelated inquiries share the unavailable state. Metadata is generic and analytics uses `SERVICE_INQUIRY_ROUTE_TEMPLATE` for views and referrers. C11 links the request confirmation here. Messages inbox entry stays gated until C14. | Implemented, noindex |
 | `/dashboard/services` | `app/dashboard/services/page.tsx` → `ServiceManagementPage`: owner service listing list, draft creation and edit (Sprint 2 C08). Needs a connected wallet, completed onboarding (route guard) and a verified social session; Convex derives the owner from the session token. C09 adds per-row Publish/Unpublish and the freelancer "My Services" nav entry. The published-listing link targets `/marketplace/services/{id}` on published rows and in the publish confirmation. | Implemented, noindex |
 | `/onboarding` | Wallet-linked profile onboarding | Implemented |
 | `/freelancers/[walletAddress]` | Public freelancer profile | Implemented |

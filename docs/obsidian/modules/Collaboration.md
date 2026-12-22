@@ -18,7 +18,12 @@ Implemented in Convex and used by marketplace, submission, dispute, cancellation
 
 The `/messages` inbox presents the conversation list and active conversation in separate rounded panels. Its list panel contains the Messages heading, new-conversation action, General/Clients category controls, and a local search that matches the displayed conversation name and last-message preview. The new-conversation action retains registered-person search and group creation. On narrow screens, the list and active conversation use a single-panel flow with a back action. List avatars and timestamps come from available participant profile and conversation data; no presence, call, video, or read-receipt controls are shown.
 
-Deliverable 2 C07 labels `service_inquiry` conversations in the Clients tab with a visible "Service inquiry" chip (part of the row's accessible name), a `title || "Service inquiry"` fallback name, and search matching on the label. Inquiry rows never open the inline `ConversationPane`, and a stale selection cannot mount one. When `SERVICE_INQUIRY_ROUTE_AVAILABLE` (C02) is `true`, the row links to `getServiceInquiryHref(parentId)`. While it is `false`, the row is static and reads "Private discussion opens soon". C11 flips the same flag for the request confirmation and this inbox entry. The label is not authorization: C06 enforces inquiry membership on inbox and thread reads. Job and other work rows, the General tab and the pane are unchanged.
+Deliverable 2 C07 labels `service_inquiry` conversations in the Clients tab with a visible "Service inquiry" chip (part of the row's accessible name), a `title || "Service inquiry"` fallback name, and search matching on the label. Inquiry rows never open the inline `ConversationPane`, and a stale selection cannot mount one. When `SERVICE_INQUIRY_ROUTE_AVAILABLE` (C02) is `true`, the row links to `getServiceInquiryHref(parentId)`. While it is `false`, the row is static and reads "Private discussion opens soon". The request confirmation no longer reads this flag (C11 links it unconditionally). The flag gates only this inbox entry until C14 enables and removes it. The label is not authorization: C06 enforces inquiry membership on inbox and thread reads. Job and other work rows, the General tab and the pane are unchanged.
+
+C13 mounts the shared thread inline at `/marketplace/services/inquiries/[inquiryId]` after the C05 participant check.
+It waits for the signed parent lookup before provisioning a missing thread for an older inquiry.
+Participants can load older messages in pages of 50, reply and send text with Enter. Shift+Enter inserts a line break.
+Inquiry messages omit attachment controls and send an empty attachment ID array. A failed send preserves the draft for retry.
 
 Embedded work threads use the same bubble, date-divider, avatar, and compact-composer visual language within their narrower sheet. Inbox and work threads retain participant-scoped access, read tracking, pagination, replies, deletion, and attachments; locked or archived conversations show a read-only notice and disable composing.
 
@@ -65,6 +70,8 @@ workflow mutation → system message + notification + timeline event
 Use attachment helpers for policy/role rules and conversation helpers for participant membership. Keep storage IDs and external URLs distinct. Update schema validators when adding an event type.
 
 Inquiry chat reuses the signed conversation session and the stored `serviceInquiries.clientId` / `freelancerId` user IDs. ID-based reads and writes also verify that the conversation is the canonical `by_parent` row and that its wallets match those users. Inbox and unread results filter unavailable inquiry rows before projecting profiles or previews. The shared parent attachment guard rejects uploads, external links, and existing files when their target message belongs to an inquiry. Inquiry parents remain outside the internal system-message API.
+
+Sprint 2 Deliverable 2 C08 provisions or reuses the canonical inquiry conversation and both membership rows inside the same `requestServiceListing` mutation that creates or reuses the inquiry. Both participants see the empty thread in their inbox immediately after a successful request. Replays preserve the inquiry, conversation, and participant IDs. A failed thread resolution rolls back inquiry creation.
 
 ## Risks / Gotchas
 

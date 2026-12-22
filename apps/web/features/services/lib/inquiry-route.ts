@@ -6,7 +6,7 @@ export function getServiceInquiryHref(inquiryId: string): string {
 }
 
 /**
- * Whether the private inquiry route exists. Stays `false` until the C09 route lands;
- * C11 sets it to `true` so confirmations link to the discussion without a 404.
+ * Gates only the Messages → Clients inquiry rows. The listing confirmation links to the
+ * saved inquiry unconditionally since C11; C14 finishes the inbox path and removes this flag.
  */
 export const SERVICE_INQUIRY_ROUTE_AVAILABLE: boolean = false;

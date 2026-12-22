@@ -13,7 +13,7 @@ import { useMutation } from "convex/react";
 import Link from "next/link";
 import React, { useRef, useState } from "react";
 
-import { SERVICE_INQUIRY_ROUTE_AVAILABLE, getServiceInquiryHref } from "../lib/inquiry-route";
+import { getServiceInquiryHref } from "../lib/inquiry-route";
 import { getServiceListingErrorCode, getServiceListingErrorMessage } from "../lib/listing-fields";
 
 type Props = Pick<TRequestServiceListingArgs, "listingId">;
@@ -106,7 +106,7 @@ function RequestAction({ listingId, sessionToken }: Props & { sessionToken: stri
     return (
       <ServiceRequestConfirmation
         inquiryId={state.inquiryId}
-        getDiscussionHref={SERVICE_INQUIRY_ROUTE_AVAILABLE ? getServiceInquiryHref : undefined}
+        getDiscussionHref={getServiceInquiryHref}
       />
     );
   }

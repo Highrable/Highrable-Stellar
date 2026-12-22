@@ -13,7 +13,7 @@ import {
   getConversationOrThrow,
   requireSessionParticipant,
 } from "./helpers";
-import { conversationParentTypeValidator } from "./schema";
+import { conversationParentArgumentValidator } from "./schema";
 
 async function withMessageAttachments(
   ctx: QueryCtx,
@@ -145,7 +145,7 @@ export const getConversation = query({
 
 export const getConversationByParent = query({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: conversationParentArgumentValidator,
     parentId: v.string(),
     sessionToken: v.string(),
   },

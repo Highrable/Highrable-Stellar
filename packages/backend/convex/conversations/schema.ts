@@ -4,7 +4,7 @@ import { v, type Infer } from "convex/values";
 import { createStringEnum } from "../_shared/enum";
 import { walletTypeValidator } from "../users/schema";
 
-const conversationParentTypeEnum = createStringEnum([
+const conversationParentArgumentEnum = createStringEnum([
   "job",
   "micro_gig",
   "milestone",
@@ -67,13 +67,18 @@ const messageEventTypeEnum = createStringEnum([
   "agreement_referenced_in_cancellation",
 ] as const);
 
-export const conversationParentTypeValidator = conversationParentTypeEnum.validator;
+export const conversationParentArgumentValidator = conversationParentArgumentEnum.validator;
+export const conversationParentTypeValidator = v.union(
+  ...conversationParentArgumentValidator.members,
+  v.literal("service_inquiry"),
+);
 export const conversationStatusValidator = conversationStatusEnum.validator;
 export const messageSenderRoleValidator = messageSenderRoleEnum.validator;
 export const messageKindValidator = messageKindEnum.validator;
 export const messageStatusValidator = messageStatusEnum.validator;
 export const messageEventTypeValidator = messageEventTypeEnum.validator;
 
+export type TConversationParentArgument = Infer<typeof conversationParentArgumentValidator>;
 export type TConversationParentType = Infer<typeof conversationParentTypeValidator>;
 export type TConversationStatus = Infer<typeof conversationStatusValidator>;
 export type TMessageSenderRole = Infer<typeof messageSenderRoleValidator>;

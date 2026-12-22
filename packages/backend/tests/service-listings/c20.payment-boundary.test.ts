@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
+import { readPaymentSnapshot, seedFundedJob } from "../fixtures/funded-job";
 import { FIXED_TEST_TIME } from "../setup";
 import { SESSION_SECRET, signSession, wallet } from "./sessions";
 
@@ -13,60 +14,26 @@ const CLIENT_WALLET = wallet("C", "B");
 async function fixture() {
   const t = convexTest(schema, modules);
   const seeded = await t.run(async (ctx) => {
-    const ownerId = await ctx.db.insert("users", {
-      walletAddress: OWNER_WALLET,
-      walletType: "external_wallet",
-      onboardingCompletedAt: 10,
-      createdAt: 1,
-    });
-    const clientId = await ctx.db.insert("users", {
-      walletAddress: CLIENT_WALLET,
-      walletType: "passkey_smart_account",
-      onboardingCompletedAt: 20,
-      createdAt: 2,
-    });
-    const jobId = await ctx.db.insert("jobs", {
-      title: "Existing funded job",
-      description: "A separate job keeps the payment boundary regression grounded.",
-      budget: 500,
-      asset: "USDC",
-      jobType: "micro_gig",
-      totalBudget: 500,
-      clientWallet: OWNER_WALLET,
-      selectedFreelancerWallet: CLIENT_WALLET,
-      status: "funded",
-      jobHash: "existing-funded-job-hash",
-      createdAt: 1,
-      updatedAt: 1,
-    });
-    const escrowId = await ctx.db.insert("escrows", {
-      jobId,
-      escrowId: "existing-funded-escrow",
-      clientWallet: OWNER_WALLET,
-      freelancerWallet: CLIENT_WALLET,
-      amount: 500,
-      asset: "USDC",
-      status: "funded",
-      createTxHash: "existing-create-hash",
-      fundTxHash: "existing-fund-hash",
-      createdAt: 1,
-      updatedAt: 1,
-    });
-    await ctx.db.insert("transactions", {
-      walletAddress: OWNER_WALLET,
-      walletType: "external_wallet",
-      transactionHash: "existing-fund-hash",
-      type: "fund_escrow",
-      txHash: "existing-fund-hash",
-      escrowId: "existing-funded-escrow",
-      jobId,
-      amount: "500",
-      asset: "USDC",
-      status: "success",
-      createdAt: 1,
+    const fundedJob = await seedFundedJob(ctx, {
+      client: {
+        walletAddress: OWNER_WALLET,
+        walletType: "external_wallet",
+        createdAt: 1,
+      },
+      freelancer: {
+        walletAddress: CLIENT_WALLET,
+        walletType: "passkey_smart_account",
+        createdAt: 2,
+      },
     });
 
-    return { clientId, escrowId, jobId, ownerId };
+    await ctx.db.patch(fundedJob.clientId, { onboardingCompletedAt: 10 });
+    await ctx.db.patch(fundedJob.freelancerId, { onboardingCompletedAt: 20 });
+    return {
+      ...fundedJob,
+      clientId: fundedJob.freelancerId,
+      ownerId: fundedJob.clientId,
+    };
   });
 
   return {
@@ -78,10 +45,7 @@ async function fixture() {
 }
 
 async function paymentSnapshot(t: Awaited<ReturnType<typeof fixture>>["t"]) {
-  return await t.run(async (ctx) => ({
-    escrows: await ctx.db.query("escrows").collect(),
-    transactions: await ctx.db.query("transactions").collect(),
-  }));
+  return await t.run(readPaymentSnapshot);
 }
 
 async function expectPaymentSnapshot(

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 import { MessagesPage } from "./messages-page";
 
@@ -13,7 +15,18 @@ const mocks = vi.hoisted(() => ({
   messages: [] as Array<Record<string, unknown>>,
   mutation: vi.fn(),
   loadMore: vi.fn(),
+  inquiryRouteAvailable: false,
 }));
+
+vi.mock("@/features/services/lib/inquiry-route", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/services/lib/inquiry-route")>();
+  return {
+    ...actual,
+    get SERVICE_INQUIRY_ROUTE_AVAILABLE() {
+      return mocks.inquiryRouteAvailable;
+    },
+  };
+});
 
 vi.mock("@/features/newsfeed/session", () => ({
   SocialSession: ({ children }: { children: React.ReactNode }) => children,
@@ -68,6 +81,7 @@ beforeEach(() => {
   mocks.conversations = [];
   mocks.people = [];
   mocks.messages = [];
+  mocks.inquiryRouteAvailable = false;
   mocks.mutation.mockReset();
   mocks.loadMore.mockReset();
   mocks.mutation.mockImplementation(async () => "conversation-1");
@@ -346,4 +360,111 @@ it.each([
     screen.getByRole("button", { name: "Attach files or media" }).hasAttribute("disabled"),
   ).toBe(true);
   expect(screen.getByRole("button", { name: "Send message" }).hasAttribute("disabled")).toBe(true);
+});
+
+type TConversationFixture = Pick<
+  TConvexDoc<"conversations">,
+  "_id" | "parentType" | "parentId" | "participantWallets" | "status"
+> & {
+  title?: string;
+  lastMessagePreview?: string;
+  unread: boolean;
+  participantProfiles: Array<{ walletAddress: string; displayName: string }>;
+};
+
+const clientWallet = "G" + "D".repeat(55);
+const participants = (otherName: string) => ({
+  participantWallets: [mocks.wallet, clientWallet],
+  participantProfiles: [
+    { walletAddress: mocks.wallet, displayName: "Ada" },
+    { walletAddress: clientWallet, displayName: otherName },
+  ],
+});
+
+function inquiryConversation(): TConversationFixture {
+  return {
+    _id: "conversation-inquiry" as TConversationFixture["_id"],
+    parentType: "service_inquiry",
+    parentId: "inquiry-123",
+    title: "Logo refresh",
+    lastMessagePreview: "Could you share your timeline?",
+    unread: true,
+    status: "active",
+    ...participants("Client Inquirer"),
+  };
+}
+
+function jobConversation(): TConversationFixture {
+  return {
+    _id: "conversation-job" as TConversationFixture["_id"],
+    parentType: "job",
+    parentId: "job-456",
+    title: "Brand guidelines job",
+    lastMessagePreview: "Milestone one is ready.",
+    unread: false,
+    status: "active",
+    ...participants("Job Client"),
+  };
+}
+
+describe("service inquiries in the Clients inbox", () => {
+  beforeEach(() => {
+    mocks.conversations = [inquiryConversation(), jobConversation()];
+  });
+
+  it("labels the inquiry row under Clients and keeps job chat unlabeled", () => {
+    render(<MessagesPage />);
+    expect(screen.queryByText("Logo refresh")).toBeNull();
+    expect(screen.queryByText("Brand guidelines job")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    const list = screen.getByRole("list", { name: "Conversations" });
+    const items = Array.from(list.querySelectorAll("li"));
+    const inquiryRow = items.find((item) => item.textContent?.includes("Logo refresh"));
+    const jobRow = items.find((item) => item.textContent?.includes("Brand guidelines job"));
+
+    expect(inquiryRow?.textContent).toContain("Service inquiry");
+    expect(jobRow?.textContent).not.toContain("Service inquiry");
+
+    fireEvent.click(screen.getByRole("button", { name: /Brand guidelines job/ }));
+    expect(screen.getByText("Work conversation · active")).toBeTruthy();
+  });
+
+  it("links the inquiry row to the private route when the route is available", () => {
+    mocks.inquiryRouteAvailable = true;
+    render(<MessagesPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+
+    const link = screen.getByRole("link", { name: /Logo refresh.*Service inquiry/ });
+    expect(link.getAttribute("href")).toBe("/marketplace/services/inquiries/inquiry-123");
+    expect(screen.queryByRole("button", { name: /Logo refresh/ })).toBeNull();
+
+    // jsdom cannot navigate; stop the default so only in-page behavior is observed.
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+  });
+
+  it("shows a non-interactive inquiry row while the route is unavailable", () => {
+    render(<MessagesPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+
+    expect(screen.queryByRole("link", { name: /Logo refresh/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Logo refresh/ })).toBeNull();
+    expect(screen.getByText("Private discussion opens soon")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Logo refresh"));
+    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+  });
+
+  it("finds inquiry rows by the Service inquiry label", () => {
+    render(<MessagesPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search conversations" }), {
+      target: { value: "inquiry" },
+    });
+
+    expect(screen.getByText("Logo refresh")).toBeTruthy();
+    expect(screen.queryByText("Brand guidelines job")).toBeNull();
+  });
 });

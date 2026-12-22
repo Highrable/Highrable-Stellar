@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({
   } as Record<string, unknown>,
   messages: [] as Array<Record<string, unknown>>,
   mutation: vi.fn(),
+  lookup: vi.fn(),
+  page: vi.fn(),
+  loadMore: vi.fn(),
+  pageStatus: "Exhausted",
 }));
 
 vi.mock("@/features/newsfeed/session", () => ({
@@ -67,12 +71,12 @@ vi.mock("@repo/ui/components/ui/sheet", () => ({
   ),
 }));
 vi.mock("convex/react", () => ({
-  useQuery: (_reference: unknown, args: unknown) =>
-    args !== "skip" && typeof args === "object" && args !== null && "parentId" in args
-      ? mocks.conversation
-      : undefined,
+  useQuery: (_reference: unknown, args: unknown) => mocks.lookup(args),
   useMutation: () => mocks.mutation,
-  usePaginatedQuery: () => ({ results: mocks.messages, status: "Exhausted", loadMore: vi.fn() }),
+  usePaginatedQuery: (_reference: unknown, args: unknown) => {
+    mocks.page(args);
+    return { results: mocks.messages, status: mocks.pageStatus, loadMore: mocks.loadMore };
+  },
 }));
 
 beforeEach(() => {
@@ -105,6 +109,12 @@ beforeEach(() => {
     },
   ];
   mocks.mutation.mockReset();
+  mocks.lookup
+    .mockReset()
+    .mockImplementation((args) => (args === "skip" ? undefined : mocks.conversation));
+  mocks.page.mockClear();
+  mocks.loadMore.mockClear();
+  mocks.pageStatus = "Exhausted";
   mocks.mutation.mockResolvedValue(undefined);
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     configurable: true,
@@ -151,4 +161,100 @@ it.each(["locked", "archived"])("keeps %s work threads read-only", (status) => {
     screen.getByRole("button", { name: "Show attachment uploader" }).hasAttribute("disabled"),
   ).toBe(true);
   expect(screen.getByRole("button", { name: "Send message" }).hasAttribute("disabled")).toBe(true);
+});
+
+const inquiry = () => <ConversationThread parentType="service_inquiry" parentId="inquiry-a" />;
+
+it.each(["client", "freelancer"])(
+  "lets the %s page and reply inline without attachments",
+  async (role) => {
+    mocks.conversation = {
+      ...mocks.conversation,
+      _id: "discussion",
+      parentType: "service_inquiry",
+      clientWallet: role === "client" ? mocks.wallet : "other",
+    };
+    mocks.pageStatus = "CanLoadMore";
+    render(inquiry());
+    expect(mocks.lookup).toHaveBeenCalledWith({
+      parentType: "service_inquiry",
+      parentId: "inquiry-a",
+      sessionToken: mocks.token,
+    });
+    expect(mocks.page).toHaveBeenCalledWith({
+      conversationId: "discussion",
+      sessionToken: mocks.token,
+    });
+    expect(screen.queryByRole("button", { name: /attachment|open work chat/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Load older messages" }));
+    expect(mocks.loadMore).toHaveBeenCalledWith(50);
+    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    const input = screen.getByRole("textbox", { name: "Message text" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "How about Friday?" } });
+    mocks.mutation.mockClear();
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(mocks.mutation).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(mocks.mutation).toHaveBeenCalledWith({
+      sessionToken: mocks.token,
+      conversationId: "discussion",
+      replyToMessageId: "message-peer",
+      attachmentIds: [],
+      body: "How about Friday?",
+    });
+    await waitFor(() => expect(screen.queryByLabelText("Cancel reply")).toBeNull());
+  },
+);
+
+it("waits for lookup and retries provisioning an older inquiry with no thread", async () => {
+  mocks.messages = [];
+  mocks.lookup.mockReturnValueOnce(undefined).mockReturnValue(null);
+  mocks.mutation
+    .mockRejectedValueOnce(new Error("private metadata"))
+    .mockResolvedValueOnce("new-thread");
+  const view = render(inquiry());
+  expect(screen.getByRole("status").textContent).toContain("Loading conversation");
+  expect(mocks.mutation).not.toHaveBeenCalled();
+  view.rerender(inquiry());
+  expect((await screen.findByRole("alert")).textContent).not.toContain("private metadata");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("No messages yet.")).toBeTruthy();
+  expect(mocks.mutation).toHaveBeenNthCalledWith(2, {
+    parentType: "service_inquiry",
+    parentId: "inquiry-a",
+    sessionToken: mocks.token,
+  });
+  expect(mocks.page).toHaveBeenLastCalledWith({
+    conversationId: "new-thread",
+    sessionToken: mocks.token,
+  });
+  expect(screen.queryByText(/attach a file/i)).toBeNull();
+});
+
+it("announces pending sends, preserves a failed draft and allows a retry", async () => {
+  mocks.messages = [];
+  render(inquiry());
+  mocks.mutation.mockClear();
+  let fail!: (error: Error) => void;
+  mocks.mutation.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = reject;
+    }),
+  );
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox");
+  const send = screen.getByRole("button", { name: "Send message" });
+  expect(send.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(input, { target: { value: "A question" } });
+  fireEvent.click(send);
+  expect(screen.getByText("Sending message…").getAttribute("role")).toBe("status");
+  fireEvent.click(send);
+  expect(mocks.mutation).toHaveBeenCalledOnce();
+  await act(async () => fail(new Error("private metadata")));
+  expect(screen.getByRole("alert").textContent).toContain("Message not sent");
+  expect(input.value).toBe("A question");
+  fireEvent.click(send);
+  await waitFor(() => expect(input.value).toBe(""));
+  expect(mocks.mutation).toHaveBeenCalledTimes(2);
 });

@@ -73,6 +73,28 @@ describe("GoogleAnalytics", () => {
     ]);
   });
 
+  it("redacts private inquiry IDs on entry, between inquiries and on exit", () => {
+    route.pathname = "/marketplace/services/inquiries/private-one";
+    const view = render(<GoogleAnalytics />);
+    route.pathname = "/marketplace/services/inquiries/private-two/";
+    view.rerender(<GoogleAnalytics />);
+    route.pathname = "/messages";
+    view.rerender(<GoogleAnalytics />);
+
+    const path = "/marketplace/services/inquiries/[inquiryId]";
+    const location = window.location.origin + path;
+    expect(getPageViewPayloads()).toEqual([
+      expect.objectContaining({ page_path: path, page_location: location }),
+      expect.objectContaining({
+        page_path: path,
+        page_location: location,
+        page_referrer: location,
+      }),
+      expect.objectContaining({ page_path: "/messages", page_referrer: location }),
+    ]);
+    expect(JSON.stringify(window.dataLayer)).not.toContain("private-");
+  });
+
   it("keeps service IDs out of analytics locations, paths and subsequent referrers", () => {
     route.pathname = "/marketplace/services/listing-123";
     const view = render(<GoogleAnalytics />);

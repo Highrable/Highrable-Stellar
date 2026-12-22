@@ -20,6 +20,11 @@ The `/messages` inbox presents the conversation list and active conversation in 
 
 Deliverable 2 C07 labels `service_inquiry` conversations in the Clients tab with a visible "Service inquiry" chip (part of the row's accessible name), a `title || "Service inquiry"` fallback name, and search matching on the label. Inquiry rows never open the inline `ConversationPane`, and a stale selection cannot mount one. When `SERVICE_INQUIRY_ROUTE_AVAILABLE` (C02) is `true`, the row links to `getServiceInquiryHref(parentId)`. While it is `false`, the row is static and reads "Private discussion opens soon". C11 flips the same flag for the request confirmation and this inbox entry. The label is not authorization: C06 enforces inquiry membership on inbox and thread reads. Job and other work rows, the General tab and the pane are unchanged.
 
+C13 mounts the shared thread inline at `/marketplace/services/inquiries/[inquiryId]` after the C05 participant check.
+It waits for the signed parent lookup before provisioning a missing thread for an older inquiry.
+Participants can load older messages in pages of 50, reply and send text with Enter. Shift+Enter inserts a line break.
+Inquiry messages omit attachment controls and send an empty attachment ID array. A failed send preserves the draft for retry.
+
 Embedded work threads use the same bubble, date-divider, avatar, and compact-composer visual language within their narrower sheet. Inbox and work threads retain participant-scoped access, read tracking, pagination, replies, deletion, and attachments; locked or archived conversations show a read-only notice and disable composing.
 
 ## Primary Locations

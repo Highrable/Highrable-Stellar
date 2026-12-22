@@ -5,8 +5,5 @@ export function getServiceInquiryHref(inquiryId: string): string {
   return `/marketplace/services/inquiries/${encodeURIComponent(inquiryId)}`;
 }
 
-/**
- * Whether the private inquiry route exists. Stays `false` until the C09 route lands;
- * C11 sets it to `true` so confirmations link to the discussion without a 404.
- */
+/** C11 enables the confirmation link separately from C09 direct access. */
 export const SERVICE_INQUIRY_ROUTE_AVAILABLE: boolean = false;

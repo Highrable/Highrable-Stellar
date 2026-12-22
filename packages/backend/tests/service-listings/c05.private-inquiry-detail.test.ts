@@ -26,7 +26,7 @@ async function fixture() {
       onboardingCompletedAt: 200,
       createdAt: 2,
     });
-    const unrelatedId = await ctx.db.insert("users", {
+    await ctx.db.insert("users", {
       walletAddress: unrelatedWallet,
       walletType: "external_wallet",
       createdAt: 3,

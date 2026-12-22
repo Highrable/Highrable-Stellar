@@ -431,6 +431,12 @@ export async function assertCanAttachToParent(
       throw new NotFoundError("Chat message was not found.");
     }
     const conversation = await ctx.db.get(message.conversationId);
+    if (
+      message.parentType === "service_inquiry" ||
+      conversation?.parentType === "service_inquiry"
+    ) {
+      throw new BadRequestError("Service inquiry messages cannot include attachments.");
+    }
     if (!conversation || !conversation.participantWallets.includes(walletAddress)) {
       throw new ForbiddenError("You do not have permission to attach files to this message.");
     }
@@ -1041,6 +1047,18 @@ export async function assertCanViewAttachment(
 ) {
   if (attachment.status !== "active") {
     throw new NotFoundError("Attachment not found.");
+  }
+
+  if (attachment.parentType === "chat_message" && attachment.parentId) {
+    const messageId = ctx.db.normalizeId("messages", attachment.parentId);
+    const message = messageId ? await ctx.db.get(messageId) : null;
+    const conversation = message ? await ctx.db.get(message.conversationId) : null;
+    if (
+      message?.parentType === "service_inquiry" ||
+      conversation?.parentType === "service_inquiry"
+    ) {
+      throw new NotFoundError("Attachment not found.");
+    }
   }
 
   const dispute =

@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -59,6 +59,16 @@ The passkey branch of `POST /api/newsfeed/session` requires the request origin t
 The public mutations use the same signed server token and resolve its subject to an existing user with `users.by_walletAddress` inside the write transaction. Draft creation requires `users.onboardingCompletedAt` and returns `BAD_REQUEST` for incomplete onboarding. Edit verifies the token, validates submitted text, then resolves the user and checks the stored `ownerId`. Edit patches only title, description, category, and `updatedAt`.
 
 `publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
+
+`api.service_inquiries.getServiceInquiryDetail({ inquiryId, sessionToken })` verifies the signed wallet or passkey session in a public action, then passes only the verified wallet to an internal query. The query resolves an existing user through `users.by_walletAddress`, normalizes the string ID against `serviceInquiries`, and checks stored `clientId`/`freelancerId` membership before reading the linked listing. Both participants retain access when the listing is unpublished. Malformed, wrong-table, missing, deleted, unrelated, or missing-listing cases return `null`; missing, invalid, expired, or unresolvable sessions share the generic `FORBIDDEN` result. The result is exactly `{ role, status, listingTitle }`, with `listingTitle` read from the current linked listing. This read does not create inquiry or conversation records.
+
+## Private service inquiry chat
+
+`api.conversations.getConversationByParent` and `getOrCreateConversationForParent` accept `service_inquiry` with the saved inquiry ID and the existing signed conversation session. The mutation resolves the inquiry's client and freelancer from stored user IDs, derives their wallets and wallet types from those records, and creates the conversation plus both participant rows in one Convex mutation transaction. The listing title supplies the new conversation title; caller title and metadata are ignored for this parent. Repeated opens by either participant return the same thread, including after unpublishing.
+
+Conversation-ID reads and writes verify inquiry membership and the canonical `conversations.by_parent` association, then check the stored participant wallets. Unavailable parent lookups return `null`; unavailable ID-based operations return the generic conversation-not-found error. Inbox and unread results filter invalid inquiry rows before loading profile or preview projections. Message history and pagination omit messages with mismatched inquiry parent metadata; replies and read cursors must reference the same inquiry thread. Message deletion remains sender-only. Inquiry messages reject attachments, and the shared attachment parent guard blocks uploaded files, external links, and existing files from association with inquiry messages. Internal `sendSystemMessage` keeps its parent validator without `service_inquiry`.
+
+This verifies signed session tokens and stored participant IDs in the local Convex harness. It does not claim live deployment or wallet-signature integration. Request-time provisioning remains C08 scope.
 
 ## Public service listing discovery
 

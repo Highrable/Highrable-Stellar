@@ -362,28 +362,26 @@ describe("service inquiry schema contracts", () => {
     });
   });
 
-  it("keeps inquiry parents outside the existing chat function arguments", async () => {
+  it("accepts inquiry parents in public chat functions and keeps them outside system messages", async () => {
     const { t, inquiryFields } = await fixture();
     const parentId = await t.run((ctx) =>
       ctx.db.insert("serviceInquiries", { ...inquiryFields, status: "open" }),
     );
     const parent = { parentType: "service_inquiry" as never, parentId };
-    const rejection = /Validator error:.*"service_inquiry"/;
-
     await expect(
       t.query(api.conversations.getConversationByParent, { ...parent, sessionToken: "unused" }),
-    ).rejects.toThrow(rejection);
+    ).rejects.toThrow("Sign in to contribute.");
     await expect(
       t.mutation(api.conversations.getOrCreateConversationForParent, {
         ...parent,
         sessionToken: "unused",
       }),
-    ).rejects.toThrow(rejection);
+    ).rejects.toThrow("Sign in to contribute.");
     await expect(
       t.mutation(internal.conversations.sendSystemMessage, {
         ...parent,
         eventType: "agreement_sent",
       }),
-    ).rejects.toThrow(rejection);
+    ).rejects.toThrow(/Validator error:.*"service_inquiry"/);
   });
 });

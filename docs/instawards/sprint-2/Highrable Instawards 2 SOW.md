@@ -244,6 +244,14 @@ The development of the Service Listing Module will be completed through a struct
 | Milestone 3 – Offers and acceptance            | Implement custom offer proposal/revision, client accept/decline, accepted-version tracking, and acceptance-before-funding guards.                                                                                           |
 | Milestone 4 – Offer-bound escrow and deadlines | Add the offer-bound escrow entry point with delivery and review deadlines; link accepted offers to it; wire the existing funding, submission, revision and release steps; reconcile outcomes; tests and reviewer materials. |
 
+### Deliverable 1 implementation snapshot and sprint impact — 19 December 2026
+
+The reviewed repository snapshot (`014714e166405e9c9a1040d3a1c6cb2b414ff50e`) contains the C01–C20 implementation and regression-test files for freelancer listing creation, editing, publication and unpublication; public discovery and detail; and the verified request-to-inquiry handoff. A request persists or reuses an `open` inquiry and confirms its saved ID without funding escrow. The implementation review is documented in [Highrable Instawards Sprint 2 — Deliverable 1 Implementation Review](Highrable-Instawards-Sprint2-Deliverable-1-Implementation-Review.md).
+
+Deliverable 1 establishes the sprint's service-first marketplace entry point and gives later work a stable listing ID, inquiry ID, and client/freelancer association. It delivers the listing, discovery, and request portion of Milestone 2 and provides Deliverable 2 a durable inquiry to connect to private discussion. Deliverable 3 can use that inquiry context for custom offers and accepted-version history; Deliverable 4 can link an accepted offer to the offer-bound escrow and work lifecycle. The implementation stops at inquiry persistence: private conversation linkage, offer proposal and acceptance, escrow, funding, work, and confirmed payment outcomes remain subsequent sprint work. Deliverable 1 alone does not establish the SOW's full service-to-release objective or Testnet demonstration targets.
+
+The commit range includes regression-test source, but those suites and live Testnet demonstrations were not run as part of this documentation review. Record their results and reviewer evidence separately before marking the SOW evidence checklist complete.
+
 ## **3.11 Security Considerations**
 
 Security is important because the service flow combines private off-chain discussions and offers with wallet-authorized escrow transactions. The following controls are proposed for implementation and verification:

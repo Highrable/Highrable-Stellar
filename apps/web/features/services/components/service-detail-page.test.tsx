@@ -56,6 +56,7 @@ describe("public service detail route", () => {
     expect(screen.getByText(/A written review/)).toBeTruthy();
     expect(screen.getByText("Mia Reyes")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Request this service" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open private discussion" })).toBeNull();
 
     query.mockReturnValue(null);
     view.rerender(await ServiceDetailRoute({ params }));

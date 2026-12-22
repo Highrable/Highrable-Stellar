@@ -66,6 +66,8 @@ Use attachment helpers for policy/role rules and conversation helpers for partic
 
 Inquiry chat reuses the signed conversation session and the stored `serviceInquiries.clientId` / `freelancerId` user IDs. ID-based reads and writes also verify that the conversation is the canonical `by_parent` row and that its wallets match those users. Inbox and unread results filter unavailable inquiry rows before projecting profiles or previews. The shared parent attachment guard rejects uploads, external links, and existing files when their target message belongs to an inquiry. Inquiry parents remain outside the internal system-message API.
 
+Sprint 2 Deliverable 2 C08 provisions or reuses the canonical inquiry conversation and both membership rows inside the same `requestServiceListing` mutation that creates or reuses the inquiry. Both participants see the empty thread in their inbox immediately after a successful request. Replays preserve the inquiry, conversation, and participant IDs. A failed thread resolution rolls back inquiry creation.
+
 ## Risks / Gotchas
 
 - `metadata` fields use `v.any()` in several tables; validate untrusted structured values in helpers.

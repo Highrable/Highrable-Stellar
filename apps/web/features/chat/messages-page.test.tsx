@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,26 +7,19 @@ import type { TConvexDoc } from "@repo/convex-client";
 
 import { MessagesPage } from "./messages-page";
 
+const SESSION_A = "verified-session";
+const WALLET_A = "G" + "A".repeat(55);
+
 const mocks = vi.hoisted(() => ({
   token: "verified-session",
   wallet: "G" + "A".repeat(55),
-  conversations: [] as Array<Record<string, unknown>>,
+  /** Inbox results keyed by the session token they were fetched with. */
+  inboxByToken: {} as Record<string, Array<Record<string, unknown>>>,
   people: [] as Array<Record<string, unknown>>,
   messages: [] as Array<Record<string, unknown>>,
   mutation: vi.fn(),
   loadMore: vi.fn(),
-  inquiryRouteAvailable: false,
 }));
-
-vi.mock("@/features/services/lib/inquiry-route", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/services/lib/inquiry-route")>();
-  return {
-    ...actual,
-    get SERVICE_INQUIRY_ROUTE_AVAILABLE() {
-      return mocks.inquiryRouteAvailable;
-    },
-  };
-});
 
 vi.mock("@/features/newsfeed/session", () => ({
   SocialSession: ({ children }: { children: React.ReactNode }) => children,
@@ -63,7 +56,8 @@ vi.mock("convex/react", () => ({
       return mocks.people;
     }
     if (args !== "skip" && typeof args === "object" && args !== null && "sessionToken" in args) {
-      return mocks.token ? mocks.conversations : undefined;
+      const { sessionToken } = args as { sessionToken: string };
+      return mocks.inboxByToken[sessionToken] ?? [];
     }
     return undefined;
   },
@@ -77,11 +71,11 @@ vi.mock("convex/react", () => ({
 
 beforeEach(() => {
   vi.stubGlobal("React", React);
-  mocks.token = "verified-session";
-  mocks.conversations = [];
+  mocks.token = SESSION_A;
+  mocks.wallet = WALLET_A;
+  mocks.inboxByToken = {};
   mocks.people = [];
   mocks.messages = [];
-  mocks.inquiryRouteAvailable = false;
   mocks.mutation.mockReset();
   mocks.loadMore.mockReset();
   mocks.mutation.mockImplementation(async () => "conversation-1");
@@ -110,7 +104,7 @@ it("renders the General and Clients empty states and switches categories accessi
 });
 
 it("filters the selected category locally by conversation name and preview", () => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-marcus",
       parentType: "direct",
@@ -156,7 +150,7 @@ it("finds a registered person and opens a direct conversation", async () => {
   const person = { userId: "user-ben", name: "Ben Designer" };
   mocks.people = [person];
   mocks.mutation.mockImplementation(async () => {
-    mocks.conversations = [
+    mocks.inboxByToken[SESSION_A] = [
       {
         _id: "conversation-1",
         parentType: "direct",
@@ -184,7 +178,7 @@ it("finds a registered person and opens a direct conversation", async () => {
 });
 
 it("sends uploaded media IDs with a message from the conversation composer", async () => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-1",
       parentType: "direct",
@@ -216,7 +210,7 @@ it("sends uploaded media IDs with a message from the conversation composer", asy
 });
 
 it("submits with Enter from the keyboard composer", async () => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-1",
       parentType: "direct",
@@ -249,7 +243,7 @@ it("submits with Enter from the keyboard composer", async () => {
 });
 
 it("shows the mobile back action and returns to the conversation list", () => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-1",
       parentType: "direct",
@@ -273,7 +267,7 @@ it("shows the mobile back action and returns to the conversation list", () => {
 });
 
 it("keeps reply and delete actions connected to the selected messages", async () => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-1",
       parentType: "direct",
@@ -338,7 +332,7 @@ it.each([
   ["locked", "This conversation is locked."],
   ["archived", "This conversation is archived."],
 ] as const)("keeps %s conversations read-only", (status, message) => {
-  mocks.conversations = [
+  mocks.inboxByToken[SESSION_A] = [
     {
       _id: "conversation-1",
       parentType: "direct",
@@ -409,7 +403,7 @@ function jobConversation(): TConversationFixture {
 
 describe("service inquiries in the Clients inbox", () => {
   beforeEach(() => {
-    mocks.conversations = [inquiryConversation(), jobConversation()];
+    mocks.inboxByToken[SESSION_A] = [inquiryConversation(), jobConversation()];
   });
 
   it("labels the inquiry row under Clients and keeps job chat unlabeled", () => {
@@ -430,14 +424,14 @@ describe("service inquiries in the Clients inbox", () => {
     expect(screen.getByText("Work conversation · active")).toBeTruthy();
   });
 
-  it("links the inquiry row to the private route when the route is available", () => {
-    mocks.inquiryRouteAvailable = true;
+  it("links the inquiry row to its private route and never opens the inline pane", () => {
     render(<MessagesPage />);
     fireEvent.click(screen.getByRole("button", { name: "Clients" }));
 
     const link = screen.getByRole("link", { name: /Logo refresh.*Service inquiry/ });
     expect(link.getAttribute("href")).toBe("/marketplace/services/inquiries/inquiry-123");
     expect(screen.queryByRole("button", { name: /Logo refresh/ })).toBeNull();
+    expect(screen.queryByText("Private discussion opens soon")).toBeNull();
 
     // jsdom cannot navigate; stop the default so only in-page behavior is observed.
     link.addEventListener("click", (event) => event.preventDefault());
@@ -445,16 +439,25 @@ describe("service inquiries in the Clients inbox", () => {
     expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
   });
 
-  it("shows a non-interactive inquiry row while the route is unavailable", () => {
-    render(<MessagesPage />);
+  it("links both the client and freelancer inbox rows to the same inquiry route", () => {
+    const freelancerToken = "freelancer-session";
+    const shared = inquiryConversation();
+    mocks.inboxByToken[freelancerToken] = [shared];
+    mocks.inboxByToken[SESSION_A] = [shared];
+
+    const { rerender } = render(<MessagesPage />);
     fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    expect(screen.getByRole("link", { name: /Logo refresh/ }).getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/inquiry-123",
+    );
 
-    expect(screen.queryByRole("link", { name: /Logo refresh/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Logo refresh/ })).toBeNull();
-    expect(screen.getByText("Private discussion opens soon")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("Logo refresh"));
-    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+    mocks.wallet = clientWallet;
+    mocks.token = freelancerToken;
+    rerender(<MessagesPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    expect(screen.getByRole("link", { name: /Logo refresh/ }).getAttribute("href")).toBe(
+      "/marketplace/services/inquiries/inquiry-123",
+    );
   });
 
   it("finds inquiry rows by the Service inquiry label", () => {
@@ -466,5 +469,99 @@ describe("service inquiries in the Clients inbox", () => {
 
     expect(screen.getByText("Logo refresh")).toBeTruthy();
     expect(screen.queryByText("Brand guidelines job")).toBeNull();
+  });
+});
+
+describe("account-scoped inbox state", () => {
+  const walletB = "G" + "E".repeat(55);
+  const sessionB = "session-b";
+
+  function directConversation(id: string, wallet: string, otherName: string) {
+    const other = "G" + "F".repeat(55);
+    return {
+      _id: id,
+      parentType: "direct",
+      participantWallets: [wallet, other],
+      participantProfiles: [
+        { walletAddress: wallet, displayName: "Me" },
+        { walletAddress: other, displayName: otherName },
+      ],
+      lastMessagePreview: `Hello from ${otherName}`,
+      unread: false,
+      status: "active",
+    };
+  }
+
+  function openAccountA() {
+    mocks.inboxByToken[SESSION_A] = [
+      directConversation("conversation-a", WALLET_A, "Alice Contact"),
+      inquiryConversation(),
+    ];
+    const view = render(<MessagesPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Alice Contact/ }));
+    expect(screen.getByRole("textbox", { name: "Message text" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Search conversations" }), {
+      target: { value: "alice" },
+    });
+    return view;
+  }
+
+  function searchValue() {
+    return (screen.getByRole("textbox", { name: "Search conversations" }) as HTMLInputElement)
+      .value;
+  }
+
+  it("clears previews, selection and search when the wallet changes", () => {
+    mocks.inboxByToken[sessionB] = [directConversation("conversation-b", walletB, "Bob Contact")];
+    const { rerender } = openAccountA();
+
+    // The session provider blanks the token synchronously on a wallet change.
+    mocks.wallet = walletB;
+    mocks.token = "";
+    act(() => rerender(<MessagesPage />));
+    expect(screen.getByRole("status").textContent).toContain(
+      "Verify your connected wallet or passkey",
+    );
+    expect(screen.queryByText(/Alice Contact/)).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Message text" })).toBeNull();
+
+    mocks.token = sessionB;
+    act(() => rerender(<MessagesPage />));
+    expect(screen.getByRole("button", { name: /Bob Contact/ })).toBeTruthy();
+    expect(screen.queryByText(/Alice Contact/)).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Message text" })).toBeNull();
+    expect(searchValue()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    expect(screen.queryByRole("link", { name: /Logo refresh/ })).toBeNull();
+  });
+
+  it("clears selection, search and previews after session expiry on the same wallet", () => {
+    const { rerender } = openAccountA();
+
+    mocks.token = "";
+    act(() => rerender(<MessagesPage />));
+    expect(screen.queryByText(/Alice Contact/)).toBeNull();
+
+    const renewed = "verified-session-renewed";
+    mocks.inboxByToken[renewed] = [directConversation("conversation-a", WALLET_A, "Alice Contact")];
+    mocks.token = renewed;
+    act(() => rerender(<MessagesPage />));
+    expect(screen.getByRole("button", { name: /Alice Contact/ })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Message text" })).toBeNull();
+    expect(searchValue()).toBe("");
+  });
+
+  it("resets selection when the token is replaced directly", () => {
+    const { rerender } = openAccountA();
+
+    const replaced = "verified-session-replaced";
+    mocks.inboxByToken[replaced] = [
+      directConversation("conversation-a", WALLET_A, "Alice Contact"),
+    ];
+    mocks.token = replaced;
+    act(() => rerender(<MessagesPage />));
+    expect(screen.getByRole("button", { name: /Alice Contact/ })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Message text" })).toBeNull();
+    expect(searchValue()).toBe("");
   });
 });

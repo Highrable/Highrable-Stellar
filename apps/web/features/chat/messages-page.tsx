@@ -11,10 +11,7 @@ import { formatAttachmentSize } from "@/features/attachments/lib";
 import { getReadableChatError } from "@/features/chat/lib/errors";
 import { ProductPageHero } from "@/features/common/components/layout/product-page-hero";
 import { SocialSession, useSocialSession } from "@/features/newsfeed/session";
-import {
-  getServiceInquiryHref,
-  SERVICE_INQUIRY_ROUTE_AVAILABLE,
-} from "@/features/services/lib/inquiry-route";
+import { getServiceInquiryHref } from "@/features/services/lib/inquiry-route";
 import { api, type TConvexId } from "@repo/convex-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/ui/avatar";
 import { Button } from "@repo/ui/components/ui/button";
@@ -278,11 +275,9 @@ function ConversationAvatar({
 function ConversationRowContent({
   conversation,
   wallet,
-  secondaryText,
 }: {
   conversation: TConversation;
   wallet: string;
-  secondaryText?: string;
 }) {
   const label = conversationLabel(conversation, wallet);
   const inquiry = isServiceInquiry(conversation);
@@ -306,7 +301,7 @@ function ConversationRowContent({
         </span>
         <span className="mt-1 flex items-center gap-2">
           <span className="truncate text-xs text-muted-foreground">
-            {secondaryText ?? relativePreview(conversation)}
+            {relativePreview(conversation)}
           </span>
           {conversation.unread ? (
             <span
@@ -1048,17 +1043,47 @@ function ConversationPane({
   );
 }
 
+/**
+ * C14: the inbox is scoped to one wallet + session token. Any wallet change, session expiry or
+ * token replacement bumps the generation, remounting the inbox so previews, selection, search,
+ * the open conversation pane and its draft never carry over to another account.
+ */
 function MessagesContent() {
   const { token, status } = useSocialSession();
   const wallet = useHighrableWalletIdentity().walletAddress?.toUpperCase() ?? "";
+  const [scope, setScope] = useState({ token, wallet, generation: 0 });
+  if (scope.token !== token || scope.wallet !== wallet) {
+    setScope({ token, wallet, generation: scope.generation + 1 });
+  }
+
+  if (!token || !wallet) {
+    return (
+      <main className="w-full space-y-6">
+        <ProductPageHero
+          title="Messages"
+          meta="Inbox"
+          description="Your work conversations and direct chats in one place."
+        />
+        {status || (
+          <div className="hr-card-surface rounded-3xl p-5 text-sm sm:p-7" role="status">
+            Verify your connected wallet or passkey to open messages.
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  return <MessagesInbox key={scope.generation} token={token} wallet={wallet} />;
+}
+
+function MessagesInbox({ token, wallet }: { token: string; wallet: string }) {
   const [tab, setTab] = useState<"general" | "clients">("general");
   const [selectedId, setSelectedId] = useState<TConvexId<"conversations"> | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
-  const conversations = useQuery(
-    api.conversations.getConversationsForCurrentWallet,
-    token ? { sessionToken: token } : "skip",
-  ) as TConversation[] | undefined;
+  const conversations = useQuery(api.conversations.getConversationsForCurrentWallet, {
+    sessionToken: token,
+  }) as TConversation[] | undefined;
   const general =
     conversations?.filter(
       (conversation) => conversation.parentType === "direct" || conversation.parentType === "group",
@@ -1095,23 +1120,6 @@ function MessagesContent() {
     setShowSearch(false);
     setActionError("");
   };
-
-  if (!token) {
-    return (
-      <main className="w-full space-y-6">
-        <ProductPageHero
-          title="Messages"
-          meta="Inbox"
-          description="Your work conversations and direct chats in one place."
-        />
-        {status || (
-          <div className="hr-card-surface rounded-3xl p-5 text-sm sm:p-7" role="status">
-            Verify your connected wallet or passkey to open messages.
-          </div>
-        )}
-      </main>
-    );
-  }
 
   return (
     <main className="w-full">
@@ -1171,7 +1179,7 @@ function MessagesContent() {
               className="h-full min-w-0 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             />
           </label>
-          {showSearch && token ? (
+          {showSearch ? (
             <div className="mb-4">
               <SearchPeople token={token} onStartDirect={startDirect} onStartGroup={startGroup} />
             </div>
@@ -1211,22 +1219,14 @@ function MessagesContent() {
                 if (isServiceInquiry(conversation)) {
                   return (
                     <li key={conversation._id}>
-                      {SERVICE_INQUIRY_ROUTE_AVAILABLE ? (
-                        <Link
-                          href={getServiceInquiryHref(conversation.parentId)}
-                          className={rowClassName}
-                        >
-                          <ConversationRowContent conversation={conversation} wallet={wallet} />
-                        </Link>
-                      ) : (
-                        <div className="w-full rounded-2xl border border-transparent px-3 py-3 text-left opacity-80">
-                          <ConversationRowContent
-                            conversation={conversation}
-                            wallet={wallet}
-                            secondaryText="Private discussion opens soon"
-                          />
-                        </div>
-                      )}
+                      {/* parentId comes only from this session's authorized inbox; the
+                          inquiry route re-verifies access with the signed C05 action. */}
+                      <Link
+                        href={getServiceInquiryHref(conversation.parentId)}
+                        className={rowClassName}
+                      >
+                        <ConversationRowContent conversation={conversation} wallet={wallet} />
+                      </Link>
                     </li>
                   );
                 }
@@ -1246,7 +1246,7 @@ function MessagesContent() {
             </ul>
           )}
         </aside>
-        {selected && token ? (
+        {selected ? (
           <ConversationPane
             conversation={selected}
             token={token}

@@ -59,6 +59,8 @@ interface IConversationThreadProps {
   parentType: TConversationParentType;
   parentId: string;
   title?: string;
+  /** Confirmed read-only state from the parent (e.g. a closed service inquiry). */
+  readOnly?: boolean;
 }
 
 type TMessageWithAttachments = TConvexDoc<"messages"> & {
@@ -93,6 +95,8 @@ interface IMessageBubbleProps {
   message: TMessageWithAttachments;
   currentWallet: string;
   replyToMessage: TReplyTarget | null;
+  /** Hide Reply and Delete, e.g. on a closed inquiry the backend no longer accepts. */
+  lockActions?: boolean;
   onReply: (message: TMessageWithAttachments) => void;
   onError: (message: string) => void;
 }
@@ -451,6 +455,7 @@ function MessageBubble({
   message,
   currentWallet,
   replyToMessage,
+  lockActions = false,
   onReply,
   onError,
 }: IMessageBubbleProps) {
@@ -505,7 +510,7 @@ function MessageBubble({
           {!textOnly && (
             <MessageAttachmentList attachments={message.attachments} isOwnMessage={isOwnMessage} />
           )}
-          {message.status !== "deleted" ? (
+          {message.status !== "deleted" && !lockActions ? (
             <div
               className={`mt-2 flex gap-3 text-xs ${isOwnMessage ? "text-current/80" : "text-muted-foreground"}`}
             >
@@ -784,7 +789,12 @@ function MessageComposer({
   );
 }
 
-export function ConversationThread({ parentType, parentId, title }: IConversationThreadProps) {
+export function ConversationThread({
+  parentType,
+  parentId,
+  title,
+  readOnly = false,
+}: IConversationThreadProps) {
   const walletIdentity = useHighrableWalletIdentity();
   const { token } = useSocialSession();
   const isInquiry = parentType === "service_inquiry";
@@ -837,11 +847,16 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
     return byId;
   }, [messages]);
   const latestMessageId = messages.at(-1)?._id;
-  const isReadOnly = conversation?.status === "locked" || conversation?.status === "archived";
-  const readOnlyMessage =
-    conversation?.status === "locked"
-      ? "This conversation is locked. New messages are unavailable."
-      : "This conversation is archived. New messages are unavailable.";
+  // Read-only comes from the parent's confirmed state or the reactive thread lock.
+  const isReadOnly =
+    readOnly || conversation?.status === "locked" || conversation?.status === "archived";
+  const readOnlyMessage = isInquiry
+    ? "This discussion is closed. You can still read the history, but new messages are unavailable."
+    : conversation?.status === "archived"
+      ? "This conversation is archived. New messages are unavailable."
+      : "This conversation is locked. New messages are unavailable.";
+  // The backend blocks deletion only on closed inquiries, so work chats keep their actions.
+  const lockActions = isInquiry && isReadOnly;
 
   useEffect(() => {
     if (!token || activeConversationId || waitingForLookup) {
@@ -985,6 +1000,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
                         ? (messagesById.get(message.replyToMessageId) ?? null)
                         : null
                     }
+                    lockActions={lockActions}
                     onReply={setReplyToMessage}
                     onError={setError}
                   />
@@ -1008,7 +1024,7 @@ export function ConversationThread({ parentType, parentId, title }: IConversatio
               conversationId={activeConversationId}
               disabled={isReadOnly}
               senderRole={senderRole}
-              replyToMessage={replyToMessage}
+              replyToMessage={lockActions ? null : replyToMessage}
               onCancelReply={() => setReplyToMessage(null)}
             />
           </div>

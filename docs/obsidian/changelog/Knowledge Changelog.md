@@ -2,7 +2,7 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 source_of_truth: repository
 ---
 
@@ -335,3 +335,7 @@ source_of_truth: repository
 ## Maintenance rule
 
 Add an entry when documentation structure or a durable system-status classification changes. Feature-level implementation history belongs in version control and the relevant source/module note; this file should stay short.
+
+## 2026-12-23
+
+- **Deliverable 2 C16 — Confirmed inquiry close and read-only discussion.** Added `service-inquiry-close-action.tsx`, a "Close discussion" button with a danger `ConfirmDialog`, shown only for `open` inquiries. The page calls `closeServiceInquiry` and updates the status only from the confirmed result, with no optimistic update. While pending, the confirm button shows "Closing…" and repeat confirms are ignored. A failure keeps the dialog open with a generic alert and retry, and focus moves to the heading after close. `ConversationThread` gains an optional `readOnly` prop, also derived reactively from a locked or archived lookup. A read-only inquiry keeps its history, pagination and read tracking, shows a closed notice, disables the composer, drops any reply target and hides Reply/Delete. Locked work chats keep their actions. New mocked tests cover the view, page (deferred, failed and stale-wallet close) and thread. `features/services` + `features/chat` pass 145 tests across 13 files. Web typecheck, lint (0 errors), oxfmt, the production build and `git diff --check` pass. The full web suite keeps the same 24 failures in 6 wallet-kit, admin and newsfeed files that also fail without this change. Three slow marketplace and work-submission files can time out under full-suite load but pass in isolation. Frontend only: no Convex, schema, wallet or Stellar change. See [[modules/Collaboration]], [[frontend/Feature Slices]] and [[Current System State]].

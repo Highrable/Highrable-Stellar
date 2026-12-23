@@ -6,7 +6,7 @@ import { ConversationThread } from "@/features/chat/components/conversation-thre
 import { SocialSession, useSocialSession } from "@/features/newsfeed/session";
 import { api, type TGetServiceInquiryDetailArgs } from "@repo/convex-client";
 import { EmptyState } from "@repo/ui/components/highrable/core/empty-state";
-import { useAction } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { LockKeyhole } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 
@@ -14,6 +14,11 @@ import { getServiceListingErrorCode } from "../lib/listing-fields";
 import { ServiceInquiryView, type TServiceInquiryState } from "./service-inquiry-view";
 
 type Props = Pick<TGetServiceInquiryDetailArgs, "inquiryId">;
+type TReadyInquiry = Extract<TServiceInquiryState, { kind: "ready" }>;
+// Detail fields only: the discussion and close handler are built at render from the status.
+type TDetailState =
+  | Exclude<TServiceInquiryState, { kind: "ready" }>
+  | (Pick<TReadyInquiry, "role" | "listingTitle" | "status"> & { readonly kind: "ready" });
 
 export function ServiceInquiryPage({ inquiryId }: Props) {
   const { isConnected, walletAddress, walletType } = useHighrableWalletIdentity();
@@ -56,11 +61,12 @@ function InquiryDetail({
   onRetry,
 }: Props & { readonly sessionToken: string; readonly onRetry: () => void }) {
   const getDetail = useAction(api.service_inquiries.getServiceInquiryDetail);
-  const [state, setState] = useState<TServiceInquiryState>({ kind: "loading" });
+  const closeInquiry = useMutation(api.service_inquiries.closeServiceInquiry);
+  const [state, setState] = useState<TDetailState>({ kind: "loading" });
 
   useEffect(() => {
     let current = true;
-    function finish(state: TServiceInquiryState) {
+    function finish(state: TDetailState) {
       if (current) setState(state);
     }
     void getDetail({ inquiryId, sessionToken }).then(
@@ -68,8 +74,9 @@ function InquiryDetail({
         if (!detail) return finish({ kind: "unavailable" });
         finish({
           kind: "ready",
-          ...detail,
-          discussion: <ConversationThread parentType="service_inquiry" parentId={inquiryId} />,
+          role: detail.role,
+          listingTitle: detail.listingTitle,
+          status: detail.status,
         });
       },
       (error: unknown) => {
@@ -86,5 +93,30 @@ function InquiryDetail({
     };
   }, [getDetail, inquiryId, sessionToken, onRetry]);
 
-  return <ServiceInquiryView state={state} />;
+  // Status changes only from the confirmed result: no optimistic update. Errors reach the
+  // close action. Wallet, route and session changes remount this component, so a late
+  // result from an earlier scope only updates the unmounted instance.
+  const close = useCallback(async () => {
+    const result = await closeInquiry({ inquiryId, sessionToken });
+    setState((previous) =>
+      previous.kind === "ready" ? { ...previous, status: result.status } : previous,
+    );
+  }, [closeInquiry, inquiryId, sessionToken]);
+
+  if (state.kind !== "ready") return <ServiceInquiryView state={state} />;
+  return (
+    <ServiceInquiryView
+      state={{
+        ...state,
+        discussion: (
+          <ConversationThread
+            parentType="service_inquiry"
+            parentId={inquiryId}
+            readOnly={state.status === "closed"}
+          />
+        ),
+        onClose: close,
+      }}
+    />
+  );
 }

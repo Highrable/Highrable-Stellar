@@ -26,6 +26,7 @@ export type TConversationParticipant = {
 export type TResolvedConversationParent = {
   parentType: TConversationParentArgument;
   parentId: string;
+  initialStatus?: "active" | "locked";
   jobId?: Id<"jobs">;
   microGigId?: Id<"jobs">;
   milestoneId?: Id<"milestones">;
@@ -273,6 +274,7 @@ export async function resolveServiceInquiryConversationParent(ctx: QueryCtx, par
     resolved: {
       parentType: "service_inquiry" as const,
       parentId: inquiryId,
+      initialStatus: inquiry.status === "closed" ? ("locked" as const) : ("active" as const),
       clientWallet,
       freelancerWallet,
       title: listing.title,
@@ -337,7 +339,12 @@ export async function getOrCreateConversationForResolvedParent(
     input.resolved.parentType,
     input.resolved.parentId,
   );
-  if (existing) return existing._id;
+  if (existing) {
+    if (input.resolved.initialStatus === "locked" && existing.status !== "locked") {
+      await ctx.db.patch(existing._id, { status: "locked", updatedAt: Date.now() });
+    }
+    return existing._id;
+  }
 
   const createdByWallet = normalizeWalletAddress(input.createdByWallet);
   const now = Date.now();
@@ -371,7 +378,7 @@ export async function getOrCreateConversationForResolvedParent(
       ? { freelancerWallet: input.resolved.freelancerWallet }
       : {}),
     ...(title ? { title } : {}),
-    status: "active",
+    status: input.resolved.initialStatus ?? "active",
     createdByWallet,
     ...(input.createdByWalletType !== undefined
       ? { createdByWalletType: input.createdByWalletType }

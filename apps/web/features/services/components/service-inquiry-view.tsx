@@ -4,7 +4,9 @@ import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import { Button } from "@repo/ui/components/ui/button";
 import { LockKeyhole, MessageCircle } from "lucide-react";
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useEffect, useRef } from "react";
+
+import { ServiceInquiryCloseAction } from "./service-inquiry-close-action";
 
 const INQUIRY_STATUS = {
   open: { label: "Open", tone: "info" },
@@ -24,9 +26,22 @@ export type TServiceInquiryState =
       readonly listingTitle: string;
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
+      /** Closes an open inquiry; resolves only after Convex confirms it. */
+      readonly onClose?: () => Promise<void>;
     };
 
 export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryState }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousStatus = useRef<string | null>(null);
+  const currentStatus = state.kind === "ready" ? state.status : null;
+  useEffect(() => {
+    // The close trigger unmounts with its dialog, so give focus a stable home.
+    if (previousStatus.current === "open" && currentStatus === "closed") {
+      headingRef.current?.focus();
+    }
+    previousStatus.current = currentStatus;
+  }, [currentStatus]);
+
   if (state.kind === "loading") return <PageLoadingState label="private discussion" />;
 
   if (state.kind === "unavailable") {
@@ -68,12 +83,23 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
             <LockKeyhole aria-hidden="true" className="size-4" />
             Private discussion
           </span>
-          <StatusBadge tone={status.tone}>
-            <span className="sr-only">Inquiry status </span>
-            {status.label}
-          </StatusBadge>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone={status.tone}>
+              <span className="sr-only">Inquiry status </span>
+              {status.label}
+            </StatusBadge>
+            {state.status === "open" && state.onClose ? (
+              <ServiceInquiryCloseAction onClose={state.onClose} />
+            ) : null}
+          </div>
         </div>
-        <h1 className="text-page-title wrap-anywhere">{state.listingTitle}</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-page-title wrap-anywhere focus-visible:outline-none"
+        >
+          {state.listingTitle}
+        </h1>
         <p className="text-body-sm text-ink-2">
           {state.role === "client" ? "You’re the client" : "You’re the freelancer"}
         </p>

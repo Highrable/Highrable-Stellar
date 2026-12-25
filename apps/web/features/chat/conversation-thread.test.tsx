@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConversationThread } from "./components/conversation-thread";
 
@@ -257,4 +257,80 @@ it("announces pending sends, preserves a failed draft and allows a retry", async
   fireEvent.click(send);
   await waitFor(() => expect(input.value).toBe(""));
   expect(mocks.mutation).toHaveBeenCalledTimes(2);
+});
+
+describe("closed inquiry", () => {
+  beforeEach(() => {
+    mocks.conversation = {
+      ...mocks.conversation,
+      _id: "discussion",
+      parentType: "service_inquiry",
+    };
+    mocks.messages = [
+      ...mocks.messages,
+      {
+        _id: "message-own",
+        kind: "user",
+        body: "Thanks, I will review it.",
+        senderWallet: mocks.wallet,
+        senderRole: "client",
+        senderWalletType: "freighter",
+        status: "active",
+        createdAt: Date.now() + 1,
+        attachments: [],
+      },
+    ];
+  });
+
+  function expectReadOnlyHistory() {
+    expect(screen.getByText("I uploaded the first draft.")).toBeTruthy();
+    expect(screen.getByText("Thanks, I will review it.")).toBeTruthy();
+    expect(screen.getByText(/This discussion is closed\./).getAttribute("role")).toBe("status");
+    expect(screen.getByRole("textbox", { name: "Message text" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: "Send message" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  }
+
+  it("keeps history read-only from the confirmed inquiry status", () => {
+    render(<ConversationThread parentType="service_inquiry" parentId="inquiry-a" readOnly />);
+    expectReadOnlyHistory();
+    expect(mocks.page).toHaveBeenCalledWith({
+      conversationId: "discussion",
+      sessionToken: mocks.token,
+    });
+    expect(mocks.mutation).toHaveBeenCalledWith({
+      conversationId: "discussion",
+      sessionToken: mocks.token,
+      lastReadMessageId: "message-peer",
+    });
+  });
+
+  it("keeps history read-only from a locked thread lookup", () => {
+    mocks.conversation.status = "locked";
+    render(inquiry());
+    expectReadOnlyHistory();
+  });
+
+  it("drops an in-progress reply when the discussion closes", () => {
+    const view = render(inquiry());
+    fireEvent.click(screen.getAllByRole("button", { name: "Reply" })[0]!);
+    expect(screen.getByLabelText("Cancel reply")).toBeTruthy();
+    view.rerender(
+      <ConversationThread parentType="service_inquiry" parentId="inquiry-a" readOnly />,
+    );
+    expect(screen.queryByLabelText("Cancel reply")).toBeNull();
+    expectReadOnlyHistory();
+  });
+});
+
+it("keeps reply actions on a locked work thread", () => {
+  mocks.conversation.status = "locked";
+  render(<ConversationThread parentType="job" parentId="job-1" title="Brand refresh" />);
+  expect(screen.getByRole("status").textContent).toContain("This conversation is locked.");
+  expect(screen.getByRole("button", { name: "Reply" })).toBeTruthy();
 });

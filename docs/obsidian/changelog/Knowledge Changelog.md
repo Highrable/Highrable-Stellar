@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-24
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-24
+
+- **Sprint 2 Deliverable 2 C18 and C19 — Private inquiry web regressions.** Added connected UI suites for the private discussion (messages, closure, account switching) and for both entry paths into it (request confirmation and Messages → Clients). Tests only; no product behavior changed. See [[operations/Testing]].
 
 ## 2026-12-21
 
@@ -14,6 +18,7 @@ source_of_truth: repository
 
 ## 2026-12-22
 
+- **Sprint 2 Deliverable 2 C12 — Close a private service inquiry.** Added `api.service_inquiries.closeServiceInquiry` for verified client/freelancer closure, atomically locking a validated canonical thread while retaining history, inbox access and read tracking. Closed status blocks message sends and deletions, including against a stale active thread. Threadless legacy inquiries can close without provisioning; later request/open replay creates or repairs the thread as locked. Added nine focused cases and extended C20's funded-escrow boundary regression. The C12 test passes 9 cases, the focused chat/provisioning/payment group passes 28 across five files, and the full backend passes 668 tests across 37 files. Backend lint, backend and Convex-client type checks, formatting and `git diff --check` pass. No schema fields or indexes, data migration, or Stellar transaction changed. Evidence is local to `convex-test`. See [[Current System State]], [[modules/Collaboration]], [[data/State Machines]], [[data/Convex Schema]], [[backend/Domain Functions]], [[architecture/Authentication Boundaries]], and [[operations/Testing]].
 - **Deliverable 2 C14 — Signed inbox-to-discussion path.** `SERVICE_INQUIRY_ROUTE_AVAILABLE` is removed. Messages → Clients inquiry rows always link to `getServiceInquiryHref(parentId)`, and that ID comes only from the current session's authorized inbox. `MessagesContent` is now an account-scope gate: any wallet change, session expiry or token replacement remounts `MessagesInbox` and discards previews, selection, search, the open pane and its draft. Re-entry after refresh relies on C09 direct-link verification. Re-entry after unpublish relies on backend behavior covered by C10. New mocked tests cover the link, client and freelancer perspectives, wallet switch, expiry and token replacement. `features/chat` + `features/services` pass 131 tests across 13 files. Web typecheck, lint (0 errors), oxfmt, the production build and `git diff --check` pass. The full web suite still has 24 failures in wallet-kit, admin dispute and newsfeed tests that fail the same way without this change. Frontend only, using mocked Convex and session evidence. See [[modules/Collaboration]], [[frontend/Feature Slices]], [[frontend/Routes and API]] and [[Current System State]].
 - **Sprint 2 Deliverable 2 C08 — Request-time inquiry thread provisioning.** `requestServiceListing` now provisions or reuses the canonical inquiry conversation and both participant memberships in the same Convex mutation as inquiry creation/reuse. Both participants see the empty thread immediately; repeats preserve IDs, and provisioning failure rolls back inquiry creation. New Convex tests cover external-wallet/passkey requesters, participant inboxes, replay snapshots, unrelated-user isolation, and failure rollback. The focused listing/conversation suites pass 112 tests across 13 files and the full backend passes 653 tests across 35 files. Backend and Convex-client type checks, backend lint, scoped formatting, and `git diff --check` pass. Evidence is local to `convex-test`. See [[Current System State]], [[modules/Collaboration]], [[backend/Domain Functions]], [[data/State Machines]], and [[architecture/Authentication Boundaries]].
 - **Deliverable 2 C11 — Request confirmation links to the private discussion.** The listing confirmation always links to the saved inquiry ID for new and repeat requests. Listing and wallet changes clear stale confirmations, and guest discovery is unchanged. `SERVICE_INQUIRY_ROUTE_AVAILABLE` stays `false` and gates only the Messages inbox rows until C14. Frontend only. See [[frontend/Feature Slices]], [[frontend/Routes and API]], [[Current System State]] and [[modules/Collaboration]].
@@ -334,3 +339,7 @@ source_of_truth: repository
 ## Maintenance rule
 
 Add an entry when documentation structure or a durable system-status classification changes. Feature-level implementation history belongs in version control and the relevant source/module note; this file should stay short.
+
+## 2026-12-23
+
+- **Deliverable 2 C16 — Confirmed inquiry close and read-only discussion.** Added `service-inquiry-close-action.tsx`, a "Close discussion" button with a danger `ConfirmDialog`, shown only for `open` inquiries. The page calls `closeServiceInquiry` and updates the status only from the confirmed result, with no optimistic update. While pending, the confirm button shows "Closing…" and repeat confirms are ignored. A failure keeps the dialog open with a generic alert and retry, and focus moves to the heading after close. `ConversationThread` gains an optional `readOnly` prop, also derived reactively from a locked or archived lookup. A read-only inquiry keeps its history, pagination and read tracking, shows a closed notice, disables the composer, drops any reply target and hides Reply/Delete. Locked work chats keep their actions. New mocked tests cover the view, page (deferred, failed and stale-wallet close) and thread. `features/services` + `features/chat` pass 145 tests across 13 files. Web typecheck, lint (0 errors), oxfmt, the production build and `git diff --check` pass. The full web suite keeps the same 24 failures in 6 wallet-kit, admin and newsfeed files that also fail without this change. Three slow marketplace and work-submission files can time out under full-suite load but pass in isolation. Frontend only: no Convex, schema, wallet or Stellar change. See [[modules/Collaboration]], [[frontend/Feature Slices]] and [[Current System State]].

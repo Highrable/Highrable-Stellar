@@ -333,6 +333,17 @@ export const sendMessage = mutation({
       userId: viewer.user._id,
       walletAddress: viewer.walletAddress,
     });
+    if (conversation.parentType === "service_inquiry") {
+      const inquiry = await findServiceInquiryParticipant(
+        ctx,
+        conversation.parentId,
+        viewer.user._id,
+      );
+      if (!inquiry) throw new NotFoundError("Conversation not found.");
+      if (inquiry.inquiry.status === "closed") {
+        throw new ForbiddenError("This service inquiry is closed.");
+      }
+    }
     const sender = assertCanSendMessage(conversation, walletAddress);
     if (conversation.parentType === "service_inquiry" && args.attachmentIds.length > 0) {
       throw new BadRequestError("Service inquiry messages cannot include attachments.");
@@ -482,6 +493,17 @@ export const softDeleteMessage = mutation({
       (message.parentType !== "service_inquiry" || message.parentId !== conversation.parentId)
     ) {
       throw new NotFoundError("Message not found.");
+    }
+    if (conversation.parentType === "service_inquiry") {
+      const inquiry = await findServiceInquiryParticipant(
+        ctx,
+        conversation.parentId,
+        viewer.user._id,
+      );
+      if (!inquiry) throw new NotFoundError("Conversation not found.");
+      if (inquiry.inquiry.status === "closed") {
+        throw new ForbiddenError("This service inquiry is closed.");
+      }
     }
     if (message.senderWallet !== walletAddress) {
       throw new ForbiddenError("You can only delete your own messages.");

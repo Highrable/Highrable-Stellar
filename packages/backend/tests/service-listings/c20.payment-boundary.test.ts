@@ -122,10 +122,29 @@ describe("C20 connected service inquiry payment boundary", () => {
         listingId,
       }),
     ).toBe(inquiryId);
+    await expect(
+      f.t.mutation(api.service_inquiries.closeServiceInquiry, {
+        inquiryId,
+        sessionToken: f.ownerToken,
+      }),
+    ).resolves.toEqual({ inquiryId, status: "closed" });
+    await expect(
+      f.t.mutation(api.service_listings.requestServiceListing, {
+        sessionToken: f.clientToken,
+        listingId,
+      }),
+    ).resolves.toBe(inquiryId);
+    expect(await f.t.run((ctx) => ctx.db.get(inquiryId))).toMatchObject({ status: "closed" });
+    const closedThread = await f.t.query(api.conversations.getConversationByParent, {
+      parentType: "service_inquiry",
+      parentId: inquiryId,
+      sessionToken: f.clientToken,
+    });
+    expect(closedThread).toMatchObject({ status: "locked", parentId: inquiryId });
     const inquiryBeforeUnpublish = await f.t.run((ctx) =>
       ctx.db.query("serviceInquiries").collect(),
     );
-    expect(inquiryBeforeUnpublish).toStrictEqual([inquiry]);
+    expect(inquiryBeforeUnpublish).toStrictEqual([{ ...inquiry, status: "closed" }]);
     await expectPaymentSnapshot(f.t, paymentBefore);
 
     vi.setSystemTime(FIXED_TEST_TIME + 2_000);

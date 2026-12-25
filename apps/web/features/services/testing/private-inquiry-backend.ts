@@ -1,0 +1,251 @@
+import { getFunctionName, type FunctionReference } from "convex/server";
+import { useSyncExternalStore } from "react";
+import { vi } from "vitest";
+
+/**
+ * In-memory stand-in for the Convex functions behind one private service inquiry.
+ * Both participants read the same records, so a test can follow one discussion across accounts.
+ * It mirrors the access rules the UI relies on; the real rules are tested in `packages/backend`.
+ */
+
+export const LISTING_ID = "listing-logo";
+export const INQUIRY_ID = "inquiry-logo";
+export const CONVERSATION_ID = "conversation-logo";
+export const LISTING_TITLE = "Logo refresh";
+
+export const CLIENT = { wallet: "G" + "C".repeat(55), token: "client-session", name: "Cleo" };
+export const FREELANCER = {
+  wallet: "G" + "F".repeat(55),
+  token: "freelancer-session",
+  name: "Finn",
+};
+export const OUTSIDER = { wallet: "G" + "X".repeat(55), token: "outsider-session", name: "Otto" };
+
+export type TAccount = typeof CLIENT;
+type TArgs = Record<string, unknown>;
+type TMessage = {
+  _id: string;
+  kind: "user";
+  body: string;
+  senderWallet: string;
+  senderRole: "client" | "freelancer";
+  senderWalletType: string;
+  senderProfile: { walletAddress: string; displayName: string };
+  status: "active" | "deleted";
+  createdAt: number;
+  attachmentIds: string[];
+  attachments: never[];
+  replyToMessageId?: string;
+};
+
+const PARTICIPANTS: readonly TAccount[] = [CLIENT, FREELANCER];
+const FIRST_MESSAGE_AT = new Date(2026, 0, 5, 9).getTime();
+
+let requested = false;
+let closed = false;
+let messages: readonly TMessage[] = [];
+let version = 0;
+const listeners = new Set<() => void>();
+
+function commit(change: () => void) {
+  change();
+  version += 1;
+  for (const listener of listeners) listener();
+}
+
+function participant(token: unknown) {
+  return PARTICIPANTS.find((account) => account.token === token);
+}
+
+function requireParticipant(args: TArgs) {
+  const account = participant(args.sessionToken);
+  if (!account || !requested) throw new Error("Private backend detail: not a participant");
+  return account;
+}
+
+function requireOpenThread(args: TArgs) {
+  const account = requireParticipant(args);
+  if (closed) throw new Error("Private backend detail: thread locked");
+  return account;
+}
+
+function conversation() {
+  const last = messages.at(-1);
+  return {
+    _id: CONVERSATION_ID,
+    parentType: "service_inquiry",
+    parentId: INQUIRY_ID,
+    title: LISTING_TITLE,
+    status: closed ? "locked" : "active",
+    clientWallet: CLIENT.wallet,
+    participantWallets: PARTICIPANTS.map(({ wallet }) => wallet),
+    participantProfiles: PARTICIPANTS.map(({ wallet, name }) => ({
+      walletAddress: wallet,
+      displayName: name,
+    })),
+    unread: false,
+    ...(last ? { lastMessageId: last._id, lastMessagePreview: last.body } : {}),
+  };
+}
+
+function append(account: TAccount, body: string, replyToMessageId?: string) {
+  const message: TMessage = {
+    _id: `message-${messages.length + 1}`,
+    kind: "user",
+    body,
+    senderWallet: account.wallet,
+    senderRole: account === CLIENT ? "client" : "freelancer",
+    senderWalletType: "external_wallet",
+    senderProfile: { walletAddress: account.wallet, displayName: account.name },
+    status: "active",
+    createdAt: FIRST_MESSAGE_AT + messages.length * 60_000,
+    attachmentIds: [],
+    attachments: [],
+    ...(replyToMessageId ? { replyToMessageId } : {}),
+  };
+  commit(() => {
+    messages = [...messages, message];
+  });
+  return message._id;
+}
+
+/** Actions and mutations. Override one call with `mockReturnValueOnce` to defer or fail it. */
+export const calls = {
+  request: vi.fn(async (_args: TArgs): Promise<string> => INQUIRY_ID),
+  detail: vi.fn(async (_args: TArgs): Promise<unknown> => null),
+  close: vi.fn(async (_args: TArgs): Promise<unknown> => null),
+  open: vi.fn(async (_args: TArgs): Promise<string> => CONVERSATION_ID),
+  send: vi.fn(async (_args: TArgs): Promise<string> => ""),
+  remove: vi.fn(async (_args: TArgs): Promise<void> => undefined),
+  markRead: vi.fn(async (_args: TArgs): Promise<void> => undefined),
+  /** Arguments of every private query that was not skipped. */
+  query: vi.fn((_name: string, _args: TArgs): void => undefined),
+  loadMore: vi.fn(),
+};
+
+const functions: Record<string, (args: TArgs) => Promise<unknown>> = {
+  "service_listings:requestServiceListing": calls.request,
+  "service_inquiries:getServiceInquiryDetail": calls.detail,
+  "service_inquiries:closeServiceInquiry": calls.close,
+  "conversations:getOrCreateConversationForParent": calls.open,
+  "conversations:sendMessage": calls.send,
+  "conversations:softDeleteMessage": calls.remove,
+  "conversations:markConversationRead": calls.markRead,
+};
+
+function readQuery(name: string, args: TArgs): unknown {
+  if (name === "service_listings:getPublishedListing") {
+    return {
+      _id: args.listingId,
+      title: LISTING_TITLE,
+      category: "design",
+      description: "A refreshed logo for your site",
+      freelancer: { displayName: FREELANCER.name },
+    };
+  }
+  if (name === "newsfeed/queries:viewer") return { _id: "viewer" };
+  calls.query(name, args);
+  const isParticipant = requested && !!participant(args.sessionToken);
+  if (name === "conversations:getConversationsForCurrentWallet") {
+    return isParticipant ? [conversation()] : [];
+  }
+  if (name === "conversations:getConversationByParent") {
+    return isParticipant && args.parentId === INQUIRY_ID ? conversation() : null;
+  }
+  throw new Error(`Unexpected query: ${name}`);
+}
+
+function useBackendVersion() {
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  return useSyncExternalStore(subscribe, () => version);
+}
+
+function useCall(reference: FunctionReference<"mutation" | "action">) {
+  const name = getFunctionName(reference);
+  // Screens also bind functions these tests never run, such as group membership changes.
+  return functions[name] ?? unexpectedCall;
+}
+
+async function unexpectedCall() {
+  throw new Error("Unexpected backend call");
+}
+
+const convexClient = {};
+
+/** Spread over the real `convex/react` module in `vi.mock`. */
+export const convexHooks = {
+  useConvex: () => convexClient,
+  useMutation: useCall,
+  useAction: useCall,
+  useQuery: (reference: FunctionReference<"query">, args: TArgs | "skip") => {
+    useBackendVersion();
+    return args === "skip" ? undefined : readQuery(getFunctionName(reference), args);
+  },
+  usePaginatedQuery: (reference: FunctionReference<"query">, args: TArgs | "skip") => {
+    useBackendVersion();
+    if (args === "skip")
+      return { results: [], status: "LoadingFirstPage", loadMore: calls.loadMore };
+    calls.query(getFunctionName(reference), args);
+    const allowed = participant(args.sessionToken) && args.conversationId === CONVERSATION_ID;
+    return { results: allowed ? messages : [], status: "Exhausted", loadMore: calls.loadMore };
+  },
+};
+
+/** Clears the records and call history. Call it before each test. */
+export function resetInquiryBackend() {
+  requested = false;
+  closed = false;
+  messages = [];
+  for (const call of Object.values(calls)) call.mockReset();
+  calls.request.mockImplementation(async (args) => {
+    if (args.sessionToken !== CLIENT.token) throw new Error("Private backend detail: not a client");
+    commit(() => {
+      requested = true;
+    });
+    return INQUIRY_ID;
+  });
+  calls.detail.mockImplementation(async (args) => {
+    const account = participant(args.sessionToken);
+    if (!account || !requested || args.inquiryId !== INQUIRY_ID) return null;
+    return {
+      role: account === CLIENT ? "client" : "freelancer",
+      listingTitle: LISTING_TITLE,
+      status: closed ? "closed" : "open",
+    };
+  });
+  calls.close.mockImplementation(async (args) => {
+    requireParticipant(args);
+    commit(() => {
+      closed = true;
+    });
+    return { inquiryId: INQUIRY_ID, status: "closed" };
+  });
+  calls.open.mockImplementation(async (args) => {
+    requireParticipant(args);
+    return CONVERSATION_ID;
+  });
+  calls.send.mockImplementation(async (args) =>
+    append(requireOpenThread(args), String(args.body), args.replyToMessageId as string | undefined),
+  );
+  calls.remove.mockImplementation(async (args) => {
+    requireOpenThread(args);
+    commit(() => {
+      messages = messages.map((message) =>
+        message._id === args.messageId ? { ...message, status: "deleted", body: "" } : message,
+      );
+    });
+  });
+  calls.markRead.mockResolvedValue(undefined);
+}
+
+/** Seeds an inquiry that was already requested, with one message from each participant. */
+export function seedDiscussion() {
+  commit(() => {
+    requested = true;
+  });
+  append(CLIENT, "Could you share your timeline?");
+  append(FREELANCER, "Two weeks works for me.");
+}

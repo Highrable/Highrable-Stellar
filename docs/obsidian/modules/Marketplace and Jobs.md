@@ -2,7 +2,7 @@
 type: module
 area: marketplace
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -16,12 +16,13 @@ Create, browse, inspect, and select freelance jobs. Jobs are the product-level p
 
 Implemented for micro gigs and milestone projects. The marketplace and job-detail UI is the most complete product path; trust/safety notices and job reports are included. `/talent` is not a live directory.
 
-Service listings are a separate freelancer catalog path. Published listing browse/detail is guest-accessible, owner management uses signed sessions, and C15 persists one `open` inquiry per onboarded client/listing pair. Private inquiry reads, conversations, and later inquiry states belong to Deliverable 2; C16 owns the request button and session UX.
+Service listings are a separate freelancer catalog path. Published listing browse/detail is guest-accessible, owner management uses signed sessions, and C15 persists one inquiry per onboarded client/listing pair. C05 adds a signed-session private inquiry detail read for either stored participant, with a current linked listing title and no access after participant mismatch. C06 owns inquiry chat authorization; C09 owns route integration. C12 implements participant closure as `open → closed`, rejects closure from `offer_sent` or `accepted`, and locks the canonical conversation in the same mutation. The closed inquiry and its existing thread remain readable after unpublication.
 
 ## Primary Locations
 
 - `packages/backend/convex/service_listings/`
 - `packages/backend/convex/service_inquiries/schema.ts`
+- `packages/backend/convex/service_inquiries/`
 - `apps/web/features/services/`
 - `packages/backend/convex/jobs/{schema,mutations,queries,helpers,scamSignals}.ts`
 - `packages/backend/convex/reports.ts` and `reports/schema.ts`

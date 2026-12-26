@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -60,13 +60,27 @@ The public mutations use the same signed server token and resolve its subject to
 
 `publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
 
+`api.service_inquiries.getServiceInquiryDetail({ inquiryId, sessionToken })` verifies the signed wallet or passkey session in a public action, then passes only the verified wallet to an internal query. The query resolves an existing user through `users.by_walletAddress`, normalizes the string ID against `serviceInquiries`, and checks stored `clientId`/`freelancerId` membership before reading the linked listing. Both participants retain access when the listing is unpublished. Malformed, wrong-table, missing, deleted, unrelated, or missing-listing cases return `null`; missing, invalid, expired, or unresolvable sessions share the generic `FORBIDDEN` result. The result is exactly `{ role, status, listingTitle }`, with `listingTitle` read from the current linked listing. This read does not create inquiry or conversation records.
+
+`api.service_inquiries.closeServiceInquiry({ inquiryId, sessionToken })` verifies the signed wallet or passkey token and resolves its subject to a stored user in the Convex mutation. It normalizes the string ID and authorizes only the stored client or freelancer. Malformed, missing and unrelated inquiry IDs share `NOT_FOUND`; invalid, expired or unresolvable sessions return `FORBIDDEN`; `offer_sent` and `accepted` return `BAD_REQUEST`. For `open → closed`, it validates the canonical thread against both stored participant associations before locking it in the same transaction. It allows closure after unpublication and returns `{ inquiryId, status: "closed" }`. An already closed and locked replay returns without writes. A threadless legacy inquiry closes without creating chat records.
+
+## Private service inquiry chat
+
+`api.conversations.getConversationByParent` and `getOrCreateConversationForParent` accept `service_inquiry` with the saved inquiry ID and the existing signed conversation session. The mutation resolves the inquiry's client and freelancer from stored user IDs, derives their wallets and wallet types from those records, and creates the conversation plus both participant rows in one Convex mutation transaction. The listing title supplies the new conversation title; caller title and metadata are ignored for this parent. Repeated opens by either participant return the same thread, including after unpublishing.
+
+Conversation-ID reads and writes verify inquiry membership and the canonical `conversations.by_parent` association, then check the stored participant wallets. Unavailable parent lookups return `null`; unavailable ID-based operations return the generic conversation-not-found error. Inbox and unread results filter invalid inquiry rows before loading profile or preview projections. Message history and pagination omit messages with mismatched inquiry parent metadata; replies and read cursors must reference the same inquiry thread. Message deletion remains sender-only. Inquiry messages reject attachments, and the shared attachment parent guard blocks uploaded files, external links, and existing files from association with inquiry messages. Internal `sendSystemMessage` keeps its parent validator without `service_inquiry`.
+
+After C12, inquiry send and delete mutations also read the stored inquiry status after participant authorization. `closed` blocks both operations even if a stale conversation document is active. Conversation history, inbox projections and read tracking remain authorized for both participants on a closed thread. The inquiry's shared provisioning path creates or repairs its thread as locked when the stored status is `closed`.
+
+This verifies signed session tokens and stored participant IDs in the local Convex harness. It does not claim live deployment or wallet-signature integration. Request-time provisioning remains C08 scope.
+
 ## Public service listing discovery
 
 `api.service_listings.listPublishedListings` is a guest-accessible, read-only query and does not require a session. It reads only rows whose status is `published`, using the publication-time browse indexes or the title search index, with an optional category filter. Search text is trimmed; blank search uses browse order. Results expose only `_id`, `title`, `category`, and optional `publishedAt`, with Convex pagination metadata. Owner IDs and descriptions remain outside this discovery response.
 
 `api.service_listings.getPublishedListing` is also a guest-accessible read-only query. Its string route ID is normalized against `serviceListings` before lookup; malformed, wrong-table, missing, draft, and unpublished IDs return `null`. It checks publication before resolving the owner and returns only `_id`, `title`, `description`, `category`, and `freelancer: { displayName, avatarUrl? }`. `displayName` uses the professional `users.name` or `Highrable participant`; `avatarUrl` is resolved through the existing storage-aware helper. The return validator constrains this public detail payload. C14 owns the frontend detail route.
 
-`api.service_listings.requestServiceListing({ sessionToken, listingId })` is a public mutation using the same signed-session verifier and indexed user lookup. Missing, invalid, expired, or unresolvable sessions return `FORBIDDEN`; an incomplete client gets `BAD_REQUEST`; missing, draft, or unpublished listings share `NOT_FOUND`; and self-requests return `FORBIDDEN`. For an authorized request to a published listing, the `(listingId, clientId)` index lookup and insert share one Convex transaction, returning the existing `Id<"serviceInquiries">` on repeats or inserting one `open` inquiry with the stored listing owner as freelancer. Publication is checked before the index; a request after unpublish is unavailable, while republishing makes the original inquiry ID reusable.
+`api.service_listings.requestServiceListing({ sessionToken, listingId })` is a public mutation using the same signed-session verifier and indexed user lookup. Missing, invalid, expired, or unresolvable sessions return `FORBIDDEN`; an incomplete client gets `BAD_REQUEST`; missing, draft, or unpublished listings share `NOT_FOUND`; and self-requests return `FORBIDDEN`. For an authorized request to a published listing, the `(listingId, clientId)` index lookup, inquiry reuse or insert, and canonical conversation plus membership provisioning share one Convex mutation transaction. Repeats return the same inquiry ID and preserve the existing thread and member rows. Both stored participants can see the empty thread in their inbox immediately after the request. If the inquiry cannot resolve to valid participants and a listing, the generic conversation `NOT_FOUND` error rolls back the transaction. Publication is checked before the index; a request after unpublish is unavailable, while republishing makes the original inquiry and conversation reusable.
 
 ## Public Convex limitation
 

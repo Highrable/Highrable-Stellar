@@ -5,25 +5,32 @@ import type { TWalletType } from "../users/schema";
 import { internalMutation, mutation } from "../_generated/server";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress } from "../_shared/input";
+import { findServiceInquiryParticipant } from "../service_inquiries/helpers";
 import {
   assertCanAttachToMessage,
   assertCanSendMessage,
+  assertConversationParticipant,
   assertParticipant,
   buildMessagePreview,
   createSystemMessageForEvent,
   getConversationByParent,
   getConversationOrThrow,
+  getOrCreateConversationForResolvedParent,
   getParticipantWallets,
   requireSessionParticipant,
   resolveConversationParticipants,
   upsertConversationParticipant,
   validateMessagePayload,
 } from "./helpers";
-import { conversationParentTypeValidator, messageEventTypeValidator } from "./schema";
+import {
+  conversationParentArgumentValidator,
+  messageEventTypeValidator,
+  systemMessageParentArgumentValidator,
+} from "./schema";
 
 export const getOrCreateConversationForParent = mutation({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: conversationParentArgumentValidator,
     parentId: v.string(),
     sessionToken: v.string(),
     title: v.optional(v.string()),
@@ -33,69 +40,43 @@ export const getOrCreateConversationForParent = mutation({
     if (args.parentType === "direct" || args.parentType === "group") {
       throw new BadRequestError("Start a social conversation with the messaging tools.");
     }
-    const { walletAddress, walletType } = await requireSessionParticipant(ctx, args.sessionToken);
+    const viewer = await requireSessionParticipant(ctx, args.sessionToken);
+    const { walletAddress, walletType } = viewer;
     const existing = await getConversationByParent(ctx, args.parentType, args.parentId);
     if (existing) {
-      assertParticipant(existing, walletAddress);
+      await assertConversationParticipant(ctx, existing, {
+        userId: viewer.user._id,
+        walletAddress,
+      });
       return existing._id;
+    }
+
+    if (args.parentType === "service_inquiry") {
+      const participant = await findServiceInquiryParticipant(ctx, args.parentId, viewer.user._id);
+      if (!participant) throw new NotFoundError("Conversation not found.");
     }
 
     const resolved = await resolveConversationParticipants(ctx, args);
     if (!resolved.participants.some((participant) => participant.walletAddress === walletAddress)) {
+      if (args.parentType === "service_inquiry") {
+        throw new NotFoundError("Conversation not found.");
+      }
       throw new ForbiddenError("Only the client and assigned freelancer can use this chat.");
     }
-
-    const participantWallets = getParticipantWallets(resolved.participants);
-    const now = Date.now();
-    return await ctx.db
-      .insert("conversations", {
-        parentType: resolved.parentType,
-        parentId: resolved.parentId,
-        ...(resolved.jobId !== undefined ? { jobId: resolved.jobId } : {}),
-        ...(resolved.microGigId !== undefined ? { microGigId: resolved.microGigId } : {}),
-        ...(resolved.milestoneId !== undefined ? { milestoneId: resolved.milestoneId } : {}),
-        ...(resolved.escrowId !== undefined ? { escrowId: resolved.escrowId } : {}),
-        ...(resolved.workSubmissionId !== undefined
-          ? { workSubmissionId: resolved.workSubmissionId }
-          : {}),
-        ...(resolved.disputeId !== undefined ? { disputeId: resolved.disputeId } : {}),
-        participantWallets,
-        participantWalletTypes: resolved.participants.map((participant) => ({
-          walletAddress: participant.walletAddress,
-          ...(participant.walletAddress === walletAddress && walletType !== undefined
-            ? { walletType }
-            : participant.walletType !== undefined
-              ? { walletType: participant.walletType }
-              : {}),
-        })),
-        ...(resolved.clientWallet !== undefined ? { clientWallet: resolved.clientWallet } : {}),
-        ...(resolved.freelancerWallet !== undefined
-          ? { freelancerWallet: resolved.freelancerWallet }
-          : {}),
-        ...(args.title?.trim()
-          ? { title: args.title.trim().slice(0, 160) }
-          : resolved.title
-            ? { title: resolved.title }
-            : {}),
-        status: "active",
-        createdByWallet: walletAddress,
-        createdByWalletType: walletType,
-        createdAt: now,
-        updatedAt: now,
-        ...(args.metadata !== undefined ? { metadata: args.metadata } : {}),
-      })
-      .then(async (conversationId) => {
-        await Promise.all(
-          resolved.participants.map((participant) =>
-            upsertConversationParticipant(ctx, {
-              conversationId,
-              walletAddress: participant.walletAddress,
-              ...(participant.walletType ? { walletType: participant.walletType } : {}),
-            }),
-          ),
-        );
-        return conversationId;
-      });
+    const conversationId = await getOrCreateConversationForResolvedParent(ctx, {
+      resolved,
+      createdByWallet: walletAddress,
+      createdByWalletType: walletType,
+      ...(args.parentType === "service_inquiry"
+        ? {}
+        : { title: args.title, metadata: args.metadata }),
+    });
+    const conversation = await getConversationOrThrow(ctx, conversationId);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress,
+    });
+    return conversationId;
   },
 });
 
@@ -348,7 +329,25 @@ export const sendMessage = mutation({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    const sender = assertCanSendMessage(conversation, viewer.walletAddress);
+    const walletAddress = await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
+    if (conversation.parentType === "service_inquiry") {
+      const inquiry = await findServiceInquiryParticipant(
+        ctx,
+        conversation.parentId,
+        viewer.user._id,
+      );
+      if (!inquiry) throw new NotFoundError("Conversation not found.");
+      if (inquiry.inquiry.status === "closed") {
+        throw new ForbiddenError("This service inquiry is closed.");
+      }
+    }
+    const sender = assertCanSendMessage(conversation, walletAddress);
+    if (conversation.parentType === "service_inquiry" && args.attachmentIds.length > 0) {
+      throw new BadRequestError("Service inquiry messages cannot include attachments.");
+    }
     const body = validateMessagePayload({
       body: args.body,
       attachmentIds: args.attachmentIds,
@@ -358,7 +357,10 @@ export const sendMessage = mutation({
       if (
         !repliedMessage ||
         repliedMessage.conversationId !== conversation._id ||
-        repliedMessage.status === "hidden"
+        repliedMessage.status === "hidden" ||
+        (conversation.parentType === "service_inquiry" &&
+          (repliedMessage.parentType !== conversation.parentType ||
+            repliedMessage.parentId !== conversation.parentId))
       ) {
         throw new BadRequestError("The message you are replying to is no longer available.");
       }
@@ -420,7 +422,21 @@ export const markConversationRead = mutation({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    const walletAddress = assertParticipant(conversation, viewer.walletAddress);
+    const walletAddress = await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
+    if (conversation.parentType === "service_inquiry" && args.lastReadMessageId !== undefined) {
+      const cursor = await ctx.db.get(args.lastReadMessageId);
+      if (
+        !cursor ||
+        cursor.conversationId !== conversation._id ||
+        cursor.parentType !== "service_inquiry" ||
+        cursor.parentId !== conversation.parentId
+      ) {
+        throw new BadRequestError("The read position does not belong to this conversation.");
+      }
+    }
     const now = Date.now();
 
     const existing = await ctx.db
@@ -465,6 +481,30 @@ export const softDeleteMessage = mutation({
       throw new NotFoundError("Message not found.");
     }
     const walletAddress = viewer.walletAddress;
+    const conversation = await getConversationOrThrow(ctx, message.conversationId);
+    if (conversation.parentType === "service_inquiry") {
+      await assertConversationParticipant(ctx, conversation, {
+        userId: viewer.user._id,
+        walletAddress,
+      });
+    }
+    if (
+      conversation.parentType === "service_inquiry" &&
+      (message.parentType !== "service_inquiry" || message.parentId !== conversation.parentId)
+    ) {
+      throw new NotFoundError("Message not found.");
+    }
+    if (conversation.parentType === "service_inquiry") {
+      const inquiry = await findServiceInquiryParticipant(
+        ctx,
+        conversation.parentId,
+        viewer.user._id,
+      );
+      if (!inquiry) throw new NotFoundError("Conversation not found.");
+      if (inquiry.inquiry.status === "closed") {
+        throw new ForbiddenError("This service inquiry is closed.");
+      }
+    }
     if (message.senderWallet !== walletAddress) {
       throw new ForbiddenError("You can only delete your own messages.");
     }
@@ -478,7 +518,6 @@ export const softDeleteMessage = mutation({
       updatedAt: Date.now(),
     });
 
-    const conversation = await getConversationOrThrow(ctx, message.conversationId);
     if (conversation.lastMessageId === message._id) {
       const previous = await ctx.db
         .query("messages")
@@ -512,7 +551,7 @@ export const softDeleteMessage = mutation({
 
 export const sendSystemMessage = internalMutation({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: systemMessageParentArgumentValidator,
     parentId: v.string(),
     eventType: messageEventTypeValidator,
     body: v.optional(v.string()),

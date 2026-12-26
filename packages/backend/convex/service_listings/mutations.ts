@@ -5,6 +5,12 @@ import type { MutationCtx } from "../_generated/server";
 
 import { mutation } from "../_generated/server";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
+import {
+  assertConversationParticipant,
+  getOrCreateConversationForResolvedParent,
+  getConversationOrThrow,
+  resolveServiceInquiryConversationParent,
+} from "../conversations/helpers";
 import { findUserByWallet, sanitizeUserWalletAddress } from "../users/helpers";
 import { requireVerifiedWallet } from "./auth";
 import { serviceListingCategoryValidator } from "./schema";
@@ -164,13 +170,29 @@ export const requestServiceListing = mutation({
         q.eq("listingId", listingId).eq("clientId", client._id),
       )
       .unique();
-    if (existingInquiry) return existingInquiry._id;
+    const inquiryId =
+      existingInquiry?._id ??
+      (await ctx.db.insert("serviceInquiries", {
+        listingId,
+        clientId: client._id,
+        freelancerId: listing.ownerId,
+        status: "open",
+      }));
 
-    return await ctx.db.insert("serviceInquiries", {
-      listingId,
-      clientId: client._id,
-      freelancerId: listing.ownerId,
-      status: "open",
+    const parent = await resolveServiceInquiryConversationParent(ctx, inquiryId);
+    if (!parent) throw new NotFoundError("Conversation not found.");
+
+    const conversationId = await getOrCreateConversationForResolvedParent(ctx, {
+      resolved: parent.resolved,
+      createdByWallet: walletAddress,
+      createdByWalletType: client.walletType,
     });
+    const conversation = await getConversationOrThrow(ctx, conversationId);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: client._id,
+      walletAddress,
+    });
+
+    return inquiryId;
   },
 });

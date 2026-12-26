@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -18,7 +18,7 @@ The authoritative schema entry point is `packages/backend/convex/schema.ts`, whi
 | `privateEmails` | `users/private_email_schema.ts` | Per-wallet email, accessible only through verified-session owner query/mutation; excluded from returned user documents. |
 | `jobs` | `jobs/schema.ts` | Job/micro-gig or milestone-project parent, budget, asset, lifecycle, deadlines, revisions. |
 | `serviceListings` | `service_listings/schema.ts` | Freelancer service listing content, category, owner, draft/published state, and publication timestamps. |
-| `serviceInquiries` | `service_inquiries/schema.ts` | One open client inquiry per published service listing and client, with user-ID participant links. |
+| `serviceInquiries` | `service_inquiries/schema.ts` | One inquiry per listing and client, with user-ID participant links and an inquiry status. |
 | `milestones` | `milestones/schema.ts` | Ordered project phases, assignment, escrow, deadline, continuation, and revision state. |
 | `applications` | `applications/schema.ts` | Freelancer proposals for jobs/milestones. |
 | `escrows` | `escrows/schema.ts` | Convex mirror of Soroban escrow plus transaction and sync metadata. |
@@ -55,7 +55,10 @@ The disputes table has optional assignee wallet/time/actor fields and the `by_as
 
 The existing schema makes `publishedAt` optional. C07 sets it to the server timestamp of the most recent draft-to-published transition and removes it on unpublish. Republishing gives the same row a fresh timestamp in the published indexes. C02 owner reads and C06–C07 owner writes use the C01 schema as defined.
 
-`serviceInquiries` is additive and starts empty. It stores `listingId: Id<"serviceListings">`, `clientId: Id<"users">`, `freelancerId: Id<"users">`, and the literal status `open`; Convex supplies `_creationTime`. Its `by_listingId_clientId` index supports transactionally idempotent inquiry creation. The public `requestServiceListing` mutation reuses an existing ID for the same listing/client pair and inserts only after verifying a signed session, completed onboarding, a published listing, and no self-request. Unpublish makes new requests unavailable but keeps existing inquiries; republishing allows the original ID to be reused.
+`serviceInquiries` stores `listingId: Id<"serviceListings">`, `clientId: Id<"users">`, `freelancerId: Id<"users">`, and a status. Convex supplies `_creationTime`. Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed`, so existing `open` rows require no migration. The `by_listingId_clientId` index supports idempotent creation. After the session, onboarding, publication, and self-request checks pass, `requestServiceListing` either returns the existing inquiry ID or inserts an `open` inquiry. C08 provisions or reuses its `service_inquiry` conversation and both membership rows in the same mutation. Unpublishing keeps the stored inquiry and thread, and republishing lets the client reuse the original IDs. C05's `getServiceInquiryDetail` action returns a participant's role, current status, and current linked listing title after signed-session and stored-user resolution; it does not require the listing to remain published.
+`closeServiceInquiry` takes the inquiry ID as a string, normalizes it against `serviceInquiries`, verifies the signed session and resolves the stored user, then authorizes the stored client or freelancer. It atomically stores `closed` and sets an existing canonical conversation to `locked`; it does not create a missing thread. Invalid, missing and unrelated IDs share `NOT_FOUND`; unusable sessions return `FORBIDDEN`; offer states return `BAD_REQUEST`. The shared provisioning helper creates closed-inquiry conversations as locked and preserves that lock on reuse. C12 changes no schema fields or indexes.
+
+The shared stored parent validator for `conversations` and `messages` accepts `service_inquiry`. Both tables use the inquiry ID in the existing string `parentId` field. The `conversations.by_parent` index still looks up threads by `(parentType, parentId)`. C06 owns inquiry participant authorization for the chat functions.
 
 ## Common schema conventions
 

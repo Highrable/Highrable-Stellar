@@ -1,10 +1,12 @@
 "use client";
 
+import { SERVICE_INQUIRY_ROUTE_TEMPLATE } from "@/features/services/lib/inquiry-route";
 import { usePathname } from "next/navigation";
 import React, { Suspense, useEffect, useRef } from "react";
 
 const GA_MEASUREMENT_ID = "G-VLGZ3N3N99";
 const DYNAMIC_ROUTE_PATTERNS = [
+  [/^\/marketplace\/services\/inquiries\/[^/]+\/?$/u, SERVICE_INQUIRY_ROUTE_TEMPLATE],
   [/^\/marketplace\/jobs\/[^/]+$/u, "/marketplace/jobs/[jobId]"],
   [/^\/marketplace\/services\/[^/]+\/?$/u, "/marketplace/services/[serviceId]"],
   [/^\/freelancers\/[^/]+$/u, "/freelancers/[walletAddress]"],

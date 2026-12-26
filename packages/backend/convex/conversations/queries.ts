@@ -8,12 +8,14 @@ import { query } from "../_generated/server";
 import { assertCanViewAttachment, serializeAttachmentForViewer } from "../attachments/helpers";
 import { findUserByWallet, resolveAvatarUrl } from "../users/helpers";
 import {
+  assertConversationParticipant,
   assertParticipant,
   getConversationByParent as findConversationByParent,
   getConversationOrThrow,
+  isCanonicalServiceInquiryConversation,
   requireSessionParticipant,
 } from "./helpers";
-import { conversationParentTypeValidator } from "./schema";
+import { conversationParentArgumentValidator } from "./schema";
 
 async function withMessageAttachments(
   ctx: QueryCtx,
@@ -22,7 +24,7 @@ async function withMessageAttachments(
   senderProfile: TConversationSenderProfile | null,
 ) {
   const attachments = [];
-  if (message.status !== "deleted") {
+  if (message.status !== "deleted" && message.parentType !== "service_inquiry") {
     for (const attachmentId of message.attachmentIds) {
       const attachment = await ctx.db.get(attachmentId);
       if (!attachment) continue;
@@ -68,7 +70,11 @@ async function getSenderProfiles(ctx: QueryCtx, wallets: readonly string[]) {
   return profiles;
 }
 
-async function listViewerConversations(ctx: QueryCtx, walletAddress: string) {
+async function listViewerConversations(
+  ctx: QueryCtx,
+  viewer: { userId: Doc<"users">["_id"]; walletAddress: string },
+) {
+  const { walletAddress } = viewer;
   const [memberships, asClient, asFreelancer] = await Promise.all([
     ctx.db
       .query("conversationParticipants")
@@ -97,8 +103,18 @@ async function listViewerConversations(ctx: QueryCtx, walletAddress: string) {
     if (conversation.participantWallets.includes(walletAddress))
       byId.set(conversation._id, conversation);
   }
+  const authorized = [];
+  for (const conversation of byId.values()) {
+    if (
+      conversation.parentType === "service_inquiry" &&
+      !(await isCanonicalServiceInquiryConversation(ctx, conversation, viewer.userId))
+    ) {
+      continue;
+    }
+    authorized.push(conversation);
+  }
   const rows = await Promise.all(
-    Array.from(byId.values()).map(async (conversation) => {
+    authorized.map(async (conversation) => {
       const [read, lastMessage] = await Promise.all([
         ctx.db
           .query("conversationReads")
@@ -138,14 +154,17 @@ export const getConversation = query({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    assertParticipant(conversation, viewer.walletAddress);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
     return conversation;
   },
 });
 
 export const getConversationByParent = query({
   args: {
-    parentType: conversationParentTypeValidator,
+    parentType: conversationParentArgumentValidator,
     parentId: v.string(),
     sessionToken: v.string(),
   },
@@ -153,6 +172,15 @@ export const getConversationByParent = query({
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await findConversationByParent(ctx, args.parentType, args.parentId);
     if (!conversation) return null;
+    if (args.parentType === "service_inquiry") {
+      if (
+        !(await isCanonicalServiceInquiryConversation(ctx, conversation, viewer.user._id)) ||
+        !conversation.participantWallets.includes(viewer.walletAddress)
+      ) {
+        return null;
+      }
+      return conversation;
+    }
     assertParticipant(conversation, viewer.walletAddress);
     return conversation;
   },
@@ -162,7 +190,10 @@ export const getConversationsForCurrentWallet = query({
   args: { sessionToken: v.string() },
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
-    return await listViewerConversations(ctx, viewer.walletAddress);
+    return await listViewerConversations(ctx, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
   },
 });
 
@@ -170,7 +201,10 @@ export const getUnreadConversationCount = query({
   args: { sessionToken: v.string() },
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
-    const conversations = await listViewerConversations(ctx, viewer.walletAddress);
+    const conversations = await listViewerConversations(ctx, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
     return conversations.filter((conversation) => conversation.unread).length;
   },
 });
@@ -184,14 +218,25 @@ export const getMessagesForConversation = query({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    assertParticipant(conversation, viewer.walletAddress);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
     const limit = Math.min(Math.max(args.limit ?? 100, 1), 200);
     const messages = await ctx.db
       .query("messages")
       .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
       .order("desc")
       .take(limit);
-    const visible = messages.filter((message) => message.status !== "hidden").reverse();
+    const visible = messages
+      .filter(
+        (message) =>
+          message.status !== "hidden" &&
+          (conversation.parentType !== "service_inquiry" ||
+            (message.parentType === conversation.parentType &&
+              message.parentId === conversation.parentId)),
+      )
+      .reverse();
     const senderProfiles = await getSenderProfiles(
       ctx,
       visible.map((message) => message.senderWallet),
@@ -218,13 +263,22 @@ export const getMessagesPage = query({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    assertParticipant(conversation, viewer.walletAddress);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
     const page = await ctx.db
       .query("messages")
       .withIndex("by_conversation", (q) => q.eq("conversationId", args.conversationId))
       .order("desc")
       .paginate({ ...args.paginationOpts, numItems: Math.min(args.paginationOpts.numItems, 50) });
-    const visible = page.page.filter((message) => message.status !== "hidden");
+    const visible = page.page.filter(
+      (message) =>
+        message.status !== "hidden" &&
+        (conversation.parentType !== "service_inquiry" ||
+          (message.parentType === conversation.parentType &&
+            message.parentId === conversation.parentId)),
+    );
     const senderProfiles = await getSenderProfiles(
       ctx,
       visible.map((message) => message.senderWallet),
@@ -258,7 +312,10 @@ export const searchPeople = query({
     const excludedWallets = new Set([viewer.walletAddress]);
     if (args.conversationId) {
       const conversation = await getConversationOrThrow(ctx, args.conversationId);
-      assertParticipant(conversation, viewer.walletAddress);
+      await assertConversationParticipant(ctx, conversation, {
+        userId: viewer.user._id,
+        walletAddress: viewer.walletAddress,
+      });
       conversation.participantWallets.forEach((walletAddress) =>
         excludedWallets.add(walletAddress),
       );
@@ -309,7 +366,10 @@ export const getConversationParticipants = query({
   handler: async (ctx, args) => {
     const viewer = await requireSessionParticipant(ctx, args.sessionToken);
     const conversation = await getConversationOrThrow(ctx, args.conversationId);
-    assertParticipant(conversation, viewer.walletAddress);
+    await assertConversationParticipant(ctx, conversation, {
+      userId: viewer.user._id,
+      walletAddress: viewer.walletAddress,
+    });
     return {
       participantWallets: conversation.participantWallets,
       participantWalletTypes: conversation.participantWalletTypes ?? [],

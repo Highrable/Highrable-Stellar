@@ -2,16 +2,24 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import type { TServiceInquiryStatus } from "../../convex/service_inquiries/schema";
 import type {
   TServiceListingCategory,
   TServiceListingStatus,
 } from "../../convex/service_listings/schema";
 
+import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 
 const CATEGORIES = ["development", "design", "writing", "marketing", "other"] as const;
 const STATUSES = ["draft", "published"] as const;
+const INQUIRY_STATUSES = [
+  "open",
+  "offer_sent",
+  "accepted",
+  "closed",
+] as const satisfies readonly TServiceInquiryStatus[];
 
 const walletAddress = (suffix: string) => `G${suffix.padEnd(55, "A").slice(0, 55)}`;
 
@@ -259,5 +267,121 @@ describe("service listing schema contracts", () => {
       }),
     );
     expect(listingId).toBeDefined();
+  });
+});
+
+describe("service inquiry schema contracts", () => {
+  async function fixture() {
+    const t = convexTest(schema, modules);
+    const [freelancerId, clientId] = await seedUsers(t);
+    const listingId = await t.run((ctx) =>
+      ctx.db.insert("serviceListings", {
+        ownerId: freelancerId!,
+        title: "Design Systems Audit",
+        description: "A plain-text review of a product design system.",
+        category: "design",
+        status: "published",
+        publishedAt: 1_768_000_000_000,
+        createdAt: 1_768_000_000_000,
+        updatedAt: 1_768_000_000_000,
+      }),
+    );
+    return { t, inquiryFields: { listingId, clientId: clientId!, freelancerId: freelancerId! } };
+  }
+
+  it.each(INQUIRY_STATUSES)("stores the %s status", async (status) => {
+    const { t, inquiryFields } = await fixture();
+    const inquiryId = await t.run((ctx) =>
+      ctx.db.insert("serviceInquiries", { ...inquiryFields, status }),
+    );
+
+    const inquiry = await t.run((ctx) => ctx.db.get(inquiryId));
+    expect(inquiry?.status).toBe(status);
+  });
+
+  it("rejects an unknown inquiry status", async () => {
+    const { t, inquiryFields } = await fixture();
+    await expect(
+      t.run((ctx) =>
+        ctx.db.insert("serviceInquiries", { ...inquiryFields, status: "pending" as never }),
+      ),
+    ).rejects.toThrow(/Validator error:.*"pending"/);
+  });
+
+  it("stores an inquiry-linked conversation and message and finds the conversation by parent", async () => {
+    const { t, inquiryFields } = await fixture();
+    const clientWallet = walletAddress("B");
+    const freelancerWallet = walletAddress("A");
+    const now = 1_768_000_000_000;
+    const { inquiryId, conversationId, messageId } = await t.run(async (ctx) => {
+      const inquiryId = await ctx.db.insert("serviceInquiries", {
+        ...inquiryFields,
+        status: "open",
+      });
+      const conversationId = await ctx.db.insert("conversations", {
+        parentType: "service_inquiry",
+        parentId: inquiryId,
+        participantWallets: [clientWallet, freelancerWallet],
+        clientWallet,
+        freelancerWallet,
+        status: "active",
+        createdByWallet: clientWallet,
+        createdAt: now,
+        updatedAt: now,
+      });
+      const messageId = await ctx.db.insert("messages", {
+        conversationId,
+        parentType: "service_inquiry",
+        parentId: inquiryId,
+        senderWallet: clientWallet,
+        senderWalletType: "external_wallet",
+        senderRole: "client",
+        kind: "user",
+        body: "Can we discuss the audit?",
+        attachmentIds: [],
+        status: "sent",
+        createdAt: now,
+        updatedAt: now,
+      });
+      return { inquiryId, conversationId, messageId };
+    });
+
+    const conversation = await t.run((ctx) =>
+      ctx.db
+        .query("conversations")
+        .withIndex("by_parent", (q) =>
+          q.eq("parentType", "service_inquiry").eq("parentId", inquiryId),
+        )
+        .unique(),
+    );
+    expect(conversation?._id).toBe(conversationId);
+    expect(await t.run((ctx) => ctx.db.get(messageId))).toMatchObject({
+      conversationId,
+      parentType: "service_inquiry",
+      parentId: inquiryId,
+    });
+  });
+
+  it("accepts inquiry parents in public chat functions and keeps them outside system messages", async () => {
+    const { t, inquiryFields } = await fixture();
+    const parentId = await t.run((ctx) =>
+      ctx.db.insert("serviceInquiries", { ...inquiryFields, status: "open" }),
+    );
+    const parent = { parentType: "service_inquiry" as never, parentId };
+    await expect(
+      t.query(api.conversations.getConversationByParent, { ...parent, sessionToken: "unused" }),
+    ).rejects.toThrow("Sign in to contribute.");
+    await expect(
+      t.mutation(api.conversations.getOrCreateConversationForParent, {
+        ...parent,
+        sessionToken: "unused",
+      }),
+    ).rejects.toThrow("Sign in to contribute.");
+    await expect(
+      t.mutation(internal.conversations.sendSystemMessage, {
+        ...parent,
+        eventType: "agreement_sent",
+      }),
+    ).rejects.toThrow(/Validator error:.*"service_inquiry"/);
   });
 });

@@ -10,8 +10,10 @@ import {
 } from "@repo/convex-client";
 import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
+import Link from "next/link";
 import React, { useRef, useState } from "react";
 
+import { getServiceInquiryHref } from "../lib/inquiry-route";
 import { getServiceListingErrorCode, getServiceListingErrorMessage } from "../lib/listing-fields";
 
 type Props = Pick<TRequestServiceListingArgs, "listingId">;
@@ -36,6 +38,33 @@ export function ServiceRequest({ listingId }: Props) {
     <SocialSession>
       <VerifiedRequest key={`${walletType}:${walletAddress}:${listingId}`} listingId={listingId} />
     </SocialSession>
+  );
+}
+
+export interface IServiceRequestConfirmationProps {
+  inquiryId: string;
+  /** Builds the private discussion link; omit it to show the confirmation without a link. */
+  getDiscussionHref?: (inquiryId: string) => string;
+}
+
+export function ServiceRequestConfirmation({
+  inquiryId,
+  getDiscussionHref,
+}: IServiceRequestConfirmationProps) {
+  return (
+    <div className="grid gap-3">
+      <div role="status" className="grid gap-1">
+        <p className="text-card-title">Inquiry Open</p>
+        <p className="text-body-sm text-ink-2">
+          Inquiry ID <code>{inquiryId}</code>
+        </p>
+      </div>
+      {getDiscussionHref && (
+        <Button asChild>
+          <Link href={getDiscussionHref(inquiryId)}>Open private discussion</Link>
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -75,12 +104,10 @@ function RequestAction({ listingId, sessionToken }: Props & { sessionToken: stri
 
   if (state.kind === "confirmed") {
     return (
-      <div role="status" className="grid gap-1">
-        <p className="text-card-title">Inquiry Open</p>
-        <p className="text-body-sm text-ink-2">
-          Inquiry ID <code>{state.inquiryId}</code>
-        </p>
-      </div>
+      <ServiceRequestConfirmation
+        inquiryId={state.inquiryId}
+        getDiscussionHref={getServiceInquiryHref}
+      />
     );
   }
   if (state.kind === "blocked") return <p role="alert">{state.message}</p>;

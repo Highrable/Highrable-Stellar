@@ -32,3 +32,4 @@ export {
   type TPublishedServiceListingsArgs,
 } from "./hooks/use-published-service-listings";
 export * from "./lib/listing-fields";
+export * from "./lib/inquiry-route";

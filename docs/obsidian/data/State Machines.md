@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 source_of_truth: repository
 ---
 
@@ -64,7 +64,13 @@ The stored statuses are `draft` and `published`. C06 implements draft creation a
 
 Each publication mutation checks ownership, reads status, and applies its transition in one Convex transaction. Publishing applies the C06 validation rules to stored text after trimming both fields and collapsing title whitespace. A valid title has 5–80 characters and a valid description has 20–2,000 characters. Both transitions preserve stored content, the listing ID, the owner, and the creation time. Republishing records a fresh publication timestamp. [Convex patch behavior](https://docs.convex.dev/database/writing-data#updating-existing-documents) · [Convex transaction atomicity](https://docs.convex.dev/database/advanced/occ)
 
-`serviceInquiries` starts at status `open`. C15's signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing, rejects self-requests, and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. It checks publication before the pair index, so an inquiry cannot be newly requested while the listing is a draft; an existing inquiry survives unpublish and is reused after republish. Rejected calls do not write an inquiry.
+## Service inquiries
+
+Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The implemented write path creates new inquiries as `open`. Deliverable 2 C12 owns closure, and Deliverable 3 owns offer and acceptance transitions.
+
+The signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing. It rejects self-requests and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. C08 also provisions or reuses the canonical inquiry conversation and its two participant rows in that mutation. A successful request is immediately visible in both participants' inboxes, and replay preserves the inquiry and conversation IDs. Publication is checked before the pair lookup. An existing inquiry and thread survive unpublish and are reused after republish. C05 adds private, read-only detail access for the stored client and freelancer in all four statuses; listing unpublication does not end participant access.
+
+C12 confirms the participant transition `open → closed`. Either stored participant may close an open inquiry, even after listing unpublication. `offer_sent` and `accepted` are rejected with `BAD_REQUEST`; a repeat close is idempotent. The inquiry status and canonical thread lock change in one Convex mutation after both stored participant associations are validated. Closed inquiries retain history, inbox visibility, membership and read tracking, while sends and message deletion are rejected. A threadless legacy inquiry can close without provisioning a conversation; any later open or published-listing request replay provisions/reuses that inquiry's thread as `locked`. The request never reopens the inquiry or creates another inquiry for the same listing/client pair.
 
 ## Work agreements
 

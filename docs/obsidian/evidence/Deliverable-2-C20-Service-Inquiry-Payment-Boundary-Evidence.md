@@ -2,7 +2,7 @@
 type: evidence
 area: services
 status: current
-last_updated: 2026-12-23
+last_updated: 2026-12-26
 source_of_truth: repository
 ---
 
@@ -45,4 +45,4 @@ The package's default `next build` selects Turbopack in this environment. Its fi
 
 This is local in-memory Convex evidence for application behavior, signed-session fixture paths, and unchanged stored payment records. It does not prove wallet possession, deployed Convex behavior, Stellar RPC behavior, transaction signing or submission, deployed contract behavior, or Testnet payment results. The fixture's funded escrow and transaction are synthetic records.
 
-The automated C20 report is separate from the reviewer browser walkthrough. The C16 close control is absent in this checkout, so a browser capture of participant closure remains pending. The reviewer walkthrough also needs synthetic client/freelancer sessions and a third verified account, with no session data in screenshots or logs.
+The original C20 checkout lacked the C16 close control. The integrated Week 2 head `9eca051` includes it and the C18 and C19 web suites. The [Deliverable 2 implementation review](../../instawards/sprint-2/Highrable-Instawards-Sprint2-Deliverable-2-Implementation-Review.md) records the later test results. The browser walkthrough still needs synthetic client and freelancer sessions, a third verified account and a capture of closure. Keep session data out of screenshots and logs.

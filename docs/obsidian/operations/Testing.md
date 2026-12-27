@@ -2,7 +2,7 @@
 type: runbook
 area: operations
 status: current
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 source_of_truth: repository
 ---
 
@@ -82,6 +82,12 @@ At the Deliverable 2 C02 checkpoint, the focused schema/index/API contract run p
 ## Sprint 2 services web UI coverage
 
 C18: `pnpm --filter web test features/services` passes 70 tests across 7 files (12 new owner management and discovery regressions in `service-management-page.test.tsx` and `service-discovery-page.test.tsx`); web typecheck and lint (0 errors) pass. Mocked local UI evidence only.
+
+Sprint 2 Deliverable 2 C18 adds `features/services/components/service-inquiry-discussion.test.tsx`. It mounts the private inquiry route with the real `SocialSessionProvider`, inquiry page and `ConversationThread`, and covers text and replies between both participants, failed sends and lookups, confirmed and retried closure, read-only history for both participants, and clearing private content and drafts on disconnect or wallet change.
+
+Sprint 2 Deliverable 2 C19 adds `features/services/components/service-inquiry-entry.test.tsx`. It follows the actual link from the client's request confirmation and from the freelancer's Messages → Clients row into the same discussion. It also covers pending requests, retry after a lost response, retry of a failed discussion load, and an unrelated account that gets no inbox link or shared-link content.
+
+Both suites share the in-memory Convex stand-in `features/services/testing/private-inquiry-backend.ts`. Wallet identity, session transport and Convex are simulated, so this is local UI evidence. Real authorization is covered by the backend C15 and C17 suites.
 
 ## Deliverable 3 C02 participant API contract coverage
 

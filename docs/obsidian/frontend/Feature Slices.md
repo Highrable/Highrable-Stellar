@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 source_of_truth: repository
 ---
 
@@ -14,6 +14,7 @@ Its tests supply typed fixtures for both roles and all four statuses.
 C09 mounts `ServiceInquiryPage` for direct links and calls `getServiceInquiryDetail` only with a verified social session.
 Changing the wallet, inquiry or session discards private state and pending responses.
 Only authorized participants see the listing title, role and status. C13 renders the shared `ConversationThread` inline with the `service_inquiry` parent only after a successful participant read.
+Deliverable 2 C16 adds `components/service-inquiry-close-action.tsx`, a confirmed close with pending, error and retry states. The ready view state accepts an optional `onClose` and shows the action only for `open`. `InquiryDetail` keeps the detail fields in state, applies the `closeServiceInquiry` result's status and builds the thread at render with `readOnly={status === "closed"}`. Its remount keys isolate late close results.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.

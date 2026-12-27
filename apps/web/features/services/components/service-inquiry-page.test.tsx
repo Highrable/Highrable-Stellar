@@ -3,13 +3,15 @@
 import ServiceInquiryRoute, {
   metadata,
 } from "@/app/marketplace/services/inquiries/[inquiryId]/page";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
+  TCloseServiceInquiryArgs,
+  TCloseServiceInquiryResult,
   TGetServiceInquiryDetailArgs,
   TGetServiceInquiryDetailResult,
 } from "@repo/convex-client";
@@ -18,10 +20,11 @@ const mocks = vi.hoisted(() => ({
   address: "wallet-a",
   token: "token-a",
   read: vi.fn<(args: TGetServiceInquiryDetailArgs) => Promise<TGetServiceInquiryDetailResult>>(),
+  close: vi.fn<(args: TCloseServiceInquiryArgs) => Promise<TCloseServiceInquiryResult>>(),
   thread: vi.fn(),
 }));
 vi.mock("@/features/chat/components/conversation-thread", () => ({
-  ConversationThread: (props: { parentType: string; parentId: string }) => {
+  ConversationThread: (props: { parentType: string; parentId: string; readOnly?: boolean }) => {
     mocks.thread(props);
     return <p>Private thread</p>;
   },
@@ -46,6 +49,10 @@ vi.mock("convex/react", async (importOriginal) => ({
     expect(getFunctionName(ref)).toBe("service_inquiries:getServiceInquiryDetail");
     return mocks.read;
   },
+  useMutation: (ref: FunctionReference<"mutation">) => {
+    expect(getFunctionName(ref)).toBe("service_inquiries:closeServiceInquiry");
+    return mocks.close;
+  },
 }));
 
 const detail = { role: "client", listingTitle: "Private design brief", status: "open" } as const;
@@ -54,6 +61,16 @@ const route = (inquiryId = "private-id") =>
 
 beforeEach(() => {
   vi.stubGlobal("React", React);
+  // Render the confirm dialog as the desktop Radix dialog.
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
   mocks.address = "wallet-a";
   mocks.token = "token-a";
   mocks.read.mockResolvedValue(detail);
@@ -61,6 +78,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   mocks.read.mockReset();
+  mocks.close.mockReset();
   mocks.thread.mockClear();
   vi.unstubAllGlobals();
 });
@@ -86,6 +104,7 @@ describe("private inquiry route", () => {
     expect(mocks.thread).toHaveBeenCalledWith({
       parentType: "service_inquiry",
       parentId: "private-id",
+      readOnly: false,
     });
     mocks.token = "";
     view.rerender(await route());
@@ -159,4 +178,82 @@ describe("private inquiry route", () => {
       expect(screen.getByText("You’re the freelancer")).toBeTruthy();
     },
   );
+
+  describe("closing the discussion", () => {
+    function deferClose() {
+      let resolve!: (result: TCloseServiceInquiryResult) => void;
+      let reject!: (error: unknown) => void;
+      mocks.close.mockReturnValueOnce(
+        new Promise((res, rej) => {
+          resolve = res;
+          reject = rej;
+        }),
+      );
+      return { resolve, reject };
+    }
+    const closedId = "private-id" as TCloseServiceInquiryResult["inquiryId"];
+    const statusText = () => screen.getByText(/Inquiry status/).parentElement?.textContent;
+    const lastThread = () => mocks.thread.mock.lastCall?.[0];
+    async function confirmClose() {
+      fireEvent.click(await screen.findByRole("button", { name: "Close discussion" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Close Discussion" }));
+    }
+
+    it("updates the status and locks the same thread only after confirmation", async () => {
+      const pending = deferClose();
+      render(await route());
+      await confirmClose();
+      expect(mocks.close).toHaveBeenCalledWith({
+        inquiryId: "private-id",
+        sessionToken: "token-a",
+      });
+      expect(statusText()).toContain("Open");
+      expect(lastThread()).toEqual({
+        parentType: "service_inquiry",
+        parentId: "private-id",
+        readOnly: false,
+      });
+      await act(async () => pending.resolve({ inquiryId: closedId, status: "closed" }));
+      expect(statusText()).toContain("Closed");
+      expect(lastThread()).toEqual({
+        parentType: "service_inquiry",
+        parentId: "private-id",
+        readOnly: true,
+      });
+      expect(screen.getByText("Private thread")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Close discussion" })).toBeNull();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("keeps the discussion open with a retryable alert when the close fails", async () => {
+      const failed = deferClose();
+      render(await route());
+      await confirmClose();
+      await act(async () =>
+        failed.reject(new ConvexError({ code: "BAD_REQUEST", message: "sensitive" })),
+      );
+      expect((await screen.findByRole("alert")).textContent).toContain("couldn’t close");
+      expect(screen.queryByText(/sensitive/)).toBeNull();
+      expect(statusText()).toContain("Open");
+      expect(lastThread()?.readOnly).toBe(false);
+      mocks.close.mockResolvedValueOnce({ inquiryId: closedId, status: "closed" });
+      fireEvent.click(screen.getByRole("button", { name: "Close Discussion" }));
+      await waitFor(() => expect(statusText()).toContain("Closed"));
+      expect(mocks.close).toHaveBeenCalledTimes(2);
+      expect(lastThread()?.readOnly).toBe(true);
+    });
+
+    it("ignores a late close result after a wallet switch", async () => {
+      const pending = deferClose();
+      const view = render(await route());
+      await confirmClose();
+      mocks.address = "wallet-b";
+      mocks.read.mockResolvedValueOnce({ ...detail, role: "freelancer" });
+      view.rerender(await route());
+      expect(await screen.findByText("You’re the freelancer")).toBeTruthy();
+      await act(async () => pending.resolve({ inquiryId: closedId, status: "closed" }));
+      expect(statusText()).toContain("Open");
+      expect(lastThread()?.readOnly).toBe(false);
+    });
+  });
 });

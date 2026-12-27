@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-26
 source_of_truth: repository
 ---
 
@@ -72,7 +72,7 @@ Conversation-ID reads and writes verify inquiry membership and the canonical `co
 
 After C12, inquiry send and delete mutations also read the stored inquiry status after participant authorization. `closed` blocks both operations even if a stale conversation document is active. Conversation history, inbox projections and read tracking remain authorized for both participants on a closed thread. The inquiry's shared provisioning path creates or repairs its thread as locked when the stored status is `closed`.
 
-This verifies signed session tokens and stored participant IDs in the local Convex harness. It does not claim live deployment or wallet-signature integration. Request-time provisioning remains C08 scope.
+C08 provisions the conversation and both membership rows within the listing request. The local Convex harness verifies signed session tokens and stored participant IDs. Live deployment and wallet-signature integration require separate evidence.
 
 ## Public service listing discovery
 

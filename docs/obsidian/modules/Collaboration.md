@@ -2,7 +2,7 @@
 type: module
 area: collaboration
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 source_of_truth: repository
 ---
 
@@ -26,6 +26,8 @@ C13 mounts the shared thread inline at `/marketplace/services/inquiries/[inquiry
 It waits for the signed parent lookup before provisioning a missing thread for an older inquiry.
 Participants can load older messages in pages of 50, reply and send text with Enter. Shift+Enter inserts a line break.
 Inquiry messages omit attachment controls and send an empty attachment ID array. A failed send preserves the draft for retry.
+
+C16 adds the close UI. An `open` inquiry shows a "Close discussion" button beside its status badge (`service-inquiry-close-action.tsx`), and the button opens a danger `ConfirmDialog` that says history is kept, sending and deleting stop, and the close can't be undone. The page calls `closeServiceInquiry({ inquiryId, sessionToken })` and changes the badge to Closed only from the confirmed result. There is no optimistic update. While the call is pending, the confirm button shows "Closing…" and a second confirm is ignored. A failure keeps the dialog open with a generic alert, so the confirm button becomes the retry, and status and history are unchanged. The action is hidden for `offer_sent`, `accepted` and `closed`. After close, focus moves to the page heading. The page passes `readOnly` to `ConversationThread` from the confirmed status. The thread also becomes read-only reactively when its lookup reports `locked` or `archived`, which covers the other participant's view and legacy threadless inquiries. A read-only inquiry thread keeps its history, pagination and read tracking. It shows "This discussion is closed…", disables the composer, drops any pending reply target and hides Reply/Delete on every bubble. Hiding actions is inquiry-only, because the backend blocks deletion only for closed inquiries. Locked or archived work chats keep their existing behavior.
 
 Embedded work threads use the same bubble, date-divider, avatar, and compact-composer visual language within their narrower sheet. Inbox and work threads retain participant-scoped access, read tracking, pagination, replies, deletion, and attachments; locked or archived conversations show a read-only notice and disable composing.
 

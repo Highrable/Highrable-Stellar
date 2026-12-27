@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-24
+
+- **Sprint 2 Deliverable 2 C18 and C19 — Private inquiry web regressions.** Added connected UI suites for the private discussion (messages, closure, account switching) and for both entry paths into it (request confirmation and Messages → Clients). Tests only; no product behavior changed. See [[operations/Testing]].
 
 ## 2026-12-21
 

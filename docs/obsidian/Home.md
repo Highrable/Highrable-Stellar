@@ -88,9 +88,11 @@ This vault is a navigation and context index for humans and coding agents. It re
 
 ## Evidence
 
+- [Sprint 2 Deliverable 2 implementation review](../instawards/sprint-2/Highrable-Instawards-Sprint2-Deliverable-2-Implementation-Review.md)
 - [[evidence/C17-Settlement Attempt Regression Evidence]]
 - [[evidence/C22-Administrator Regression Evidence]]
 - [[evidence/Deliverable-2-C16-Participant-Transaction-States-Evidence]]
+- [[evidence/Deliverable-2-C20-Service-Inquiry-Payment-Boundary-Evidence]]
 - [Deliverable 3 C14 participant response evidence](../instawards/Deliverable-3-C14-Participant-Response-Evidence.md)
 - [Deliverable 3 C22 participant backend acceptance evidence](../instawards/Deliverable-3-C22-Participant-Acceptance-Evidence.md)
 

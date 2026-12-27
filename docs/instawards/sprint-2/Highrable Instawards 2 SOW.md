@@ -252,6 +252,18 @@ Deliverable 1 establishes the sprint's service-first marketplace entry point and
 
 The commit range includes regression-test source, but those suites and live Testnet demonstrations were not run as part of this documentation review. Record their results and reviewer evidence separately before marking the SOW evidence checklist complete.
 
+### Deliverable 2 implementation snapshot and sprint impact — 25 December 2026
+
+**Milestone 2 now connects service discovery to private discussion.** Deliverable 1 saved an open inquiry when a client requested a listing. Deliverable 2 creates or reuses the inquiry and its private conversation in one Convex mutation. The client can follow **Open private discussion** from the confirmation. Both participants can return through **Messages → Clients**, even after the freelancer unpublishes the listing.
+
+The backend verifies the signed wallet or passkey session against the stored client and freelancer on inquiry and chat operations. An unrelated account receives no discussion content, inbox preview or unread entry. The participants can exchange text and replies. Either can close an open inquiry, which locks the thread and keeps the history readable. A repeat request for the same published listing returns the original inquiry, including its closed state.
+
+**Velo Gas Station before and after.** Highrable already supported optional Testnet fee sponsorship for eligible external-wallet Soroban calls through `@carts1024/velo-sdk` version `0.1.0-alpha.4`. The reviewed code retains the same SDK, eligibility checks, submission and recovery paths. Inquiry actions use Convex without calling Velo or initiating a Stellar transaction. The local C20 regression verified that the complete escrow and transaction records stayed identical throughout the discussion with each participant using an external wallet in one scenario and a passkey in the other.
+
+**Impact on the rest of Sprint 2.** Deliverable 3 can use the stable inquiry ID and verified participants to associate a custom offer with the discussion. The schema reserves `offer_sent` and `accepted` for that work. Chat messages leave the inquiry status unchanged. The client must explicitly accept a specific offer version before Deliverable 4 can link its hash and deadlines to an escrow, fund the work and reconcile payment outcomes. The five Testnet service-to-release demonstrations and their transaction references remain full-sprint targets.
+
+The [Deliverable 2 implementation review](Highrable-Instawards-Sprint2-Deliverable-2-Implementation-Review.md) covers `4240b2d` through `9eca051`, including the C01–C20 commit ledger, Velo comparison and reviewer walkthrough. At that head, **679 backend tests and 931 web tests passed locally**. The focused inquiry runs passed 57 backend and 17 web tests within those totals. Section 6.1 still requires the participant screenshots or recording and the unrelated-account walkthrough alongside the authorization results.
+
 ## **3.11 Security Considerations**
 
 Security is important because the service flow combines private off-chain discussions and offers with wallet-authorized escrow transactions. The following controls are proposed for implementation and verification:

@@ -2,7 +2,7 @@
 type: runbook
 area: operations
 status: current
-last_updated: 2026-12-24
+last_updated: 2026-12-28
 source_of_truth: repository
 ---
 
@@ -88,6 +88,8 @@ Sprint 2 Deliverable 2 C18 adds `features/services/components/service-inquiry-di
 Sprint 2 Deliverable 2 C19 adds `features/services/components/service-inquiry-entry.test.tsx`. It follows the actual link from the client's request confirmation and from the freelancer's Messages → Clients row into the same discussion. It also covers pending requests, retry after a lost response, retry of a failed discussion load, and an unrelated account that gets no inbox link or shared-link content.
 
 Both suites share the in-memory Convex stand-in `features/services/testing/private-inquiry-backend.ts`. Wallet identity, session transport and Convex are simulated, so this is local UI evidence. Real authorization is covered by the backend C15 and C17 suites.
+
+Sprint 2 Deliverable 3 C02 adds `features/services/lib/offer-terms.test.ts` and `features/services/components/service-offer-form.test.tsx`. They cover term validation, exact amounts up to the `i128` limit, deadline display, preview, accessible errors, kept input, a deadline that expires during preview, and duplicate-send blocking. Contract IDs are synthetic and `onSubmit` is a mock, so this is local UI evidence only.
 
 ## Deliverable 3 C02 participant API contract coverage
 

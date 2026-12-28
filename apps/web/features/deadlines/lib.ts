@@ -14,7 +14,7 @@ export type TDeadlineStatus =
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
-const MIN_DEADLINE_LEAD_MS = 30 * 60 * 1000;
+export const MIN_DEADLINE_LEAD_MS = 30 * 60 * 1000;
 
 export function getLocalTimezoneLabel(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "Local timezone";

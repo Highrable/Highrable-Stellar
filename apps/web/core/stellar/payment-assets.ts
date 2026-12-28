@@ -1,6 +1,6 @@
 import { env } from "@/core/config/env";
 
-import { fromTokenUnits, parseHumanAmount, toTokenUnits } from "./amounts";
+import { fromTokenUnits, toTokenUnits } from "./amounts";
 import { stablecoinConfig, validateStablecoinConfig } from "./stablecoin-config";
 
 export type TEscrowPaymentAssetKind = "stablecoin" | "native_xlm";
@@ -138,7 +138,7 @@ export function parseEscrowAssetAmount(
   asset: TEscrowPaymentAsset,
   humanAmount: number | string,
 ): bigint {
-  return toTokenUnits(parseHumanAmount(String(humanAmount)), asset.decimals);
+  return toTokenUnits(humanAmount, asset.decimals);
 }
 
 export function getUnsupportedEscrowAssetMessage(): string {

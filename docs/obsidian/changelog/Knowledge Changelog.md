@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-24
+last_updated: 2026-12-28
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-28
+
+- **Sprint 2 Deliverable 3 C01 — Custom offer storage.** Added inquiry-indexed `serviceOffers` and ordered `serviceOfferVersions` to the composed Convex schema, with terms snapshots and per-version proposal and decision metadata. Schema tests verify indexed reads, malformed record rejection, and full inquiry, chat, escrow, and transaction snapshots around offer seeding and reads. See [[data/Convex Schema]], [[data/Domain Data Model]], and [[data/State Machines]].
 
 ## 2026-12-24
 

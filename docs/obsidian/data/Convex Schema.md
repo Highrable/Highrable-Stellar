@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-28
 source_of_truth: repository
 ---
 
@@ -19,6 +19,8 @@ The authoritative schema entry point is `packages/backend/convex/schema.ts`, whi
 | `jobs` | `jobs/schema.ts` | Job/micro-gig or milestone-project parent, budget, asset, lifecycle, deadlines, revisions. |
 | `serviceListings` | `service_listings/schema.ts` | Freelancer service listing content, category, owner, draft/published state, and publication timestamps. |
 | `serviceInquiries` | `service_inquiries/schema.ts` | One inquiry per listing and client, with user-ID participant links and an inquiry status. |
+| `serviceOffers` | `service_inquiries/schema.ts` | Inquiry link, current version number, and optional accepted version number. |
+| `serviceOfferVersions` | `service_inquiries/schema.ts` | Numbered terms snapshots with proposal metadata and an optional decision. |
 | `milestones` | `milestones/schema.ts` | Ordered project phases, assignment, escrow, deadline, continuation, and revision state. |
 | `applications` | `applications/schema.ts` | Freelancer proposals for jobs/milestones. |
 | `escrows` | `escrows/schema.ts` | Convex mirror of Soroban escrow plus transaction and sync metadata. |
@@ -59,6 +61,12 @@ The existing schema makes `publishedAt` optional. C07 sets it to the server time
 `closeServiceInquiry` takes the inquiry ID as a string, normalizes it against `serviceInquiries`, verifies the signed session and resolves the stored user, then authorizes the stored client or freelancer. It atomically stores `closed` and sets an existing canonical conversation to `locked`; it does not create a missing thread. Invalid, missing and unrelated IDs share `NOT_FOUND`; unusable sessions return `FORBIDDEN`; offer states return `BAD_REQUEST`. The shared provisioning helper creates closed-inquiry conversations as locked and preserves that lock on reuse. C12 changes no schema fields or indexes.
 
 The shared stored parent validator for `conversations` and `messages` accepts `service_inquiry`. Both tables use the inquiry ID in the existing string `parentId` field. The `conversations.by_parent` index still looks up threads by `(parentType, parentId)`. C06 owns inquiry participant authorization for the chat functions.
+
+Sprint 2 Deliverable 3 C01 adds two tables to the composed schema. `serviceOffers` stores `inquiryId: Id<"serviceInquiries">`, `currentVersion`, and optional `acceptedVersion`. `by_inquiryId` looks up the offer for an inquiry. The inquiry supplies the listing and participant IDs. The new tables are additive, and existing inquiries require no backfill.
+
+`serviceOfferVersions` stores `offerId: Id<"serviceOffers">`, a numeric `versionNumber` intended to start at 1, and a `terms` snapshot. The `by_offerId_versionNumber` index supports ordered history and exact-version lookup. Terms contain plain-text `scope` and `deliverables`, `amount` as a decimal string in human units, `assetContractId` as a string, `deliveryDeadlineAt` in Unix milliseconds, and `reviewWindowSeconds` in whole seconds. The amount and time conventions use the proposed kickoff defaults. UTC is proposed for future confirmation displays.
+
+Each version stores `proposedByUserId`, `proposedAt`, and `proposalOperationId`. A version's optional `decision` stores `status` (`accepted` or `declined`), `decidedByUserId`, `decidedAt`, and `operationId`. Actor IDs reference `users`, and actor timestamps use Unix milliseconds. The schema validates the record shape. Planned mutations will enforce one offer per inquiry, sequential version numbers, append-only terms, participant permissions, and state transitions. See [[data/State Machines]].
 
 ## Common schema conventions
 

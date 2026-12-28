@@ -65,6 +65,23 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("createOpenEscrowOnChain amount validation", () => {
+  it.each([
+    { amount: 0, decimals: 6 },
+    { amount: -1, decimals: 6 },
+    { amount: 1.0000001, decimals: 6 },
+  ])(
+    "does not invoke the contract executor for invalid amount $amount",
+    async ({ amount, decimals }) => {
+      const params = { ...callParams(), amount, assetDecimals: decimals };
+
+      await expect(createOpenEscrowOnChain(params)).rejects.toThrow();
+
+      expect(runtime.execute).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("createAndFundOpenEscrowOnChain", () => {
   it("uses one atomic contract call and returns the direct escrow ID", async () => {
     const params = callParams();

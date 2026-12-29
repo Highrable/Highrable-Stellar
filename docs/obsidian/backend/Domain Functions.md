@@ -32,6 +32,10 @@ The names below are the current Convex function surface found in the domain modu
 | Admin | `packages/backend/convex/admin/`, `admin.ts` | metrics, dispute list/detail/status/note/resolve functions | Requires configured admin wallet and Convex secret. |
 | Reports/waitlist | `reports.ts`, `reports/`, `waitlist/` | report creation/handling and waitlist functions | Reports still have an explicit signed-auth TODO. |
 
+## Accepted service offer guard
+
+Sprint 2 Deliverable 3 C15 adds `internal.service_inquiries.queries.requireAcceptedServiceOfferVersion` in `packages/backend/convex/service_inquiries/queries.ts`. It accepts typed `inquiryId`, `listingId`, `offerId`, `clientId`, and `freelancerId`, a positive safe-integer `expectedVersion`, and `expectedTerms` using `serviceOfferTermsValidator`. It returns the five verified IDs, `versionNumber`, and the stored `terms` after checking the linked listing, both users, listing ownership, the canonical offer, and the accepted version and its actors. All six terms must match exactly, including the stored canonical decimal amount string. The query is read-only and an existing unpublished listing is eligible. See [[data/State Machines]] for failure codes and [[architecture/Authentication Boundaries]] for the caller's responsibilities.
+
 ## Change guidance
 
 1. Start at the domain schema and helper before changing a mutation.

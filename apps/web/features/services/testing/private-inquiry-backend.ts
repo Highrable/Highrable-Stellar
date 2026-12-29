@@ -125,6 +125,11 @@ export const calls = {
 
 const functions: Record<string, (args: TArgs) => Promise<unknown>> = {
   "service_listings:requestServiceListing": calls.request,
+  "service_inquiries:getServiceInquiryOffer": async () => ({
+    status: closed ? "closed" : "open",
+    offer: null,
+  }),
+  "service_inquiries:decideServiceInquiryOffer": vi.fn(),
   "service_inquiries:getServiceInquiryDetail": calls.detail,
   "service_inquiries:closeServiceInquiry": calls.close,
   "conversations:getOrCreateConversationForParent": calls.open,

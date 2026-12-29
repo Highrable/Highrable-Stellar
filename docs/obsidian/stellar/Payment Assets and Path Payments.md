@@ -15,7 +15,9 @@ source_of_truth: repository
 - **Stablecoin:** primary, non-volatile, configured from `NEXT_PUBLIC_STABLECOIN_TOKEN_CONTRACT_ID`; the token value may be a Soroban contract ID or a classic issuer that is converted to the corresponding SAC contract ID.
 - **Native XLM:** optional, volatile, seven decimals, configured from `NEXT_PUBLIC_NATIVE_XLM_TOKEN_CONTRACT_ID`.
 
-The escrow UI only accepts assets that pass `requireSupportedEscrowAsset`. Stablecoin decimals default to 7 but are configurable between 0 and 18 after validation. Amount conversion must use integer token units.
+The escrow UI only accepts assets that pass `requireSupportedEscrowAsset`. Stablecoin decimals default to 7 but are configurable between 0 and 18 after validation. `parseEscrowAssetAmount` passes the supplied amount directly to the integer-unit converter, so a string with more fractional digits than the asset supports fails even when the extra digits are zero. Callers that need lexical precision validation must pass the original amount string before `parseHumanAmount` canonicalizes it or before converting it to a number.
+
+Convex validates an asset against configured stablecoin and native XLM contract IDs. Its existing compatibility fallback accepts any valid contract ID when neither asset is configured. The browser requires an asset to be configured, so an unconfigured deployment can accept an asset in Convex that the browser cannot select or recognize. Configure at least one matching asset ID for normal web-to-Convex use.
 
 ## Classic USDC onboarding
 

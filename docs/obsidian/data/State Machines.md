@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-28
 source_of_truth: repository
 ---
 
@@ -66,7 +66,7 @@ Each publication mutation checks ownership, reads status, and applies its transi
 
 ## Service inquiries
 
-Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The implemented write path creates new inquiries as `open`. Deliverable 2 C12 owns closure, and Deliverable 3 owns offer and acceptance transitions.
+Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The implemented write path creates new inquiries as `open`. Deliverable 2 C12 owns closure. Sprint 2 Deliverable 3 C01 adds offer and version storage. The signed offer workflow and its inquiry transitions are planned for later sub-sprints. See [[data/Convex Schema]].
 
 The signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing. It rejects self-requests and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. C08 also provisions or reuses the canonical inquiry conversation and its two participant rows in that mutation. A successful request is immediately visible in both participants' inboxes, and replay preserves the inquiry and conversation IDs. Publication is checked before the pair lookup. An existing inquiry and thread survive unpublish and are reused after republish. C05 adds private, read-only detail access for the stored client and freelancer in all four statuses; listing unpublication does not end participant access.
 

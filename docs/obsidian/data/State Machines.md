@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -82,6 +82,10 @@ Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in stor
 | Changed retry or stale/missing expectation | Existing offer with a reused operation ID and changed proposer, terms, or original expectation; or fresh proposal without the current positive safe-integer expectation | Reject with `CONFLICT`; preserve the existing offer, versions, and inquiry. |
 | Fresh write to accepted or closed inquiry | Verified stored freelancer; existing offer; expected version is current | Reject with `BAD_REQUEST`; preserve all records. |
 | First proposal with an expectation or on a non-open inquiry | Verified stored freelancer; no existing offer; `expectedVersion` is supplied or status is not `open` | Reject with `CONFLICT` for a supplied expectation or `BAD_REQUEST` for a non-open status; preserve all records. |
+
+C15 is a read-only check on the accepted state. When the inquiry is `accepted`, both offer pointers must equal the expected version. The indexed version must be proposed by the stored freelancer and accepted by the stored client, with all six terms matching exactly. The check returns the verified IDs, version number, and stored terms. An existing unpublished listing is eligible.
+
+C15 returns `BAD_REQUEST` for an expected version outside the positive safe integers, `NOT_FOUND` for missing or mismatched references (including the listing owner, version proposer, or accepting client), and `CONFLICT` for ineligible state, version pointer mismatches, or changed terms. Deliverable 4 owns deadline enforcement and current asset configuration checks.
 
 Client and unrelated users cannot propose; signed-session, stored freelancer, and linked-listing checks precede offer/history lookup and replay. Invalid sessions and the stored client receive `FORBIDDEN`, while unrelated or unavailable inquiry IDs return `NOT_FOUND`. Listing unpublication does not block an existing inquiry. Successful proposals do not modify conversation, escrow, or transaction records. Decisions use the same signed stored-user boundary for the client role; invalid sessions and the stored freelancer receive `FORBIDDEN`. The decision mutation checks the linked listing and exact offer/inquiry association before client authorization or retry lookup. Successful decisions do not modify conversation, escrow, or transaction records. C12 owns revision controls. See [[data/Convex Schema]].
 

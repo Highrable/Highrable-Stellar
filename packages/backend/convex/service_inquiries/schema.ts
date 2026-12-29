@@ -20,3 +20,33 @@ export default defineTable({
   freelancerId: v.id("users"),
   status: serviceInquiryStatusValidator,
 }).index("by_listingId_clientId", ["listingId", "clientId"]);
+
+export const serviceOffers = defineTable({
+  inquiryId: v.id("serviceInquiries"),
+  currentVersion: v.number(),
+  acceptedVersion: v.optional(v.number()),
+}).index("by_inquiryId", ["inquiryId"]);
+
+export const serviceOfferVersions = defineTable({
+  offerId: v.id("serviceOffers"),
+  versionNumber: v.number(),
+  terms: v.object({
+    scope: v.string(),
+    deliverables: v.string(),
+    amount: v.string(),
+    assetContractId: v.string(),
+    deliveryDeadlineAt: v.number(),
+    reviewWindowSeconds: v.number(),
+  }),
+  proposedByUserId: v.id("users"),
+  proposedAt: v.number(),
+  proposalOperationId: v.string(),
+  decision: v.optional(
+    v.object({
+      status: v.union(v.literal("accepted"), v.literal("declined")),
+      decidedByUserId: v.id("users"),
+      decidedAt: v.number(),
+      operationId: v.string(),
+    }),
+  ),
+}).index("by_offerId_versionNumber", ["offerId", "versionNumber"]);

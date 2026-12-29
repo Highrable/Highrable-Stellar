@@ -16,6 +16,12 @@ It checks verification, duplicate submission prevention, safe retry, the returne
 Run `pnpm --filter @repo/backend test c15.inquiries` separately to check persistence and authorization in the local Convex harness.
 Live wallet and deployment checks remain separate.
 
+## Sprint 2 Deliverable 3 C04 asset compatibility
+
+`apps/web/core/stellar/payment-assets.test.ts` verifies configured stablecoin contract IDs, classic issuer to network-specific SAC conversion, optional native XLM, exact integer-unit round trips at 0, 6, 7, and 18 decimals, and invalid or excess-precision amounts. `apps/web/core/stellar/escrow-contract.test.ts` confirms that zero, negative, and over-precision amounts do not reach the contract executor. `packages/backend/tests/service-listings/c04.asset-compatibility.test.ts` checks the same configured asset IDs and records the existing backend fallback when no assets are configured.
+
+Run the focused suites from their package directories with `node_modules/.bin/vitest run core/stellar/payment-assets.test.ts core/stellar/escrow-contract.test.ts` in `apps/web`, then `node_modules/.bin/vitest run tests/service-listings/c04.asset-compatibility.test.ts tests/service-listings/c20.payment-boundary.test.ts` in `packages/backend`. The local C04 run passes 24 web tests and 6 backend tests. Web TypeScript and both backend source/test TypeScript projects pass. Scoped oxlint and oxfmt checks pass. These are local helper and executor-boundary tests, not live Stellar or deployed Convex evidence.
+
 ## GitHub Actions CI
 
 `.github/workflows/ci.yml` runs on pushes to every branch, including merge commits on the target branch, and when pull requests are opened, reopened, or updated. Updating an open pull request by pushing to its branch can create both a push run and a pull request run. Each event can finish independently when commits arrive close together.

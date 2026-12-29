@@ -17,6 +17,7 @@ import {
   OUTSIDER,
   resetInquiryBackend,
   seedDiscussion,
+  seedOffer,
   type TAccount,
 } from "../testing/private-inquiry-backend";
 import { ServiceDetailPage } from "./service-detail-page";
@@ -152,6 +153,31 @@ describe("two paths into one private discussion", () => {
     expect(inquiryRows().map((row) => row.getAttribute("href"))).toEqual([href]);
     await follow(CLIENT, href);
     expect(await screen.findByText("Two weeks works for me.")).toBeTruthy();
+  });
+
+  it("shows both participants the same current offer version", async () => {
+    seedDiscussion();
+    seedOffer({ scope: "First scope" });
+    seedOffer({ scope: "Revised scope" });
+
+    async function expectCurrentOffer() {
+      const panel = await screen.findByRole("region", { name: "Private offer" });
+      const heading = await within(panel).findByRole("heading", { name: /^Current version/ });
+      expect(heading.textContent).toBe("Current version 2 · proposed");
+      expect(within(panel).getByText("Revised scope").closest("details")).toBeNull();
+      expect(within(panel).getByText("First scope").closest("details")).toBeTruthy();
+    }
+
+    await follow(CLIENT, await requestService(CLIENT));
+    await expectCurrentOffer();
+    expect(screen.getByRole("button", { name: "Accept offer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Revise offer" })).toBeNull();
+
+    await openClientsInbox(FREELANCER);
+    await follow(FREELANCER, inquiryRows()[0]!.getAttribute("href")!);
+    await expectCurrentOffer();
+    expect(screen.getByRole("button", { name: "Revise offer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept offer" })).toBeNull();
   });
 });
 

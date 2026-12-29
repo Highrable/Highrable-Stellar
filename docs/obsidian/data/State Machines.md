@@ -66,7 +66,16 @@ Each publication mutation checks ownership, reads status, and applies its transi
 
 ## Service inquiries
 
-Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The implemented write path creates new inquiries as `open`. Deliverable 2 C12 owns closure. Sprint 2 Deliverable 3 C01 adds offer and version storage. The signed offer workflow and its inquiry transitions are planned for later sub-sprints. See [[data/Convex Schema]].
+Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The request path creates inquiries as `open`, and Deliverable 2 C12 owns closure. Sprint 2 Deliverable 3 C01 adds offer and version storage; C06 adds the first signed proposal transition:
+
+| Operation | Required actor/state | Stored result |
+| --- | --- | --- |
+| First proposal | Verified stored freelancer; `open` inquiry; no indexed offer; linked listing exists; valid terms and configured payment asset | Insert one offer with `currentVersion = 1`, insert version 1 with the verified freelancer and server timestamp, and set inquiry status to `offer_sent` in the same mutation. |
+| Exact proposal retry | Same stored freelancer, trimmed operation ID, and normalized terms | Return the original `{ inquiryId, offerId, versionNumber: 1, proposedAt, status: "offer_sent" }` receipt without a write, even if the inquiry is now closed or the original deadline has passed. |
+| Changed retry | Existing offer with another operation ID, proposer, or terms | Reject with `CONFLICT`; preserve the existing offer and inquiry. |
+| First proposal on non-open inquiry | Verified stored freelancer; no existing offer; status is not `open` | Reject with `BAD_REQUEST`; preserve all records. |
+
+Client and unrelated users cannot propose; invalid sessions and the stored client receive `FORBIDDEN`, while unrelated or unavailable inquiry IDs return `NOT_FOUND`. Listing unpublication does not block an existing inquiry. A successful first proposal does not modify conversation, escrow, or transaction records. C09 owns revisions and C10 owns client decisions. See [[data/Convex Schema]].
 
 The signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing. It rejects self-requests and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. C08 also provisions or reuses the canonical inquiry conversation and its two participant rows in that mutation. A successful request is immediately visible in both participants' inboxes, and replay preserves the inquiry and conversation IDs. Publication is checked before the pair lookup. An existing inquiry and thread survive unpublish and are reused after republish. C05 adds private, read-only detail access for the stored client and freelancer in all four statuses; listing unpublication does not end participant access.
 

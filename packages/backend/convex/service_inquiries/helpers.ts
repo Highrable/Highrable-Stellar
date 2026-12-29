@@ -1,6 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import type { TServiceInquiryStatus } from "./schema";
+import type { TServiceInquiryStatus, TServiceOfferTerms } from "./schema";
 
 export type TServiceInquiryParticipantRole = "client" | "freelancer";
 
@@ -8,15 +8,6 @@ export type TServiceInquiryDetail = {
   role: TServiceInquiryParticipantRole;
   status: TServiceInquiryStatus;
   listingTitle: string;
-};
-
-export type TServiceOfferTerms = {
-  scope: string;
-  deliverables: string;
-  amount: string;
-  assetContractId: string;
-  deliveryDeadlineAt: number;
-  reviewWindowSeconds: number;
 };
 
 export type TServiceInquiryOfferVersion = {

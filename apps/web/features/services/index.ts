@@ -4,6 +4,10 @@ export {
 } from "./components/service-listing-form";
 export { ServiceOfferForm, type IServiceOfferFormProps } from "./components/service-offer-form";
 export {
+  ServiceOfferProposal,
+  type IServiceOfferProposalProps,
+} from "./components/service-offer-proposal";
+export {
   ServiceOfferTermsSummary,
   type IServiceOfferTermsSummaryProps,
 } from "./components/service-offer-terms-summary";

@@ -1,48 +1,39 @@
 import { Button } from "@repo/ui/components/ui/button";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
-export interface OfferVersion {
-  version: number;
-  status: "proposed" | "superseded" | "declined" | "accepted";
-  scope: string;
-  deliverables: string;
-  amount: string;
-  assetSymbol: string;
-  assetContractId: string;
-  deadlineUtc: string;
-  reviewWindowHours: number;
-}
+import {
+  ServiceOfferDecisionActions,
+  type TDecideServiceOffer,
+} from "./service-offer-decision-actions";
+import { type OfferVersion, VersionTerms } from "./service-offer-version-terms";
 
 export type OfferPanelState =
   | { kind: "loading" }
   | { kind: "error"; onRetry: () => void }
   | { kind: "ready"; versions: readonly OfferVersion[] };
 
-function VersionTerms({ offer }: { offer: OfferVersion }) {
-  const terms = [
-    ["Scope", offer.scope],
-    ["Deliverables", offer.deliverables],
-    ["Amount", offer.amount + " " + offer.assetSymbol],
-    ["Asset contract", offer.assetContractId],
-    ["Delivery deadline (UTC)", offer.deadlineUtc],
-    ["Review window", offer.reviewWindowHours + " hours"],
-  ];
-  return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      {terms.map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-body-sm text-ink-2">{label}</dt>
-          <dd className="wrap-anywhere whitespace-pre-wrap">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-export function ServiceOfferPanel({ state }: { state: OfferPanelState }) {
+export function ServiceOfferPanel({
+  state,
+  onDecide,
+}: {
+  state: OfferPanelState;
+  /** Shows Accept and Decline on a proposed current version. */
+  onDecide?: TDecideServiceOffer;
+}) {
   const versions =
     state.kind === "ready" ? [...state.versions].sort((a, b) => b.version - a.version) : [];
   const [current, ...history] = versions;
+  const canDecide = current?.status === "proposed" && onDecide !== undefined;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const openedDecision = useRef(false);
+  useEffect(() => {
+    // A decision or revision removes the buttons and dialog that held focus. Move
+    // focus to the heading, unless the client has already moved on elsewhere.
+    if (!openedDecision.current || !headingRef.current) return;
+    openedDecision.current = false;
+    if (document.activeElement === document.body) headingRef.current.focus();
+  }, [current?.version, current?.status, canDecide]);
+
   return (
     <section
       aria-label="Private offer"
@@ -61,10 +52,20 @@ export function ServiceOfferPanel({ state }: { state: OfferPanelState }) {
       {state.kind === "ready" && !current && <p role="status">No offer yet.</p>}
       {current && (
         <>
-          <h3>
+          <h3 ref={headingRef} tabIndex={-1} className="focus-visible:outline-none">
             Current version {current.version} · <span className="capitalize">{current.status}</span>
           </h3>
           <VersionTerms offer={current} />
+          {canDecide && (
+            <ServiceOfferDecisionActions
+              key={current.version}
+              offer={current}
+              onDecide={onDecide}
+              onOpen={() => {
+                openedDecision.current = true;
+              }}
+            />
+          )}
           {history.length > 0 && <h3>Version history</h3>}
           {history.map((offer) => (
             <details key={offer.version}>

@@ -2,7 +2,7 @@
 type: runbook
 area: operations
 status: current
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -96,6 +96,10 @@ Sprint 2 Deliverable 2 C19 adds `features/services/components/service-inquiry-en
 Both suites share the in-memory Convex stand-in `features/services/testing/private-inquiry-backend.ts`. Wallet identity, session transport and Convex are simulated, so this is local UI evidence. Real authorization is covered by the backend C15 and C17 suites.
 
 Sprint 2 Deliverable 3 C02 adds `features/services/lib/offer-terms.test.ts` and `features/services/components/service-offer-form.test.tsx`. They cover term validation, exact amounts up to the `i128` limit, deadline display, preview, accessible errors, kept input, a deadline that expires during preview, and duplicate-send blocking. Contract IDs are synthetic and `onSubmit` is a mock, so this is local UI evidence only.
+
+Sprint 2 Deliverable 3 C07 adds `features/services/components/service-offer-proposal.test.tsx` and a mapping case in `offer-terms.test.ts`. They cover the exact mutation arguments, duplicate-click blocking, operation ID reuse after a lost response, new IDs for edited terms, each failure message with the draft kept, and unmounting while pending. The Convex mutation is a mock, so this is local mocked evidence; the backend C06 suite covers the real replay and conflict rules.
+
+Sprint 2 Deliverable 3 C08 adds `features/services/components/service-offer-decision-actions.test.tsx`. It renders fixtures through `ServiceInquiryView` and covers the exact version and terms in both dialogs, write-free Cancel and Esc, focus on open, close and completion, one call per double confirm, the locked pending state, failure and retry, a revision arriving while a dialog is open, and every state that must hide the actions. `onDecideOffer` is a mock and jsdom has no layout, so this is local UI evidence only; it does not prove scrolling or a real decision write.
 
 ## Deliverable 3 C02 participant API contract coverage
 

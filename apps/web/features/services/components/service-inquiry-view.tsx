@@ -6,6 +6,8 @@ import { Button } from "@repo/ui/components/ui/button";
 import { LockKeyhole, MessageCircle } from "lucide-react";
 import React, { type ReactNode, useEffect, useRef } from "react";
 
+import type { TDecideServiceOffer } from "./service-offer-decision-actions";
+
 import { ServiceInquiryCloseAction } from "./service-inquiry-close-action";
 import { ServiceOfferPanel, type OfferPanelState } from "./service-offer-panel";
 
@@ -28,6 +30,8 @@ export type TServiceInquiryState =
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
       readonly offer?: OfferPanelState;
+      /** Accepts or declines the current offer; offered only to the client. */
+      readonly onDecideOffer?: TDecideServiceOffer;
       /** Closes an open inquiry; resolves only after Convex confirms it. */
       readonly onClose?: () => Promise<void>;
     };
@@ -106,7 +110,16 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
           {state.role === "client" ? "You’re the client" : "You’re the freelancer"}
         </p>
       </header>
-      {state.offer && <ServiceOfferPanel state={state.offer} />}
+      {state.offer && (
+        <ServiceOfferPanel
+          state={state.offer}
+          onDecide={
+            state.role === "client" && state.status === "offer_sent"
+              ? state.onDecideOffer
+              : undefined
+          }
+        />
+      )}
       <section aria-label="Messages" className="min-w-0">
         {state.discussion ?? (
           <div role="status">

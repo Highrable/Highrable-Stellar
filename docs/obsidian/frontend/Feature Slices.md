@@ -34,6 +34,11 @@ Each distinct set of terms keeps one operation ID while the component is mounted
 Failures keep the draft. `NOT_FOUND` and `CONFLICT` lock the form; other failures can be resent.
 Success replaces the form and calls `onProposed(receipt)` once. The parent must refresh the inquiry, because a replayed receipt always says `offer_sent`. It must also remount the component when the wallet, session or inquiry changes, as the inquiry page does.
 
+C08 adds `components/service-offer-decision-actions.tsx`: Accept and Decline buttons and one confirmation dialog that names the current version and shows its full terms. `ServiceOfferPanel` shows it through an optional `onDecide`, only while the current version is `proposed`. `ServiceInquiryView` passes `onDecideOffer` only for the client while the inquiry is `offer_sent`. This gating is presentation, not authorization.
+`onDecide({ version, decision })` must resolve only after the decision is confirmed. The dialog is locked while it is pending, and a rejection keeps it open for a retry. Cancel and Esc make no call.
+The actions are keyed by version, so a revision closes an open dialog. Focus starts on the terms, returns to the opening button on close, and moves to the version heading when a decision or revision removes the buttons.
+`components/service-offer-version-terms.tsx` holds the `OfferVersion` fixture type and the term list shared by the panel and the dialog. **No route supplies an offer or handler yet**: C10 adds the decision mutation and C13 connects the live page.
+
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.
 C14 connects `components/service-detail-page.tsx` to the public `getPublishedListing` query.

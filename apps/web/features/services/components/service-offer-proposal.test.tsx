@@ -30,7 +30,7 @@ vi.mock("convex/react", async (importOriginal) => ({
 
 import { toDatetimeLocalValue } from "@/features/deadlines/lib";
 
-import { ServiceOfferProposal } from "./service-offer-proposal";
+import { ServiceOfferProposal, type IServiceOfferProposalProps } from "./service-offer-proposal";
 
 const NOW = Date.UTC(2027, 0, 4, 12, 0);
 const DEADLINE = NOW + 60 * 60_000;
@@ -44,7 +44,10 @@ const RECEIPT = {
 const UNCONFIRMED =
   "We couldn't confirm your offer was sent. Your terms are kept, and it's safe to send again.";
 
-function renderProposal(onProposed = vi.fn()) {
+function renderProposal(
+  onProposed = vi.fn(),
+  props: Pick<IServiceOfferProposalProps, "disabled" | "onSendingChange" | "onRejected"> = {},
+) {
   const view = render(
     <ServiceOfferProposal
       inquiryId="inquiry-a"
@@ -57,6 +60,7 @@ function renderProposal(onProposed = vi.fn()) {
         reviewWindowDays: "7",
       }}
       onProposed={onProposed}
+      {...props}
     />,
   );
   fireEvent.click(button("Preview Offer"));
@@ -243,5 +247,52 @@ describe("ServiceOfferProposal", () => {
     unmount();
     await act(async () => finish(RECEIPT));
     expect(onProposed).not.toHaveBeenCalled();
+  });
+
+  it("reports sending around the call, even after unmounting", async () => {
+    let finish!: (receipt: typeof RECEIPT) => void;
+    const onSendingChange = vi.fn();
+    mocks.propose.mockImplementationOnce(() => {
+      expect(onSendingChange.mock.calls).toEqual([[true]]);
+      return new Promise((resolve) => (finish = resolve));
+    });
+    const { unmount } = renderProposal(vi.fn(), { onSendingChange });
+    expect(onSendingChange).not.toHaveBeenCalled();
+    await send();
+    expect(mocks.propose).toHaveBeenCalledOnce();
+    unmount();
+    await act(async () => finish(RECEIPT));
+    expect(onSendingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it.each([
+    ["CONFLICT", 1],
+    ["BAD_REQUEST", 1],
+    ["NOT_FOUND", 1],
+    ["FORBIDDEN", 0],
+    [null, 0],
+  ])("after %s, reports a refusal %i time(s)", async (code, times) => {
+    const onRejected = vi.fn();
+    const onSendingChange = vi.fn();
+    mocks.propose.mockRejectedValueOnce(
+      code ? new ConvexError({ code, message: "refused" }) : new Error("socket closed"),
+    );
+    renderProposal(vi.fn(), { onRejected, onSendingChange });
+    await send();
+    expect(onRejected).toHaveBeenCalledTimes(times);
+    expect(onSendingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("locks the form while the parent disables it", () => {
+    render(
+      <ServiceOfferProposal
+        inquiryId="inquiry-a"
+        sessionToken="token-a"
+        disabled
+        onProposed={vi.fn()}
+      />,
+    );
+    expect(button("Preview Offer").disabled).toBe(true);
+    expect((screen.getByLabelText("Scope") as HTMLInputElement).disabled).toBe(true);
   });
 });

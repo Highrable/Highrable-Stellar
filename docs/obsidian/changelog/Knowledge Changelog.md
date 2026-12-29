@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-24
+last_updated: 2026-12-28
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-28
+
+- **Sprint 2 Deliverable 3 C02 — Freelancer offer terms form.** Added the offer term contract, validation, form with preview, and shared terms summary. Recorded the kickoff decisions on review window, scope fields and deadline display. Frontend only; the form is not mounted or connected. See [[frontend/Feature Slices]], [[Current System State]] and [[operations/Testing]].
 
 ## 2026-12-24
 

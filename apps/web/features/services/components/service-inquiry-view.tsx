@@ -30,6 +30,7 @@ export type TServiceInquiryState =
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
       readonly onRefreshOffer?: () => void;
+      readonly reviewRequired?: boolean;
       /** Disables "Refresh offer". */
       readonly refreshBlocked?: boolean;
       readonly offer?: OfferPanelState;
@@ -121,6 +122,9 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
         <Button type="button" disabled={state.refreshBlocked} onClick={state.onRefreshOffer}>
           Refresh offer
         </Button>
+      )}
+      {state.reviewRequired && (
+        <p role="status">The offer changed. Review the latest terms before making a decision.</p>
       )}
       {state.offer && (
         <ServiceOfferPanel

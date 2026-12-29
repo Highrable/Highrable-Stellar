@@ -137,6 +137,7 @@ function InquiryDetail({
           />
         ),
         offer: offer.panel,
+        reviewRequired: offer.reviewRequired,
         onDecideOffer: offer.onDecide,
         offerControls:
           state.role === "freelancer" ? (

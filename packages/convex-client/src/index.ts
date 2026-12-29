@@ -72,6 +72,12 @@ export type TGetServiceInquiryDetailArgs = FunctionArgs<
 export type TGetServiceInquiryDetailResult = FunctionReturnType<
   typeof api.service_inquiries.getServiceInquiryDetail
 >;
+export type TGetServiceInquiryOfferArgs = FunctionArgs<
+  typeof api.service_inquiries.getServiceInquiryOffer
+>;
+export type TGetServiceInquiryOfferResult = FunctionReturnType<
+  typeof api.service_inquiries.getServiceInquiryOffer
+>;
 export type TCloseServiceInquiryArgs = FunctionArgs<
   typeof api.service_inquiries.closeServiceInquiry
 >;

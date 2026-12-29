@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -67,6 +67,8 @@ Sprint 2 Deliverable 3 C01 adds two tables to the composed schema. `serviceOffer
 `serviceOfferVersions` stores `offerId: Id<"serviceOffers">`, a numeric `versionNumber` intended to start at 1, and a `terms` snapshot. The `by_offerId_versionNumber` index supports ordered history and exact-version lookup. Terms contain plain-text `scope` and `deliverables`, `amount` as a decimal string in human units, `assetContractId` as a string, `deliveryDeadlineAt` in Unix milliseconds, and `reviewWindowSeconds` in whole seconds. The amount and time conventions use the proposed kickoff defaults. UTC is proposed for future confirmation displays.
 
 Each version stores `proposedByUserId`, `proposedAt`, and `proposalOperationId`. A version's optional `decision` stores `status` (`accepted` or `declined`), `decidedByUserId`, `decidedAt`, and `operationId`. Actor IDs reference `users`, and actor timestamps use Unix milliseconds. The schema validates the record shape. Planned mutations will enforce one offer per inquiry, sequential version numbers, append-only terms, participant permissions, and state transitions. See [[data/State Machines]].
+
+Sprint 2 Deliverable 3 C05 adds `api.service_inquiries.getServiceInquiryOffer({ inquiryId, sessionToken })`, backed by one internal read using the existing `users.by_walletAddress`, `serviceOffers.by_inquiryId`, and `serviceOfferVersions.by_offerId_versionNumber` indexes. It checks the stored inquiry participant and linked listing before returning `{ status, offer }`. A missing offer is `offer: null`; otherwise the response includes `offerId`, `currentVersion`, optional `acceptedVersion`, and version projections sorted by numeric version number. Projections expose exact terms, proposer ID/time, and decision status/actor/time, but exclude `proposalOperationId`, decision operation ID, and Convex storage metadata. A missing current-version row is a read error. This adds no schema, index, or migration.
 
 ## Common schema conventions
 

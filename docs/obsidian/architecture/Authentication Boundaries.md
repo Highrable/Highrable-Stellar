@@ -2,7 +2,7 @@
 type: architecture
 area: security
 status: current
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -61,6 +61,8 @@ The public mutations use the same signed server token and resolve its subject to
 `publishOwnedServiceListing` and `unpublishOwnedServiceListing` check the token, user, and stored owner on every call before looking at listing status. Missing, invalid, expired, and unresolvable sessions share the `FORBIDDEN` result. Edit and both publication mutations return the same `NOT_FOUND` response for missing and other-owned IDs. The stored owner can edit, publish, and unpublish regardless of onboarding status, profile role, or dashboard mode.
 
 `api.service_inquiries.getServiceInquiryDetail({ inquiryId, sessionToken })` verifies the signed wallet or passkey session in a public action, then passes only the verified wallet to an internal query. The query resolves an existing user through `users.by_walletAddress`, normalizes the string ID against `serviceInquiries`, and checks stored `clientId`/`freelancerId` membership before reading the linked listing. Both participants retain access when the listing is unpublished. Malformed, wrong-table, missing, deleted, unrelated, or missing-listing cases return `null`; missing, invalid, expired, or unresolvable sessions share the generic `FORBIDDEN` result. The result is exactly `{ role, status, listingTitle }`, with `listingTitle` read from the current linked listing. This read does not create inquiry or conversation records.
+
+`api.service_inquiries.getServiceInquiryOffer({ inquiryId, sessionToken })` follows the same verified-session, indexed stored-user lookup, and inquiry-participant check in a single internal query. It returns `null` for malformed, wrong-table, missing, deleted, unrelated, or missing-listing inquiries; missing, invalid, expired, and unresolvable sessions use the generic `FORBIDDEN` result. An authorized inquiry without an offer returns `{ status, offer: null }`. Otherwise the response includes the offer ID, current version, optional accepted version, and version rows in ascending numeric order. Each row exposes exact stored terms, proposer ID/time, and optional decision status/actor/time; proposal and decision operation IDs and Convex storage metadata stay internal. Both participants retain access after listing unpublication and inquiry closure. A missing current-version row surfaces as a read error. The action is read-only and performs no migration or Stellar operation.
 
 `api.service_inquiries.closeServiceInquiry({ inquiryId, sessionToken })` verifies the signed wallet or passkey token and resolves its subject to a stored user in the Convex mutation. It normalizes the string ID and authorizes only the stored client or freelancer. Malformed, missing and unrelated inquiry IDs share `NOT_FOUND`; invalid, expired or unresolvable sessions return `FORBIDDEN`; `offer_sent` and `accepted` return `BAD_REQUEST`. For `open → closed`, it validates the canonical thread against both stored participant associations before locking it in the same transaction. It allows closure after unpublication and returns `{ inquiryId, status: "closed" }`. An already closed and locked replay returns without writes. A threadless legacy inquiry closes without creating chat records.
 

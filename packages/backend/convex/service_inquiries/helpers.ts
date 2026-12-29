@@ -10,6 +10,39 @@ export type TServiceInquiryDetail = {
   listingTitle: string;
 };
 
+export type TServiceOfferTerms = {
+  scope: string;
+  deliverables: string;
+  amount: string;
+  assetContractId: string;
+  deliveryDeadlineAt: number;
+  reviewWindowSeconds: number;
+};
+
+export type TServiceInquiryOfferVersion = {
+  versionNumber: number;
+  terms: TServiceOfferTerms;
+  proposedByUserId: Id<"users">;
+  proposedAt: number;
+  decision?: {
+    status: "accepted" | "declined";
+    decidedByUserId: Id<"users">;
+    decidedAt: number;
+  };
+};
+
+export type TServiceInquiryOffer = {
+  offerId: Id<"serviceOffers">;
+  currentVersion: number;
+  acceptedVersion?: number;
+  versions: TServiceInquiryOfferVersion[];
+};
+
+export type TServiceInquiryOfferResult = {
+  status: TServiceInquiryStatus;
+  offer: TServiceInquiryOffer | null;
+};
+
 export async function findServiceInquiryParticipant(
   ctx: QueryCtx,
   inquiryId: string,

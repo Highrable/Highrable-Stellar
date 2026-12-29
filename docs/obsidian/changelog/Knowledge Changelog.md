@@ -2,11 +2,15 @@
 type: changelog
 area: changelog
 status: current
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
 # Knowledge Changelog
+
+## 2026-12-29
+
+- **Sprint 2 Deliverable 3 C05 — Signed private offer read.** Added `api.service_inquiries.getServiceInquiryOffer` as a verified-session public action backed by one internal participant-authorized query. It returns `{ status, offer }`, with an explicit projection of current/accepted version numbers and numerically ordered exact terms, proposer and decision metadata; operation IDs and storage metadata remain internal. Both stored participants retain access after unpublication and closure. Tests cover external-wallet/passkey role assignments, empty offers, outsider and sibling-client denial, invalid/expired sessions, malformed and wrong-table IDs, missing listings, missing current-version errors, and unchanged inquiry/offer/chat/escrow/transaction snapshots. The focused C01+C05 run passes 11 tests across two files; the full backend suite passes 694 tests across 42 files. Backend lint and backend/Convex-client type checks pass. No schema migration, environment change, or Stellar operation. See [[architecture/Authentication Boundaries]], [[data/Convex Schema]], [[backend/Domain Functions]], and [[modules/Marketplace and Jobs]].
 
 ## 2026-12-28
 

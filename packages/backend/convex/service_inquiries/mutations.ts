@@ -62,12 +62,13 @@ export const proposeServiceInquiryOffer = mutation({
     inquiryId: v.string(),
     sessionToken: v.string(),
     operationId: v.string(),
+    expectedVersion: v.optional(v.number()),
     terms: serviceOfferTermsValidator,
   },
   returns: v.object({
     inquiryId: v.id("serviceInquiries"),
     offerId: v.id("serviceOffers"),
-    versionNumber: v.literal(1),
+    versionNumber: v.number(),
     proposedAt: v.number(),
     status: v.literal("offer_sent"),
   }),
@@ -97,31 +98,88 @@ export const proposeServiceInquiryOffer = mutation({
       .withIndex("by_inquiryId", (q) => q.eq("inquiryId", inquiry._id))
       .unique();
     if (existingOffer) {
-      const originalProposal = await ctx.db
+      const previousProposal = await ctx.db
         .query("serviceOfferVersions")
-        .withIndex("by_offerId_versionNumber", (q) =>
-          q.eq("offerId", existingOffer._id).eq("versionNumber", 1),
+        .withIndex("by_offerId_proposalOperationId", (q) =>
+          q.eq("offerId", existingOffer._id).eq("proposalOperationId", operationId),
         )
         .unique();
       if (
-        originalProposal &&
-        originalProposal.proposedByUserId === user._id &&
-        originalProposal.proposalOperationId.trim() === operationId &&
-        serviceOfferTermsMatch(originalProposal.terms, args.terms)
+        previousProposal &&
+        previousProposal.proposedByUserId === user._id &&
+        args.expectedVersion ===
+          (previousProposal.versionNumber === 1 ? undefined : previousProposal.versionNumber - 1) &&
+        serviceOfferTermsMatch(previousProposal.terms, args.terms)
       ) {
         return {
           inquiryId: inquiry._id,
           offerId: existingOffer._id,
-          versionNumber: 1 as const,
-          proposedAt: originalProposal.proposedAt,
+          versionNumber: previousProposal.versionNumber,
+          proposedAt: previousProposal.proposedAt,
           status: "offer_sent" as const,
         };
       }
-      throw new ConflictError("A different offer proposal already exists for this inquiry.");
+      if (previousProposal) {
+        throw new ConflictError("The proposal operation ID was already used with different terms.");
+      }
+
+      if (
+        !Number.isSafeInteger(args.expectedVersion) ||
+        args.expectedVersion === undefined ||
+        args.expectedVersion <= 0 ||
+        args.expectedVersion !== existingOffer.currentVersion
+      ) {
+        throw new ConflictError(
+          "The service offer version changed. Refresh before proposing again.",
+        );
+      }
+
+      const currentVersion = await ctx.db
+        .query("serviceOfferVersions")
+        .withIndex("by_offerId_versionNumber", (q) =>
+          q.eq("offerId", existingOffer._id).eq("versionNumber", existingOffer.currentVersion),
+        )
+        .unique();
+      if (!currentVersion || existingOffer.currentVersion >= Number.MAX_SAFE_INTEGER) {
+        throw new ConflictError("The current service offer version is unavailable.");
+      }
+
+      const canRevisePendingOffer =
+        inquiry.status === "offer_sent" && currentVersion.decision === undefined;
+      const canReproposeDeclinedOffer =
+        inquiry.status === "open" && currentVersion.decision?.status === "declined";
+      if (!canRevisePendingOffer && !canReproposeDeclinedOffer) {
+        throw new BadRequestError("This service inquiry cannot receive a new offer version.");
+      }
+
+      const proposedAt = Date.now();
+      const terms = validateAndNormalizeServiceOfferTerms(args.terms, proposedAt);
+      const versionNumber = existingOffer.currentVersion + 1;
+      await ctx.db.insert("serviceOfferVersions", {
+        offerId: existingOffer._id,
+        versionNumber,
+        terms,
+        proposedByUserId: user._id,
+        proposedAt,
+        proposalOperationId: operationId,
+      });
+      await ctx.db.patch(existingOffer._id, { currentVersion: versionNumber });
+      await ctx.db.patch(inquiry._id, { status: "offer_sent" });
+
+      return {
+        inquiryId: inquiry._id,
+        offerId: existingOffer._id,
+        versionNumber,
+        proposedAt,
+        status: "offer_sent" as const,
+      };
     }
 
     if (inquiry.status !== "open") {
       throw new BadRequestError("Only open service inquiries can receive a first offer.");
+    }
+    if (args.expectedVersion !== undefined) {
+      throw new ConflictError("A first service offer must not include an expected version.");
     }
 
     const proposedAt = Date.now();

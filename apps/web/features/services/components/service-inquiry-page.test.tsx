@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   token: "token-a",
   read: vi.fn<(args: TGetServiceInquiryDetailArgs) => Promise<TGetServiceInquiryDetailResult>>(),
   close: vi.fn<(args: TCloseServiceInquiryArgs) => Promise<TCloseServiceInquiryResult>>(),
+  offerRead: vi.fn(),
+  decision: vi.fn(),
   thread: vi.fn(),
 }));
 vi.mock("@/features/chat/components/conversation-thread", () => ({
@@ -46,10 +48,12 @@ vi.mock("@/features/newsfeed/session", () => ({
 vi.mock("convex/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("convex/react")>()),
   useAction: (ref: FunctionReference<"action">) => {
+    if (getFunctionName(ref).endsWith(":getServiceInquiryOffer")) return mocks.offerRead;
     expect(getFunctionName(ref)).toBe("service_inquiries:getServiceInquiryDetail");
     return mocks.read;
   },
   useMutation: (ref: FunctionReference<"mutation">) => {
+    if (getFunctionName(ref).endsWith(":decideServiceInquiryOffer")) return mocks.decision;
     expect(getFunctionName(ref)).toBe("service_inquiries:closeServiceInquiry");
     return mocks.close;
   },
@@ -73,12 +77,15 @@ beforeEach(() => {
   );
   mocks.address = "wallet-a";
   mocks.token = "token-a";
+  mocks.offerRead.mockResolvedValue({ status: "open", offer: null });
   mocks.read.mockResolvedValue(detail);
 });
 afterEach(() => {
   cleanup();
   mocks.read.mockReset();
   mocks.close.mockReset();
+  mocks.decision.mockReset();
+  mocks.offerRead.mockReset();
   mocks.thread.mockClear();
   vi.unstubAllGlobals();
 });
@@ -179,6 +186,73 @@ describe("private inquiry route", () => {
     },
   );
 
+  it("refreshes the status and exact offer history after client acceptance", async () => {
+    const version = {
+      versionNumber: 1,
+      terms: {
+        scope: "Design",
+        deliverables: "Mockups",
+        amount: "12",
+        assetContractId: "fixture",
+        deliveryDeadlineAt: 1900000000000,
+        reviewWindowSeconds: 86400,
+      },
+    };
+    const offer = { offerId: "offer-a", currentVersion: 1, versions: [version] };
+    mocks.offerRead
+      .mockResolvedValueOnce({ status: "offer_sent", offer })
+      .mockResolvedValueOnce({ status: "offer_sent", offer })
+      .mockResolvedValue({
+        status: "accepted",
+        offer: { ...offer, versions: [{ ...version, decision: { status: "accepted" } }] },
+      });
+    render(await route());
+    fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
+    expect(
+      await screen.findByRole("heading", { name: /Current version 1.*accepted/i }),
+    ).toBeTruthy();
+    expect(mocks.decision).toHaveBeenCalledWith({
+      inquiryId: "private-id",
+      sessionToken: "token-a",
+      offerId: "offer-a",
+      expectedVersion: 1,
+      decision: "accepted",
+      operationId: expect.any(String),
+    });
+    expect(screen.queryByRole("button", { name: "Accept offer" })).toBeNull();
+  });
+
+  it("refreshes a revised offer before committing a client decision", async () => {
+    const snapshot = (version: number) => ({
+      status: "offer_sent",
+      offer: {
+        offerId: "offer-a",
+        currentVersion: version,
+        versions: [
+          {
+            versionNumber: version,
+            terms: {
+              scope: "Design",
+              deliverables: "Mockups",
+              amount: "12",
+              assetContractId: "fixture",
+              deliveryDeadlineAt: 1900000000000,
+              reviewWindowSeconds: 86400,
+            },
+          },
+        ],
+      },
+    });
+    mocks.offerRead.mockResolvedValueOnce(snapshot(1)).mockResolvedValue(snapshot(2));
+    render(await route());
+    fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
+    expect(await screen.findByRole("heading", { name: /Current version 2/ })).toBeTruthy();
+    expect(mocks.decision).not.toHaveBeenCalled();
+    expect(screen.getByText("Private thread")).toBeTruthy();
+  });
+
   describe("closing the discussion", () => {
     function deferClose() {
       let resolve!: (result: TCloseServiceInquiryResult) => void;
@@ -213,6 +287,7 @@ describe("private inquiry route", () => {
         parentId: "private-id",
         readOnly: false,
       });
+      mocks.offerRead.mockResolvedValue({ status: "closed", offer: null });
       await act(async () => pending.resolve({ inquiryId: closedId, status: "closed" }));
       expect(statusText()).toContain("Closed");
       expect(lastThread()).toEqual({
@@ -236,6 +311,7 @@ describe("private inquiry route", () => {
       expect(screen.queryByText(/sensitive/)).toBeNull();
       expect(statusText()).toContain("Open");
       expect(lastThread()?.readOnly).toBe(false);
+      mocks.offerRead.mockResolvedValue({ status: "closed", offer: null });
       mocks.close.mockResolvedValueOnce({ inquiryId: closedId, status: "closed" });
       fireEvent.click(screen.getByRole("button", { name: "Close Discussion" }));
       await waitFor(() => expect(statusText()).toContain("Closed"));

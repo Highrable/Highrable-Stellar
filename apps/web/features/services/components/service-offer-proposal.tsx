@@ -1,6 +1,8 @@
 "use client";
 
+import { toDatetimeLocalValue } from "@/features/deadlines/lib";
 import {
+  type TGetServiceInquiryOfferResult,
   api,
   type TProposeServiceInquiryOfferArgs,
   type TProposeServiceInquiryOfferResult,
@@ -64,20 +66,28 @@ export interface IServiceOfferProposalProps
    * instead of using the receipt's `status`: a replayed receipt always says
    * `offer_sent`, even if the inquiry has moved on.
    */
+  readonly status?: NonNullable<TGetServiceInquiryOfferResult>["status"];
+  readonly currentVersion?: NonNullable<
+    NonNullable<TGetServiceInquiryOfferResult>["offer"]
+  >["versions"][number];
   readonly onProposed: (receipt: TProposeServiceInquiryOfferResult) => void;
 }
 
 /**
- * Sends the freelancer's first private offer. The parent must remount this when
+ * Sends a first offer, revision, or post-decline proposal. The parent must remount this when
  * the wallet, session or inquiry changes, as the inquiry page already does.
  */
 export function ServiceOfferProposal({
   inquiryId,
   sessionToken,
   initialValues,
+  currentVersion,
+  status = "open",
   onCancel,
   onProposed,
 }: IServiceOfferProposalProps) {
+  const [baseVersion] = useState(currentVersion?.versionNumber);
+  const versionChanged = currentVersion?.versionNumber !== baseVersion;
   const propose = useMutation(api.service_inquiries.proposeServiceInquiryOffer);
   const [failure, setFailure] = useState<TProposalFailure | null>(null);
   const [isSent, setIsSent] = useState(false);
@@ -116,10 +126,19 @@ export function ServiceOfferProposal({
         inquiryId,
         sessionToken,
         operationId: getOperationId(terms),
+        ...(baseVersion !== undefined && { expectedVersion: baseVersion }),
         terms,
       });
     } catch (error) {
-      setFailure(toProposalFailure(error));
+      setFailure(
+        currentVersion && getServiceListingErrorCode(error) === "CONFLICT"
+          ? {
+              message:
+                "The offer changed. Review your edits alongside the latest terms before sending again.",
+              isFinal: true,
+            }
+          : toProposalFailure(error),
+      );
       return;
     }
 
@@ -129,6 +148,7 @@ export function ServiceOfferProposal({
     onProposed(receipt);
   }
 
+  if (status === "accepted" || status === "closed") return null;
   if (isSent) {
     return (
       <Notice
@@ -145,10 +165,25 @@ export function ServiceOfferProposal({
 
   return (
     <ServiceOfferForm
-      initialValues={initialValues}
+      initialValues={
+        currentVersion
+          ? {
+              scope: currentVersion.terms.scope,
+              deliverables: currentVersion.terms.deliverables,
+              amount: currentVersion.terms.amount,
+              assetContractId: currentVersion.terms.assetContractId,
+              deadlineAt: toDatetimeLocalValue(currentVersion.terms.deliveryDeadlineAt),
+              reviewWindowDays: String(currentVersion.terms.reviewWindowSeconds / 86400),
+            }
+          : initialValues
+      }
       onSubmit={handleSubmit}
-      submitError={failure?.message}
-      disabled={failure?.isFinal}
+      submitError={
+        versionChanged
+          ? "A newer offer is available. Review your edits against its terms."
+          : failure?.message
+      }
+      disabled={versionChanged || failure?.isFinal}
       onCancel={onCancel}
     />
   );

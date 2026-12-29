@@ -1,5 +1,5 @@
 import { Button } from "@repo/ui/components/ui/button";
-import React, { useEffect, useRef } from "react";
+import React, { type ReactNode, useEffect, useRef } from "react";
 
 import {
   ServiceOfferDecisionActions,
@@ -15,10 +15,13 @@ export type OfferPanelState =
 export function ServiceOfferPanel({
   state,
   onDecide,
+  controls,
 }: {
   state: OfferPanelState;
   /** Shows Accept and Decline on a proposed current version. */
   onDecide?: TDecideServiceOffer;
+  /** Stays mounted in every panel state, so a draft survives loading and errors. */
+  controls?: ReactNode;
 }) {
   const versions =
     state.kind === "ready" ? [...state.versions].sort((a, b) => b.version - a.version) : [];
@@ -77,6 +80,7 @@ export function ServiceOfferPanel({
           ))}
         </>
       )}
+      {controls}
     </section>
   );
 }

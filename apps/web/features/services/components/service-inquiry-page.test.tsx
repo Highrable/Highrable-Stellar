@@ -63,6 +63,22 @@ const detail = { role: "client", listingTitle: "Private design brief", status: "
 const route = (inquiryId = "private-id") =>
   ServiceInquiryRoute({ params: Promise.resolve({ inquiryId }) });
 
+function pendingOffer() {
+  const version = {
+    versionNumber: 1,
+    terms: {
+      scope: "Design",
+      deliverables: "Mockups",
+      amount: "12",
+      assetContractId: "fixture",
+      deliveryDeadlineAt: 1900000000000,
+      reviewWindowSeconds: 86400,
+    },
+  };
+  const offer = { offerId: "offer-a", currentVersion: 1, versions: [version] };
+  return { version, offer };
+}
+
 beforeEach(() => {
   vi.stubGlobal("React", React);
   // Render the confirm dialog as the desktop Radix dialog.
@@ -187,18 +203,7 @@ describe("private inquiry route", () => {
   );
 
   it("refreshes the status and exact offer history after client acceptance", async () => {
-    const version = {
-      versionNumber: 1,
-      terms: {
-        scope: "Design",
-        deliverables: "Mockups",
-        amount: "12",
-        assetContractId: "fixture",
-        deliveryDeadlineAt: 1900000000000,
-        reviewWindowSeconds: 86400,
-      },
-    };
-    const offer = { offerId: "offer-a", currentVersion: 1, versions: [version] };
+    const { version, offer } = pendingOffer();
     mocks.offerRead
       .mockResolvedValueOnce({ status: "offer_sent", offer })
       .mockResolvedValueOnce({ status: "offer_sent", offer })
@@ -223,35 +228,73 @@ describe("private inquiry route", () => {
     expect(screen.queryByRole("button", { name: "Accept offer" })).toBeNull();
   });
 
-  it("refreshes a revised offer before committing a client decision", async () => {
-    const snapshot = (version: number) => ({
-      status: "offer_sent",
-      offer: {
-        offerId: "offer-a",
-        currentVersion: version,
-        versions: [
-          {
-            versionNumber: version,
-            terms: {
-              scope: "Design",
-              deliverables: "Mockups",
-              amount: "12",
-              assetContractId: "fixture",
-              deliveryDeadlineAt: 1900000000000,
-              reviewWindowSeconds: 86400,
+  it.each(["before confirmation", "during the write"])(
+    "requires fresh review when terms change %s",
+    async (timing) => {
+      const snapshot = (version: number) => ({
+        status: "offer_sent",
+        offer: {
+          offerId: "offer-a",
+          currentVersion: version,
+          versions: [
+            {
+              versionNumber: version,
+              terms: {
+                scope: "Design",
+                deliverables: "Mockups",
+                amount: "12",
+                assetContractId: "fixture",
+                deliveryDeadlineAt: 1900000000000,
+                reviewWindowSeconds: 86400,
+              },
             },
-          },
-        ],
-      },
-    });
-    mocks.offerRead.mockResolvedValueOnce(snapshot(1)).mockResolvedValue(snapshot(2));
-    render(await route());
-    fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
-    expect(await screen.findByRole("heading", { name: /Current version 2/ })).toBeTruthy();
-    expect(mocks.decision).not.toHaveBeenCalled();
-    expect(screen.getByText("Private thread")).toBeTruthy();
-  });
+          ],
+        },
+      });
+      mocks.offerRead.mockResolvedValueOnce(snapshot(1));
+      if (timing === "during the write") {
+        mocks.offerRead.mockResolvedValueOnce(snapshot(1));
+        mocks.decision.mockRejectedValueOnce(
+          new ConvexError({ code: "CONFLICT", message: "version changed" }),
+        );
+      }
+      mocks.offerRead.mockResolvedValue(snapshot(2));
+      render(await route());
+      fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
+      expect(await screen.findByRole("heading", { name: /Current version 2/ })).toBeTruthy();
+      expect(mocks.decision).toHaveBeenCalledTimes(timing === "during the write" ? 1 : 0);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByText("Private thread")).toBeTruthy();
+    },
+  );
+
+  it.each(["wallet", "session", "inquiry"])(
+    "discards a late decision after a %s change",
+    async (change) => {
+      mocks.offerRead.mockResolvedValue({ status: "offer_sent", offer: pendingOffer().offer });
+      let finish!: () => void;
+      mocks.decision.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const view = render(await route());
+      fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
+      await waitFor(() => expect(mocks.decision).toHaveBeenCalledOnce());
+      if (change === "wallet") mocks.address = "wallet-b";
+      if (change === "session") mocks.token = "token-b";
+      mocks.offerRead.mockResolvedValue({ status: "open", offer: null });
+      view.rerender(await route(change === "inquiry" ? "inquiry-b" : "private-id"));
+      expect(await screen.findByText("No offer yet.")).toBeTruthy();
+      const reads = mocks.offerRead.mock.calls.length;
+      await act(async () => finish());
+      expect(mocks.offerRead).toHaveBeenCalledTimes(reads);
+      expect(screen.queryByText("Mockups")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
 
   describe("closing the discussion", () => {
     function deferClose() {

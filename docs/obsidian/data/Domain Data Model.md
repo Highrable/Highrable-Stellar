@@ -65,7 +65,7 @@ flowchart TD
 
 - A user is identified by a wallet address and optional wallet type; the same human can have distinct external and smart-account addresses.
 - A service listing belongs to a user; one client can have at most one open service inquiry per listing. An inquiry records both participant user IDs and remains linked to the listing across unpublish/republish transitions.
-- A service offer references its inquiry, which supplies the listing and participant IDs. Offer versions reference the offer and carry the terms, proposal, and any decision for that version. The current and accepted version numbers identify snapshots within the same offer. The planned offer mutations will enforce one offer per inquiry. See [[data/Convex Schema]].
+- A service offer references its inquiry, which supplies the listing and participant IDs. Offer versions reference the offer and carry immutable terms, proposal metadata, and any decision for that version. The current and accepted version numbers identify snapshots within the same offer. The signed proposal mutation keeps one offer per inquiry, appends revisions to that offer, and indexes proposal operation IDs for retry recovery. See [[data/Convex Schema]] and [[data/State Machines]].
 - A job is the parent for either a micro gig or an ordered milestone project.
 - Applications attach a freelancer proposal to a job or milestone.
 - An escrow attaches to a job and optionally a milestone; `escrowId` is the on-chain numeric ID serialized as a string in Convex.

@@ -10,6 +10,7 @@ source_of_truth: repository
 
 ## 2026-12-28
 
+- **Sprint 2 Deliverable 3 C02 — Freelancer offer terms form.** Added the offer term contract, validation, form with preview, and shared terms summary. Recorded the kickoff decisions on review window, scope fields and deadline display. Frontend only; the form is not mounted or connected. See [[frontend/Feature Slices]], [[Current System State]] and [[operations/Testing]].
 - **Sprint 2 Deliverable 3 C01 — Custom offer storage.** Added inquiry-indexed `serviceOffers` and ordered `serviceOfferVersions` to the composed Convex schema, with terms snapshots and per-version proposal and decision metadata. Schema tests verify indexed reads, malformed record rejection, and full inquiry, chat, escrow, and transaction snapshots around offer seeding and reads. See [[data/Convex Schema]], [[data/Domain Data Model]], and [[data/State Machines]].
 
 ## 2026-12-24

@@ -172,3 +172,55 @@ describe("ServiceInquiryView", () => {
     });
   });
 });
+
+describe("private offer panel", () => {
+  const terms = {
+    scope: "Design a storefront",
+    deliverables: "Three mockups",
+    amount: "12.50",
+    assetSymbol: "USDC",
+    assetContractId: "fixture-contract",
+    deadlineUtc: "2027-01-05 12:00",
+    reviewWindowHours: 48,
+  };
+  it.each(["client", "freelancer"] as const)(
+    "shows current terms and history for the %s",
+    (role) => {
+      render(
+        <ServiceInquiryView
+          state={{
+            ...inquiry,
+            role,
+            offer: {
+              kind: "ready",
+              versions: [
+                { ...terms, version: 1, status: "superseded" },
+                { ...terms, version: 2, status: "declined" },
+                { ...terms, version: 3, status: "accepted" },
+              ],
+            },
+          }}
+        />,
+      );
+      expect(screen.getByRole("heading", { name: /Current version 3.*accepted/i })).toBeTruthy();
+      expect(screen.getByText("declined").closest("summary")?.textContent).toContain("Version 2");
+      expect(screen.getByText("superseded").closest("summary")?.textContent).toContain("Version 1");
+      expect(screen.getAllByText("12.50 USDC")).toHaveLength(3);
+    },
+  );
+  it("keeps chat visible across loading, failure, retry and empty results", () => {
+    const base = { ...inquiry, discussion: <p>Existing message</p> };
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <ServiceInquiryView state={{ ...base, offer: { kind: "loading" } }} />,
+    );
+    expect(screen.getByText("Loading offer terms…")).toBeTruthy();
+    rerender(<ServiceInquiryView state={{ ...base, offer: { kind: "error", onRetry } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry offer" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(screen.getByText("Existing message")).toBeTruthy();
+    rerender(<ServiceInquiryView state={{ ...base, offer: { kind: "ready", versions: [] } }} />);
+    expect(screen.getByText("No offer yet.")).toBeTruthy();
+    expect(screen.getByText("Existing message")).toBeTruthy();
+  });
+});

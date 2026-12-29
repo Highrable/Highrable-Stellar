@@ -7,6 +7,7 @@ import { LockKeyhole, MessageCircle } from "lucide-react";
 import React, { type ReactNode, useEffect, useRef } from "react";
 
 import { ServiceInquiryCloseAction } from "./service-inquiry-close-action";
+import { ServiceOfferPanel, type OfferPanelState } from "./service-offer-panel";
 
 const INQUIRY_STATUS = {
   open: { label: "Open", tone: "info" },
@@ -26,6 +27,7 @@ export type TServiceInquiryState =
       readonly listingTitle: string;
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
+      readonly offer?: OfferPanelState;
       /** Closes an open inquiry; resolves only after Convex confirms it. */
       readonly onClose?: () => Promise<void>;
     };
@@ -104,6 +106,7 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
           {state.role === "client" ? "You’re the client" : "You’re the freelancer"}
         </p>
       </header>
+      {state.offer && <ServiceOfferPanel state={state.offer} />}
       <section aria-label="Messages" className="min-w-0">
         {state.discussion ?? (
           <div role="status">

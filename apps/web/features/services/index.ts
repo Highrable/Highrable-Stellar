@@ -2,6 +2,11 @@ export {
   ServiceListingForm,
   type IServiceListingFormProps,
 } from "./components/service-listing-form";
+export { ServiceOfferForm, type IServiceOfferFormProps } from "./components/service-offer-form";
+export {
+  ServiceOfferTermsSummary,
+  type IServiceOfferTermsSummaryProps,
+} from "./components/service-offer-terms-summary";
 export { ServiceDiscoveryPage } from "./components/service-discovery-page";
 export { ServiceManagementPage } from "./components/service-management-page";
 export {
@@ -33,3 +38,4 @@ export {
 } from "./hooks/use-published-service-listings";
 export * from "./lib/listing-fields";
 export * from "./lib/inquiry-route";
+export * from "./lib/offer-terms";

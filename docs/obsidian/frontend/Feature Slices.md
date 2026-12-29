@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -16,10 +16,10 @@ Changing the wallet, inquiry or session discards private state and pending respo
 Only authorized participants see the listing title, role and status. C13 renders the shared `ConversationThread` inline with the `service_inquiry` parent only after a successful participant read.
 Deliverable 2 C16 adds `components/service-inquiry-close-action.tsx`, a confirmed close with pending, error and retry states. The ready view state accepts an optional `onClose` and shows the action only for `open`. `InquiryDetail` keeps the detail fields in state, applies the `closeServiceInquiry` result's status and builds the thread at render with `readOnly={status === "closed"}`. Its remount keys isolate late close results.
 
-Sprint 2 Deliverable 3 C02 adds the freelancer's custom offer form, `components/service-offer-form.tsx`. It is exported but not mounted in any route or connected to Convex; C07 connects `onSubmit` and C16 mounts it.
+Sprint 2 Deliverable 3 C02 adds the freelancer's custom offer form, `components/service-offer-form.tsx`. It is exported but not mounted in any route; C16 mounts it through the C07 component below.
 The form validates, previews the terms, then validates again on send, because the deadline can expire during preview. Errors keep all input and focus the first invalid field.
 `components/service-offer-terms-summary.tsx` is the read-only term list for reuse by the offer history and decision views.
-`lib/offer-terms.ts` holds the kickoff decisions as `TServiceOfferTerms`, proposed as the shape for the backend schema:
+`lib/offer-terms.ts` holds the kickoff decisions as `TServiceOfferTerms`, the form's own shape:
 
 - `scope` and `deliverables`: two required plain-text fields, up to 2,000 characters each after trimming.
 - `amount`: an exact decimal string within the asset's precision and the contract's `i128` range. `assetContractId`: a configured escrow asset.
@@ -27,6 +27,12 @@ The form validates, previews the terms, then validates again on send, because th
 - `reviewWindowDays`: a whole number from 1 to 30.
 
 These browser checks are not an authorization or validation boundary; the server must repeat them.
+
+C07 adds `components/service-offer-proposal.tsx`, which connects the form to `api.service_inquiries.proposeServiceInquiryOffer`. It is exported but **not mounted**; C16 mounts it.
+`toServiceOfferProposalTerms` maps `deadlineAt` to `deliveryDeadlineAt` and `reviewWindowDays` to `reviewWindowSeconds`.
+Each distinct set of terms keeps one operation ID while the component is mounted, so resending the same terms after a lost response replays the first proposal. Edited terms get a new ID.
+Failures keep the draft. `NOT_FOUND` and `CONFLICT` lock the form; other failures can be resent.
+Success replaces the form and calls `onProposed(receipt)` once. The parent must refresh the inquiry, because a replayed receipt always says `offer_sent`. It must also remount the component when the wallet, session or inquiry changes, as the inquiry page does.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.

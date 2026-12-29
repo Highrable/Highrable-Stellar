@@ -6,11 +6,14 @@ import {
 } from "@/core/stellar/payment-assets";
 import { parseDatetimeLocalValue, validateDeadlineTimestamp } from "@/features/deadlines/lib";
 
+import type { TProposeServiceInquiryOfferArgs } from "@repo/convex-client";
+
 /**
  * Custom offer term contract (Sprint 2 Deliverable 3, C02).
  *
  * The form keeps every value as typed text. `getServiceOfferFieldErrors` turns
- * it into `TServiceOfferTerms`, the shape C07 sends to the proposal mutation.
+ * it into `TServiceOfferTerms`, which `toServiceOfferProposalTerms` maps to the
+ * proposal mutation's field names and units.
  * These checks help the freelancer; the server must repeat all of them.
  */
 
@@ -23,6 +26,8 @@ export const SERVICE_OFFER_LIMITS = {
 
 /** The escrow contract stores amounts as `i128` token units. */
 const MAX_TOKEN_UNITS = 2n ** 127n - 1n;
+
+const SECONDS_PER_DAY = 86_400;
 
 export type TServiceOfferFormValues = {
   readonly scope: string;
@@ -174,6 +179,20 @@ export function getServiceOfferFieldErrors(
       deadlineAt,
       reviewWindowDays,
     },
+  };
+}
+
+/** Lists every field: the mutation rejects unknown ones. */
+export function toServiceOfferProposalTerms(
+  terms: TServiceOfferTerms,
+): TProposeServiceInquiryOfferArgs["terms"] {
+  return {
+    scope: terms.scope,
+    deliverables: terms.deliverables,
+    amount: terms.amount,
+    assetContractId: terms.assetContractId,
+    deliveryDeadlineAt: terms.deadlineAt,
+    reviewWindowSeconds: terms.reviewWindowDays * SECONDS_PER_DAY,
   };
 }
 

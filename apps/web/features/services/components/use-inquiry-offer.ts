@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TDecideServiceOffer } from "./service-offer-decision-actions";
 import type { OfferPanelState } from "./service-offer-panel";
 
+import { getServiceListingErrorCode } from "../lib/listing-fields";
+
 type Snapshot = NonNullable<TGetServiceInquiryOfferResult>;
 
 export function useInquiryOffer(
@@ -19,6 +21,7 @@ export function useInquiryOffer(
   updateStatus: (status: Snapshot["status"]) => void,
 ): {
   panel: OfferPanelState;
+  reviewRequired: boolean;
   refresh: () => Promise<Snapshot | null>;
   onDecide: TDecideServiceOffer;
 } {
@@ -26,9 +29,12 @@ export function useInquiryOffer(
   const decide = useMutation(api.service_inquiries.decideServiceInquiryOffer);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [failed, setFailed] = useState(false);
+  const active = useRef(false);
+  const [reviewRequired, setReviewRequired] = useState(false);
   const generation = useRef(0);
   const operations = useRef(new Map<string, string>());
   const refresh = useCallback(async () => {
+    if (!active.current) return null;
     const attempt = ++generation.current;
     try {
       const result = await read({ inquiryId, sessionToken });
@@ -47,32 +53,45 @@ export function useInquiryOffer(
     }
   }, [inquiryId, sessionToken, read, updateStatus]);
   useEffect(() => {
+    active.current = enabled;
     if (enabled) void refresh();
     return () => {
+      active.current = false;
       generation.current++;
     };
   }, [enabled, refresh]);
   const onDecide: TDecideServiceOffer = async ({ version, decision }) => {
+    setReviewRequired(false);
     const latest = await refresh();
+    if (!active.current) return;
     const offer = latest?.offer;
     if (
       !offer ||
       latest.status !== "offer_sent" ||
       offer.offerId !== snapshot?.offer?.offerId ||
       offer.currentVersion !== version
-    )
-      throw new Error("Review the latest offer before confirming.");
+    ) {
+      if (latest) setReviewRequired(true);
+      return;
+    }
     const key = [offer.offerId, version, decision].join("/");
     const operationId = operations.current.get(key) ?? crypto.randomUUID();
     operations.current.set(key, operationId);
-    await decide({
-      inquiryId,
-      sessionToken,
-      offerId: offer.offerId,
-      expectedVersion: version,
-      decision,
-      operationId,
-    });
+    try {
+      await decide({
+        inquiryId,
+        sessionToken,
+        offerId: offer.offerId,
+        expectedVersion: version,
+        decision,
+        operationId,
+      });
+    } catch (error) {
+      if (!active.current) return;
+      if (getServiceListingErrorCode(error) !== "CONFLICT") throw error;
+      setSnapshot(null);
+      setReviewRequired(true);
+    }
     await refresh();
   };
   const panel: OfferPanelState = failed
@@ -95,5 +114,5 @@ export function useInquiryOffer(
             reviewWindowHours: terms.reviewWindowSeconds / 3600,
           })),
         };
-  return { panel, refresh, onDecide };
+  return { panel, refresh, onDecide, reviewRequired };
 }

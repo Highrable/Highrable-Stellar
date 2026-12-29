@@ -125,6 +125,7 @@ function InquiryDetail({
           />
         ),
         offer: offer.panel,
+        reviewRequired: offer.reviewRequired,
         onDecideOffer: offer.onDecide,
         onRefreshOffer: offer.refresh,
         onClose: close,

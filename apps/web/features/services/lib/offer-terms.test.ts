@@ -19,6 +19,7 @@ import { toDatetimeLocalValue } from "@/features/deadlines/lib";
 import {
   formatOfferDeadline,
   getServiceOfferFieldErrors,
+  toServiceOfferProposalTerms,
   type TServiceOfferField,
   type TServiceOfferFormValues,
 } from "./offer-terms";
@@ -112,6 +113,27 @@ describe("getServiceOfferFieldErrors", () => {
 
   it.each(["1", "30"])("accepts a review window of %s days", (value) => {
     expect(errorFor("reviewWindowDays", { reviewWindowDays: value })).toBeNull();
+  });
+});
+
+describe("toServiceOfferProposalTerms", () => {
+  it("maps to exactly the mutation's fields, with the review window in seconds", () => {
+    const terms = {
+      scope: "Review the contract.\nReport issues.",
+      deliverables: "A PDF report",
+      amount: "170141183460469231731687303715884.105727",
+      assetContractId: USDC,
+      deadlineAt: DEADLINE,
+      reviewWindowDays: 7,
+    };
+    expect(toServiceOfferProposalTerms(terms)).toStrictEqual({
+      scope: terms.scope,
+      deliverables: terms.deliverables,
+      amount: terms.amount,
+      assetContractId: USDC,
+      deliveryDeadlineAt: DEADLINE,
+      reviewWindowSeconds: 604_800,
+    });
   });
 });
 

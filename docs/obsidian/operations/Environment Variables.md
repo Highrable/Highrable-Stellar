@@ -2,7 +2,7 @@
 type: reference
 area: operations
 status: current
-last_updated: 2026-10-15
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -23,7 +23,7 @@ The authoritative schemas are `apps/web/core/config/env.ts`, `apps/web/.env.exam
 | Wallets | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` — required to enable WalletConnect on Testnet or Mainnet; WalletConnect is omitted on the unsupported local network. The kit uses this project ID for its mobile handoff and desktop QR flow. |
 | Smart accounts | `NEXT_PUBLIC_SMART_ACCOUNT_WASM_HASH`, `NEXT_PUBLIC_SMART_ACCOUNT_FACTORY_CONTRACT_ID`, `NEXT_PUBLIC_SMART_ACCOUNT_DEPLOYMENT_LABEL`, `NEXT_PUBLIC_SMART_ACCOUNT_DEPLOYMENT_VERSION`, `NEXT_PUBLIC_SMART_ACCOUNT_SOURCE_REPO`, `NEXT_PUBLIC_SMART_ACCOUNT_WASM_SHA256`, `NEXT_PUBLIC_WEBAUTHN_VERIFIER_WASM_SHA256`, `NEXT_PUBLIC_WEBAUTHN_VERIFIER_CONTRACT_ID`, `NEXT_PUBLIC_PASSKEY_RP_NAME`, `NEXT_PUBLIC_SMART_ACCOUNT_RELAYER_URL`, `NEXT_PUBLIC_SMART_ACCOUNT_RELAYER_KIND` |
 
-Sprint 2 Deliverable 3 C06 reads `NEXT_PUBLIC_STABLECOIN_TOKEN_CONTRACT_ID`, `NEXT_PUBLIC_STABLECOIN_DECIMALS`, and `NEXT_PUBLIC_NATIVE_XLM_TOKEN_CONTRACT_ID` in the Convex backend when validating a new offer. Stablecoin decimals default to 7 when unset or invalid; XLM uses 7. The browser offer form uses the same asset configuration. Before C07 connects that form, configure matching stablecoin and XLM contract IDs and stablecoin precision in both the web app and Convex deployment; an unconfigured asset cannot be proposed. If the backend resolves a classic stablecoin issuer to a Soroban asset contract ID, keep the asset code and Stellar network passphrase aligned as well.
+Sprint 2 Deliverable 3 C06 reads `NEXT_PUBLIC_STABLECOIN_TOKEN_CONTRACT_ID`, `NEXT_PUBLIC_STABLECOIN_DECIMALS`, and `NEXT_PUBLIC_NATIVE_XLM_TOKEN_CONTRACT_ID` in the Convex backend when validating a new offer. Stablecoin decimals default to 7 when unset or invalid; XLM uses 7. The browser offer form uses the same asset configuration. Before C16 mounts that form, configure matching stablecoin and XLM contract IDs and stablecoin precision in both the web app and Convex deployment; an unconfigured asset cannot be proposed. If the backend resolves a classic stablecoin issuer to a Soroban asset contract ID, keep the asset code and Stellar network passphrase aligned as well.
 
 ## Server-only configuration
 

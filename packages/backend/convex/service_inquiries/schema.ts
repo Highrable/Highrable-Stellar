@@ -53,4 +53,7 @@ export const serviceOfferVersions = defineTable({
       operationId: v.string(),
     }),
   ),
-}).index("by_offerId_versionNumber", ["offerId", "versionNumber"]);
+})
+  .index("by_offerId_versionNumber", ["offerId", "versionNumber"])
+  .index("by_offerId_proposalOperationId", ["offerId", "proposalOperationId"])
+  .index("by_offerId_decisionOperationId", ["offerId", "decision.operationId"]);

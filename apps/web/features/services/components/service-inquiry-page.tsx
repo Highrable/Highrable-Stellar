@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { getServiceListingErrorCode } from "../lib/listing-fields";
 import { ServiceInquiryView, type TServiceInquiryState } from "./service-inquiry-view";
+import { useInquiryOffer } from "./use-inquiry-offer";
 
 type Props = Pick<TGetServiceInquiryDetailArgs, "inquiryId">;
 type TReadyInquiry = Extract<TServiceInquiryState, { kind: "ready" }>;
@@ -64,6 +65,13 @@ function InquiryDetail({
   const closeInquiry = useMutation(api.service_inquiries.closeServiceInquiry);
   const [state, setState] = useState<TDetailState>({ kind: "loading" });
 
+  const updateStatus = useCallback((status: TReadyInquiry["status"]) => {
+    setState((previous) =>
+      previous.kind === "ready" && previous.status !== status ? { ...previous, status } : previous,
+    );
+  }, []);
+  const offer = useInquiryOffer(inquiryId, sessionToken, state.kind === "ready", updateStatus);
+
   useEffect(() => {
     let current = true;
     function finish(state: TDetailState) {
@@ -101,7 +109,8 @@ function InquiryDetail({
     setState((previous) =>
       previous.kind === "ready" ? { ...previous, status: result.status } : previous,
     );
-  }, [closeInquiry, inquiryId, sessionToken]);
+    await offer.refresh();
+  }, [offer.refresh, closeInquiry, inquiryId, sessionToken]);
 
   if (state.kind !== "ready") return <ServiceInquiryView state={state} />;
   return (
@@ -115,6 +124,9 @@ function InquiryDetail({
             readOnly={state.status === "closed"}
           />
         ),
+        offer: offer.panel,
+        onDecideOffer: offer.onDecide,
+        onRefreshOffer: offer.refresh,
         onClose: close,
       }}
     />

@@ -84,6 +84,12 @@ export type TProposeServiceInquiryOfferArgs = FunctionArgs<
 export type TProposeServiceInquiryOfferResult = FunctionReturnType<
   typeof api.service_inquiries.proposeServiceInquiryOffer
 >;
+export type TDecideServiceInquiryOfferArgs = FunctionArgs<
+  typeof api.service_inquiries.decideServiceInquiryOffer
+>;
+export type TDecideServiceInquiryOfferResult = FunctionReturnType<
+  typeof api.service_inquiries.decideServiceInquiryOffer
+>;
 export type TCloseServiceInquiryArgs = FunctionArgs<
   typeof api.service_inquiries.closeServiceInquiry
 >;

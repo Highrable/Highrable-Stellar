@@ -19,6 +19,10 @@ export function useInquiryOffer(
   updateStatus: (status: Snapshot["status"]) => void,
 ): {
   panel: OfferPanelState;
+  /** True once the offer has been read, even if a later refresh failed. */
+  isLoaded: boolean;
+  /** The current version as last read. */
+  currentVersion: NonNullable<Snapshot["offer"]>["versions"][number] | undefined;
   refresh: () => Promise<Snapshot | null>;
   onDecide: TDecideServiceOffer;
 } {
@@ -40,7 +44,7 @@ export function useInquiryOffer(
       return result;
     } catch {
       if (attempt === generation.current) {
-        setSnapshot(null);
+        // Keep the last snapshot: an open revision draft is based on its version.
         setFailed(true);
       }
       return null;
@@ -95,5 +99,8 @@ export function useInquiryOffer(
             reviewWindowHours: terms.reviewWindowSeconds / 3600,
           })),
         };
-  return { panel, refresh, onDecide };
+  const currentVersion = snapshot?.offer?.versions.find(
+    ({ versionNumber }) => versionNumber === snapshot.offer?.currentVersion,
+  );
+  return { panel, isLoaded: snapshot !== null, currentVersion, refresh, onDecide };
 }

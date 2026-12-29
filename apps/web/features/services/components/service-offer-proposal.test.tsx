@@ -86,6 +86,39 @@ afterEach(() => {
 });
 
 describe("ServiceOfferProposal", () => {
+  it.each(["open", "offer_sent"] as const)(
+    "submits the displayed version for a %s inquiry",
+    async (status) => {
+      render(
+        <ServiceOfferProposal
+          inquiryId="inquiry-a"
+          sessionToken="token-a"
+          status={status}
+          currentVersion={{
+            versionNumber: 2,
+            proposedAt: NOW,
+            proposedByUserId: "freelancer" as never,
+            terms: {
+              scope: "Review all contracts",
+              deliverables: "A PDF report",
+              amount: "250.5",
+              assetContractId: USDC,
+              deliveryDeadlineAt: DEADLINE,
+              reviewWindowSeconds: 604800,
+            },
+          }}
+          onProposed={vi.fn()}
+        />,
+      );
+      fireEvent.click(button("Preview Offer"));
+      await send();
+      expect(sentArgs(0)).toMatchObject({
+        expectedVersion: 2,
+        terms: { scope: "Review all contracts", amount: "250.5" },
+      });
+    },
+  );
+
   it("sends the exact arguments, then replaces the form and reports the receipt once", async () => {
     const { onProposed } = renderProposal();
     expect(mocks.propose).not.toHaveBeenCalled();

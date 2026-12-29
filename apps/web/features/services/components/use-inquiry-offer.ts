@@ -118,9 +118,15 @@ export function useInquiryOffer(
             reviewWindowHours: terms.reviewWindowSeconds / 3600,
           })),
         };
-  return { panel, refresh, onDecide, reviewRequired };
   const currentVersion = snapshot?.offer?.versions.find(
     ({ versionNumber }) => versionNumber === snapshot.offer?.currentVersion,
   );
-  return { panel, isLoaded: snapshot !== null, currentVersion, refresh, onDecide };
+  return {
+    panel,
+    reviewRequired,
+    isLoaded: snapshot !== null,
+    currentVersion,
+    refresh,
+    onDecide,
+  };
 }

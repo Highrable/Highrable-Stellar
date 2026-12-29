@@ -109,15 +109,20 @@ export function normalizeServiceOfferTermsForReplay(terms: TServiceOfferTerms): 
 }
 
 export function serviceOfferTermsMatch(left: TServiceOfferTerms, right: TServiceOfferTerms) {
-  const normalizedLeft = normalizeServiceOfferTermsForReplay(left);
-  const normalizedRight = normalizeServiceOfferTermsForReplay(right);
+  return serviceOfferTermsMatchExactly(
+    normalizeServiceOfferTermsForReplay(left),
+    normalizeServiceOfferTermsForReplay(right),
+  );
+}
+
+export function serviceOfferTermsMatchExactly(left: TServiceOfferTerms, right: TServiceOfferTerms) {
   return (
-    normalizedLeft.scope === normalizedRight.scope &&
-    normalizedLeft.deliverables === normalizedRight.deliverables &&
-    normalizedLeft.amount === normalizedRight.amount &&
-    normalizedLeft.assetContractId === normalizedRight.assetContractId &&
-    normalizedLeft.deliveryDeadlineAt === normalizedRight.deliveryDeadlineAt &&
-    normalizedLeft.reviewWindowSeconds === normalizedRight.reviewWindowSeconds
+    left.scope === right.scope &&
+    left.deliverables === right.deliverables &&
+    left.amount === right.amount &&
+    left.assetContractId === right.assetContractId &&
+    left.deliveryDeadlineAt === right.deliveryDeadlineAt &&
+    left.reviewWindowSeconds === right.reviewWindowSeconds
   );
 }
 

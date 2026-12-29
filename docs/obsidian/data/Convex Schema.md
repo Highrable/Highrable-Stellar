@@ -76,6 +76,8 @@ C10 adds `api.service_inquiries.decideServiceInquiryOffer({ inquiryId, offerId, 
 
 Sprint 2 Deliverable 3 C05 adds `api.service_inquiries.getServiceInquiryOffer({ inquiryId, sessionToken })`, backed by one internal read using the existing `users.by_walletAddress`, `serviceOffers.by_inquiryId`, and `serviceOfferVersions.by_offerId_versionNumber` indexes. It checks the stored inquiry participant and linked listing before returning `{ status, offer }`. A missing offer is `offer: null`; otherwise the response includes `offerId`, `currentVersion`, optional `acceptedVersion`, and version projections sorted by numeric version number. Projections expose exact terms, proposer ID/time, and decision status/actor/time, but exclude `proposalOperationId`, decision operation ID, and Convex storage metadata. A missing current-version row is a read error. This adds no schema, index, or migration.
 
+C15 reads the canonical offer through `serviceOffers.by_inquiryId` and its exact accepted snapshot through `serviceOfferVersions.by_offerId_versionNumber`. The guard uses the existing `serviceOfferTermsValidator` and checks `currentVersion`, `acceptedVersion`, the stored proposer, and the stored client decision against the inquiry graph. The returned amount is the canonical decimal string from the stored terms. The existing tables and indexes support the guard without a migration.
+
 ## Common schema conventions
 
 - Wallets are generally stored as normalized strings; wallet type is often optional for legacy-compatible records.

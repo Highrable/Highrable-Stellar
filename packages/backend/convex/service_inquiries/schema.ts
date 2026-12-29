@@ -14,6 +14,17 @@ export const serviceInquiryStatusValidator = serviceInquiryStatusEnum.validator;
 
 export type TServiceInquiryStatus = Infer<typeof serviceInquiryStatusValidator>;
 
+export const serviceOfferTermsValidator = v.object({
+  scope: v.string(),
+  deliverables: v.string(),
+  amount: v.string(),
+  assetContractId: v.string(),
+  deliveryDeadlineAt: v.number(),
+  reviewWindowSeconds: v.number(),
+});
+
+export type TServiceOfferTerms = Infer<typeof serviceOfferTermsValidator>;
+
 export default defineTable({
   listingId: v.id("serviceListings"),
   clientId: v.id("users"),
@@ -30,14 +41,7 @@ export const serviceOffers = defineTable({
 export const serviceOfferVersions = defineTable({
   offerId: v.id("serviceOffers"),
   versionNumber: v.number(),
-  terms: v.object({
-    scope: v.string(),
-    deliverables: v.string(),
-    amount: v.string(),
-    assetContractId: v.string(),
-    deliveryDeadlineAt: v.number(),
-    reviewWindowSeconds: v.number(),
-  }),
+  terms: serviceOfferTermsValidator,
   proposedByUserId: v.id("users"),
   proposedAt: v.number(),
   proposalOperationId: v.string(),

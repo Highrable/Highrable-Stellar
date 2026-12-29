@@ -207,3 +207,117 @@ export const proposeServiceInquiryOffer = mutation({
     };
   },
 });
+
+export const decideServiceInquiryOffer = mutation({
+  args: {
+    inquiryId: v.string(),
+    offerId: v.string(),
+    sessionToken: v.string(),
+    operationId: v.string(),
+    expectedVersion: v.number(),
+    decision: v.union(v.literal("accepted"), v.literal("declined")),
+  },
+  returns: v.object({
+    inquiryId: v.id("serviceInquiries"),
+    offerId: v.id("serviceOffers"),
+    versionNumber: v.number(),
+    decision: v.union(v.literal("accepted"), v.literal("declined")),
+    decidedAt: v.number(),
+    status: v.union(v.literal("accepted"), v.literal("open")),
+  }),
+  handler: async (ctx, args) => {
+    const walletAddress = await requireVerifiedWallet(args.sessionToken);
+    const user = await findUserByWallet(ctx, sanitizeUserWalletAddress(walletAddress));
+    if (!user) throw new ForbiddenError("A valid Highrable session is required.");
+
+    const participant = await findServiceInquiryParticipant(ctx, args.inquiryId, user._id);
+    if (!participant) throw new NotFoundError("Service inquiry not found.");
+    const { inquiry } = participant;
+
+    const listing = await ctx.db.get(inquiry.listingId);
+    if (!listing) throw new NotFoundError("Service inquiry not found.");
+
+    const offerId = ctx.db.normalizeId("serviceOffers", args.offerId);
+    const offer = offerId ? await ctx.db.get(offerId) : null;
+    if (!offer || offer.inquiryId !== inquiry._id) {
+      throw new NotFoundError("Service inquiry not found.");
+    }
+
+    if (participant.role !== "client") {
+      throw new ForbiddenError("Only the assigned client can decide an offer.");
+    }
+
+    const operationId = args.operationId.trim();
+    if (!operationId) throw new BadRequestError("Operation ID is required.");
+    if (!Number.isSafeInteger(args.expectedVersion) || args.expectedVersion <= 0) {
+      throw new BadRequestError("A positive safe-integer offer version is required.");
+    }
+
+    const previousDecision = await ctx.db
+      .query("serviceOfferVersions")
+      .withIndex("by_offerId_decisionOperationId", (q) =>
+        q.eq("offerId", offer._id).eq("decision.operationId", operationId),
+      )
+      .unique();
+    if (previousDecision) {
+      const storedDecision = previousDecision.decision;
+      if (
+        storedDecision?.decidedByUserId === user._id &&
+        previousDecision.versionNumber === args.expectedVersion &&
+        storedDecision.status === args.decision
+      ) {
+        return {
+          inquiryId: inquiry._id,
+          offerId: offer._id,
+          versionNumber: previousDecision.versionNumber,
+          decision: storedDecision.status,
+          decidedAt: storedDecision.decidedAt,
+          status: storedDecision.status === "accepted" ? ("accepted" as const) : ("open" as const),
+        };
+      }
+      throw new ConflictError("The decision operation ID was already used with different data.");
+    }
+
+    if (args.expectedVersion !== offer.currentVersion) {
+      throw new ConflictError("The service offer version changed. Refresh before deciding.");
+    }
+    if (inquiry.status !== "offer_sent") {
+      throw new BadRequestError("Only a pending offer can be decided.");
+    }
+
+    const currentVersion = await ctx.db
+      .query("serviceOfferVersions")
+      .withIndex("by_offerId_versionNumber", (q) =>
+        q.eq("offerId", offer._id).eq("versionNumber", offer.currentVersion),
+      )
+      .unique();
+    if (!currentVersion || currentVersion.decision !== undefined) {
+      throw new ConflictError("The current service offer version is no longer pending.");
+    }
+
+    const decidedAt = Date.now();
+    await ctx.db.patch(currentVersion._id, {
+      decision: {
+        status: args.decision,
+        decidedByUserId: user._id,
+        decidedAt,
+        operationId,
+      },
+    });
+
+    const status = args.decision === "accepted" ? ("accepted" as const) : ("open" as const);
+    if (args.decision === "accepted") {
+      await ctx.db.patch(offer._id, { acceptedVersion: currentVersion.versionNumber });
+    }
+    await ctx.db.patch(inquiry._id, { status });
+
+    return {
+      inquiryId: inquiry._id,
+      offerId: offer._id,
+      versionNumber: currentVersion.versionNumber,
+      decision: args.decision,
+      decidedAt,
+      status,
+    };
+  },
+});

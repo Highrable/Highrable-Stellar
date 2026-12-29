@@ -30,11 +30,18 @@ export type TServiceInquiryState =
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
       readonly onRefreshOffer?: () => void;
+      readonly reviewRequired?: boolean;
+      /** Disables "Refresh offer". */
+      readonly refreshBlocked?: boolean;
       readonly offer?: OfferPanelState;
       /** Accepts or declines the current offer; offered only to the client. */
       readonly onDecideOffer?: TDecideServiceOffer;
+      /** The freelancer's offer actions, shown inside the offer panel. */
+      readonly offerControls?: ReactNode;
       /** Closes an open inquiry; resolves only after Convex confirms it. */
       readonly onClose?: () => Promise<void>;
+      /** Disables "Close discussion". */
+      readonly closeBlocked?: boolean;
     };
 
 export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryState }) {
@@ -96,7 +103,7 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
               {status.label}
             </StatusBadge>
             {state.status === "open" && state.onClose ? (
-              <ServiceInquiryCloseAction onClose={state.onClose} />
+              <ServiceInquiryCloseAction onClose={state.onClose} disabled={state.closeBlocked} />
             ) : null}
           </div>
         </div>
@@ -112,13 +119,17 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
         </p>
       </header>
       {state.onRefreshOffer && (
-        <Button type="button" onClick={state.onRefreshOffer}>
+        <Button type="button" disabled={state.refreshBlocked} onClick={state.onRefreshOffer}>
           Refresh offer
         </Button>
+      )}
+      {state.reviewRequired && (
+        <p role="status">The offer changed. Review the latest terms before making a decision.</p>
       )}
       {state.offer && (
         <ServiceOfferPanel
           state={state.offer}
+          controls={state.offerControls}
           onDecide={
             state.role === "client" && state.status === "offer_sent"
               ? state.onDecideOffer

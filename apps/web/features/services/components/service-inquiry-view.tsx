@@ -29,6 +29,7 @@ export type TServiceInquiryState =
       readonly listingTitle: string;
       readonly status: keyof typeof INQUIRY_STATUS;
       readonly discussion: ReactNode;
+      readonly onRefreshOffer?: () => void;
       readonly offer?: OfferPanelState;
       /** Accepts or declines the current offer; offered only to the client. */
       readonly onDecideOffer?: TDecideServiceOffer;
@@ -110,6 +111,11 @@ export function ServiceInquiryView({ state }: { readonly state: TServiceInquiryS
           {state.role === "client" ? "You’re the client" : "You’re the freelancer"}
         </p>
       </header>
+      {state.onRefreshOffer && (
+        <Button type="button" onClick={state.onRefreshOffer}>
+          Refresh offer
+        </Button>
+      )}
       {state.offer && (
         <ServiceOfferPanel
           state={state.offer}

@@ -1,3 +1,13 @@
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
+import {
+  normalizeWalletAddress,
+  optionalNonEmptyString,
+  requireNonEmptyString,
+} from "../_shared/input";
+import { createSystemMessageForEvent } from "../conversations/helpers";
+import { getJobType } from "../jobs/helpers";
+import { ACTIVE_DISPUTE_STATUSES } from "./schema";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { TWalletType } from "../users/schema";
@@ -8,16 +18,6 @@ import type {
   TDisputeReasonCategory,
   TDisputeStatus,
 } from "./schema";
-
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
-import {
-  normalizeWalletAddress,
-  optionalNonEmptyString,
-  requireNonEmptyString,
-} from "../_shared/input";
-import { createSystemMessageForEvent } from "../conversations/helpers";
-import { getJobType } from "../jobs/helpers";
-import { ACTIVE_DISPUTE_STATUSES } from "./schema";
 
 const MAX_TITLE_LENGTH = 160;
 const MAX_DESCRIPTION_LENGTH = 10_000;

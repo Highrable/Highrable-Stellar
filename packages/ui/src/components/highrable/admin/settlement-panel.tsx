@@ -22,8 +22,6 @@
 
 import { useId, useState } from "react";
 
-import type { ReactNode } from "react";
-
 import { Button } from "../../ui/button";
 import { Card } from "../core/card";
 import { Field } from "../core/field";
@@ -32,6 +30,8 @@ import { Notice } from "../core/notice";
 import { ChoiceCard } from "../forms/choice-card";
 import { TextArea } from "../forms/text-input";
 import { ConfirmDialog } from "../modals/confirm-dialog";
+
+import type { ReactNode } from "react";
 
 type TOutcome = "refund" | "pay" | "split";
 

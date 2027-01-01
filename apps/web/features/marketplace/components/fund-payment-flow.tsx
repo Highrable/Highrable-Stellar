@@ -20,13 +20,13 @@ import { Notice } from "@repo/ui/components/highrable/core/notice";
 import { FundPaymentModal } from "@repo/ui/components/highrable/modals/fund-payment-modal";
 import { useState } from "react";
 
+import { PROGRESS_LABELS } from "./escrow-action-progress";
+
 import type { TStablecoinReadinessResult } from "@/core/stellar/hooks/use-stablecoin-readiness";
 import type { TMarketplaceEscrowProgress } from "@/features/marketplace/types";
 import type { TFundPhase } from "@repo/ui/components/highrable/modals/fund-payment-modal";
 import type { ITransactionStep } from "@repo/ui/components/highrable/modals/transaction-progress";
 import type { ReactNode } from "react";
-
-import { PROGRESS_LABELS } from "./escrow-action-progress";
 
 export type TFundStage = "create" | "lock";
 

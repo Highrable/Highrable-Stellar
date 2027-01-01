@@ -13,7 +13,6 @@ import "@repo/ui/globals.css";
 import localFont from "next/font/local";
 
 import type { Metadata } from "next";
-
 import "./globals.css";
 
 // App-wide fonts. The variables feed --hr-font-sans / --hr-font-mono in @repo/ui tokens.css.

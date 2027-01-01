@@ -16,8 +16,6 @@ const SUPPORTED_EXTENSIONS = new Set([
   ".scss",
   ".ts",
   ".tsx",
-  ".yml",
-  ".yaml",
 ]);
 const IGNORED_PATH_PREFIXES = [
   ".agents/skills/",

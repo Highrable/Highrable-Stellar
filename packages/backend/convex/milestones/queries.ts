@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 
-import type { TMilestoneStatus } from "./schema";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
 import { deriveMilestoneApplicationGate, getMilestoneOrThrow } from "./helpers";
+
+import type { TMilestoneStatus } from "./schema";
 
 type TMilestoneCountsByStatus = Record<TMilestoneStatus, number>;
 

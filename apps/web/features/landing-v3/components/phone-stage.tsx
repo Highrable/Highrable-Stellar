@@ -5,10 +5,10 @@ import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import React from "react";
 
-import type { ReactNode } from "react";
-
 import styles from "../landing-v3.module.css";
 import { PhoneFrame } from "./phone-frame";
+
+import type { ReactNode } from "react";
 
 export const STAGE_EASE = [0.2, 0.8, 0.2, 1] as const;
 /**

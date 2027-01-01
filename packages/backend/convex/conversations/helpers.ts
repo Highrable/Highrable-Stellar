@@ -1,3 +1,8 @@
+import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
+import { normalizeWalletAddress, optionalNonEmptyString } from "../_shared/input";
+import { verifyToken } from "../newsfeed/auth";
+import { findServiceInquiryParticipant } from "../service_inquiries/helpers";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { TWalletType } from "../users/schema";
@@ -9,11 +14,6 @@ import type {
   TMessageSenderRole,
   TSystemMessageParentArgument,
 } from "./schema";
-
-import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
-import { normalizeWalletAddress, optionalNonEmptyString } from "../_shared/input";
-import { verifyToken } from "../newsfeed/auth";
-import { findServiceInquiryParticipant } from "../service_inquiries/helpers";
 
 const MAX_MESSAGE_BODY_LENGTH = 4000;
 const MAX_ATTACHMENTS_PER_MESSAGE = 10;

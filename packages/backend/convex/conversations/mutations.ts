@@ -1,7 +1,5 @@
 import { v } from "convex/values";
 
-import type { TWalletType } from "../users/schema";
-
 import { internalMutation, mutation } from "../_generated/server";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress } from "../_shared/input";
@@ -27,6 +25,8 @@ import {
   messageEventTypeValidator,
   systemMessageParentArgumentValidator,
 } from "./schema";
+
+import type { TWalletType } from "../users/schema";
 
 export const getOrCreateConversationForParent = mutation({
   args: {

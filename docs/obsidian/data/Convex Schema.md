@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -19,6 +19,8 @@ The authoritative schema entry point is `packages/backend/convex/schema.ts`, whi
 | `jobs` | `jobs/schema.ts` | Job/micro-gig or milestone-project parent, budget, asset, lifecycle, deadlines, revisions. |
 | `serviceListings` | `service_listings/schema.ts` | Freelancer service listing content, category, owner, draft/published state, and publication timestamps. |
 | `serviceInquiries` | `service_inquiries/schema.ts` | One inquiry per listing and client, with user-ID participant links and an inquiry status. |
+| `serviceOffers` | `service_inquiries/schema.ts` | Inquiry link, current version number, and optional accepted version number. |
+| `serviceOfferVersions` | `service_inquiries/schema.ts` | Numbered terms snapshots with proposal metadata and an optional decision. |
 | `milestones` | `milestones/schema.ts` | Ordered project phases, assignment, escrow, deadline, continuation, and revision state. |
 | `applications` | `applications/schema.ts` | Freelancer proposals for jobs/milestones. |
 | `escrows` | `escrows/schema.ts` | Convex mirror of Soroban escrow plus transaction and sync metadata. |
@@ -59,6 +61,22 @@ The existing schema makes `publishedAt` optional. C07 sets it to the server time
 `closeServiceInquiry` takes the inquiry ID as a string, normalizes it against `serviceInquiries`, verifies the signed session and resolves the stored user, then authorizes the stored client or freelancer. It atomically stores `closed` and sets an existing canonical conversation to `locked`; it does not create a missing thread. Invalid, missing and unrelated IDs share `NOT_FOUND`; unusable sessions return `FORBIDDEN`; offer states return `BAD_REQUEST`. The shared provisioning helper creates closed-inquiry conversations as locked and preserves that lock on reuse. C12 changes no schema fields or indexes.
 
 The shared stored parent validator for `conversations` and `messages` accepts `service_inquiry`. Both tables use the inquiry ID in the existing string `parentId` field. The `conversations.by_parent` index still looks up threads by `(parentType, parentId)`. C06 owns inquiry participant authorization for the chat functions.
+
+Sprint 2 Deliverable 3 C01 adds two tables to the composed schema. `serviceOffers` stores `inquiryId: Id<"serviceInquiries">`, `currentVersion`, and optional `acceptedVersion`. `by_inquiryId` looks up the offer for an inquiry. The inquiry supplies the listing and participant IDs. The new tables are additive, and existing inquiries require no backfill.
+
+`serviceOfferVersions` stores `offerId: Id<"serviceOffers">`, a numeric `versionNumber` that starts at 1, and a `terms` snapshot. `by_offerId_versionNumber` supports ordered history and exact-version lookup; `by_offerId_proposalOperationId` supports retries by any historical proposal operation without scanning version history. Convex backfills the new index from existing version rows; no data migration is needed. Terms contain plain-text `scope` and `deliverables`, `amount` as a decimal string in human units, `assetContractId` as a string, `deliveryDeadlineAt` in Unix milliseconds, and `reviewWindowSeconds` in whole seconds. The amount and time conventions use the proposed kickoff defaults. UTC is proposed for future confirmation displays.
+
+The additive `by_offerId_decisionOperationId` index uses `(offerId, decision.operationId)` for historical client-decision retries. Convex backfills it from existing version decisions; no duplicated top-level operation field or data migration is required.
+
+Each version stores `proposedByUserId`, `proposedAt`, and `proposalOperationId`. A version's optional `decision` stores `status` (`accepted` or `declined`), `decidedByUserId`, `decidedAt`, and `operationId`. Actor IDs reference `users`, and actor timestamps use Unix milliseconds. The shared `serviceOfferTermsValidator` validates terms in both storage and the proposal API.
+
+Sprint 2 Deliverable 3 C06 adds the first version through `api.service_inquiries.proposeServiceInquiryOffer({ inquiryId, sessionToken, operationId, terms })`. C09 adds optional `expectedVersion` and widens the receipt `versionNumber` to `number` through the inferred Convex API types. A first proposal omits `expectedVersion`; later proposals must supply the current positive safe-integer version. The verified stored freelancer and linked listing are checked before offer lookup or replay. A new version is appended under the same offer when an `offer_sent` inquiry has a pending current version, or an `open` inquiry has a declined current version. The mutation atomically advances `currentVersion` and restores `offer_sent`, preserving prior terms and decisions. Historical retries use `by_offerId_proposalOperationId`; matching proposer, normalized terms, and the expectation derived from the saved version return the original receipt before status or terms validation. Changed retry payloads and stale or missing expectations conflict. Fresh writes to accepted or closed inquiries fail. All new versions reuse C06's terms validation and write only offer, version, and inquiry records. See [[data/State Machines]].
+
+C10 adds `api.service_inquiries.decideServiceInquiryOffer({ inquiryId, offerId, sessionToken, operationId, expectedVersion, decision })`; `@repo/convex-client` exports its inferred `TDecideServiceInquiryOfferArgs` and `TDecideServiceInquiryOfferResult`. A positive safe-integer expected version and nonblank trimmed operation ID are required. The mutation resolves the signed subject to the stored inquiry participant, verifies the linked listing and that the supplied offer belongs to the inquiry, then checks the stored client role and retry index. The stored freelancer receives `FORBIDDEN`; malformed, missing, unrelated, missing-listing, and cross-inquiry offer targets receive `NOT_FOUND`. Listing unpublication does not block decisions. Fresh writes require the pending current version of an `offer_sent` inquiry. Acceptance stores the decision actor, time, and operation ID, sets `acceptedVersion`, and moves the inquiry to `accepted`; decline stores the same audit fields and moves the inquiry to `open`. Exact historical retries return the original `{ inquiryId, offerId, versionNumber, decision, decidedAt, status }` receipt without writes, even after a newer version or closure. Changed retry payloads and stale expectations conflict. Successful decisions update only the inquiry, offer, and selected version.
+
+Sprint 2 Deliverable 3 C05 adds `api.service_inquiries.getServiceInquiryOffer({ inquiryId, sessionToken })`, backed by one internal read using the existing `users.by_walletAddress`, `serviceOffers.by_inquiryId`, and `serviceOfferVersions.by_offerId_versionNumber` indexes. It checks the stored inquiry participant and linked listing before returning `{ status, offer }`. A missing offer is `offer: null`; otherwise the response includes `offerId`, `currentVersion`, optional `acceptedVersion`, and version projections sorted by numeric version number. Projections expose exact terms, proposer ID/time, and decision status/actor/time, but exclude `proposalOperationId`, decision operation ID, and Convex storage metadata. A missing current-version row is a read error. This adds no schema, index, or migration.
+
+C15 reads the canonical offer through `serviceOffers.by_inquiryId` and its exact accepted snapshot through `serviceOfferVersions.by_offerId_versionNumber`. The guard uses the existing `serviceOfferTermsValidator` and checks `currentVersion`, `acceptedVersion`, the stored proposer, and the stored client decision against the inquiry graph. The returned amount is the canonical decimal string from the stored terms. The existing tables and indexes support the guard without a migration.
 
 ## Common schema conventions
 

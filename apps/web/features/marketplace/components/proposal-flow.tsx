@@ -31,9 +31,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { z } from "zod";
 
-import type { ReactNode } from "react";
-
 import { ShowcaseWorkSelector } from "./showcase-work-selector";
+
+import type { ReactNode } from "react";
 
 export const PROPOSAL_MIN = 10;
 export const PROPOSAL_MAX = 1000;

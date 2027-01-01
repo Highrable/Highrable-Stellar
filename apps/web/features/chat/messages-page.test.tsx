@@ -3,9 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { MessagesPage } from "./messages-page";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 const SESSION_A = "verified-session";
 const WALLET_A = "G" + "A".repeat(55);

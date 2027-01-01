@@ -1,9 +1,6 @@
 import { StatusText } from "@/features/common/components/status-text";
 import React from "react";
 
-import type { TDeadlineStatus } from "./lib";
-import type { TStatusTone } from "@/features/common/components/status-text";
-
 import {
   computeDeadlineStatus,
   formatDeadline,
@@ -11,6 +8,9 @@ import {
   getLocalTimezoneLabel,
   getRemainingTimeLabel,
 } from "./lib";
+
+import type { TDeadlineStatus } from "./lib";
+import type { TStatusTone } from "@/features/common/components/status-text";
 
 const STATUS_TONE: Record<TDeadlineStatus, TStatusTone> = {
   no_deadline: "neutral",

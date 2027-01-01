@@ -5,9 +5,9 @@ import { getFunctionName } from "convex/server";
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { CancelWorkButton } from "./cancel-work-button";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 let viewer = "GCLIENT";
 let data: Record<string, unknown> = {};

@@ -5,10 +5,10 @@ import { getFunctionName } from "convex/server";
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { TConvexId } from "@repo/convex-client";
-
 import { WorkAgreementSetupPanel } from "./components";
 import { describeRevisions } from "./lib/agreement-status";
+
+import type { TConvexId } from "@repo/convex-client";
 
 let viewer = "GCLIENT";
 let data: Record<string, unknown> = {};

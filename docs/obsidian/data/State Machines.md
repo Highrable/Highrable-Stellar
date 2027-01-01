@@ -2,7 +2,7 @@
 type: reference
 area: data
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -66,7 +66,28 @@ Each publication mutation checks ownership, reads status, and applies its transi
 
 ## Service inquiries
 
-Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The implemented write path creates new inquiries as `open`. Deliverable 2 C12 owns closure, and Deliverable 3 owns offer and acceptance transitions.
+Deliverable 2 C01 accepts `open`, `offer_sent`, `accepted`, and `closed` in storage. The request path creates inquiries as `open`, and Deliverable 2 C12 owns closure. Sprint 2 Deliverable 3 C01 adds offer and version storage; C06 adds the first signed proposal, C09 adds versioned revisions and declined-offer reproposals, and C10 adds signed client decisions:
+
+| Operation | Required actor/state | Stored result |
+| --- | --- | --- |
+| First proposal | Verified stored freelancer; `open` inquiry; no indexed offer; linked listing exists; valid terms and configured payment asset | Insert one offer with `currentVersion = 1`, insert version 1 with the verified freelancer and server timestamp, and set inquiry status to `offer_sent` in the same mutation. |
+| Exact proposal retry | Same stored freelancer, trimmed operation ID, normalized terms, and original expected version (omitted for version 1; prior version number for later versions) | Return that version's original `{ inquiryId, offerId, versionNumber, proposedAt, status: "offer_sent" }` receipt without a write, even if a newer version exists or current inquiry state/deadline/configuration has changed. |
+| Pending revision | Verified stored freelancer; `offer_sent` inquiry; current version is pending; `expectedVersion` equals `currentVersion`; valid terms | Append `currentVersion + 1` on the same offer, advance the offer pointer, and keep/set inquiry status to `offer_sent` atomically. Prior version terms and decision remain unchanged. |
+| Reproposal after decline | Verified stored freelancer; `open` inquiry; current version is declined; `expectedVersion` equals `currentVersion`; valid terms | Append `currentVersion + 1` on the same offer, advance the offer pointer, and set inquiry status to `offer_sent` atomically. The decline remains on its historical version. |
+| Client accepts current offer | Verified stored client; linked listing and offer belong to the inquiry; `offer_sent` inquiry; current version is pending; positive safe-integer `expectedVersion` equals `currentVersion`; nonblank trimmed operation ID | Store `accepted` with the stored client ID, timestamp, and operation ID on the current version; set `acceptedVersion` and inquiry status to `accepted` in the same mutation. Return the exact version and decision receipt. |
+| Client declines current offer | Same participant, linked-record, and current-pending checks as acceptance | Store `declined` with the stored client ID, timestamp, and operation ID on the current version; set inquiry status to `open` so C09 can append a reproposal. Return a receipt with `status: "open"`. |
+| Exact decision retry | Same stored client, offer, version, decision, and trimmed operation ID as a historical decision | Use `by_offerId_decisionOperationId` to return the original receipt without writes, including after a newer version or inquiry closure. |
+| Changed decision retry or stale version | Reused decision operation ID with changed version/decision, or a fresh decision whose expectation no longer matches the current offer | Reject with `CONFLICT`; preserve inquiry, offer, and versions. |
+| Unavailable or unrelated decision target | Missing inquiry/listing/offer, unrelated participant, or an offer ID belonging to another inquiry | Reject with `NOT_FOUND`; validate the linked listing and offer association before checking the client role or retry. |
+| Changed retry or stale/missing expectation | Existing offer with a reused operation ID and changed proposer, terms, or original expectation; or fresh proposal without the current positive safe-integer expectation | Reject with `CONFLICT`; preserve the existing offer, versions, and inquiry. |
+| Fresh write to accepted or closed inquiry | Verified stored freelancer; existing offer; expected version is current | Reject with `BAD_REQUEST`; preserve all records. |
+| First proposal with an expectation or on a non-open inquiry | Verified stored freelancer; no existing offer; `expectedVersion` is supplied or status is not `open` | Reject with `CONFLICT` for a supplied expectation or `BAD_REQUEST` for a non-open status; preserve all records. |
+
+C15 is a read-only check on the accepted state. When the inquiry is `accepted`, both offer pointers must equal the expected version. The indexed version must be proposed by the stored freelancer and accepted by the stored client, with all six terms matching exactly. The check returns the verified IDs, version number, and stored terms. An existing unpublished listing is eligible.
+
+C15 returns `BAD_REQUEST` for an expected version outside the positive safe integers, `NOT_FOUND` for missing or mismatched references (including the listing owner, version proposer, or accepting client), and `CONFLICT` for ineligible state, version pointer mismatches, or changed terms. Deliverable 4 owns deadline enforcement and current asset configuration checks.
+
+Client and unrelated users cannot propose; signed-session, stored freelancer, and linked-listing checks precede offer/history lookup and replay. Invalid sessions and the stored client receive `FORBIDDEN`, while unrelated or unavailable inquiry IDs return `NOT_FOUND`. Listing unpublication does not block an existing inquiry. Successful proposals do not modify conversation, escrow, or transaction records. Decisions use the same signed stored-user boundary for the client role; invalid sessions and the stored freelancer receive `FORBIDDEN`. The decision mutation checks the linked listing and exact offer/inquiry association before client authorization or retry lookup. Successful decisions do not modify conversation, escrow, or transaction records. C12 owns revision controls. See [[data/Convex Schema]].
 
 The signed-session `requestServiceListing` mutation requires an existing onboarded client and a published listing. It rejects self-requests and atomically returns the existing inquiry ID or inserts one row for the `(listingId, clientId)` pair. C08 also provisions or reuses the canonical inquiry conversation and its two participant rows in that mutation. A successful request is immediately visible in both participants' inboxes, and replay preserves the inquiry and conversation IDs. Publication is checked before the pair lookup. An existing inquiry and thread survive unpublish and are reused after republish. C05 adds private, read-only detail access for the stored client and freelancer in all four statuses; listing unpublication does not end participant access.
 

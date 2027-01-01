@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  ISettlementEligibilityDetail,
-  ISettlementEligibilityInput,
-} from "./settlement-validation";
-
 import {
   deriveSettlementEligibility,
   getResolutionShareDisplayValue,
@@ -12,6 +7,11 @@ import {
   resolveSettlementTerms,
   validateResolutionShare,
   validateSettlementTerms,
+} from "./settlement-validation";
+
+import type {
+  ISettlementEligibilityDetail,
+  ISettlementEligibilityInput,
 } from "./settlement-validation";
 
 const adminWallet = `G${"A".repeat(55)}`;

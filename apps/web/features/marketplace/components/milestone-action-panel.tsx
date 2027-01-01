@@ -32,14 +32,14 @@ import { Button } from "@repo/ui/components/ui/button";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 
-import type { TMilestoneApplicationGate } from "../types";
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { ReleasePaymentDialog } from "./release-payment-dialog";
 import { StatusBadge } from "./status-badge";
 import { TransactionStatusBanner } from "./transaction-status-banner";
 import { TrustSafetyNotice } from "./trust-safety-notice";
 import { TrustWarning } from "./trust-warning";
+
+import type { TMilestoneApplicationGate } from "../types";
+import type { TConvexDoc } from "@repo/convex-client";
 
 export function MilestoneActionPanel({
   job,

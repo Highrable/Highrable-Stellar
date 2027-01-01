@@ -18,11 +18,6 @@ import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 
-import type { TDisputeReasonCategory } from "../types";
-import type { TLocalMarkOutcome } from "./dispute-marking-status";
-import type { TParticipantMarkRecordingContext } from "./participant-marking";
-import type { TConvexId } from "@repo/convex-client";
-
 import { formatDisputeDate, getDisputeReasonLabel, isTerminalDisputeStatus } from "../lib";
 import { DisputeMarkingStatus, getDisputeMarkingPresentation } from "./dispute-marking-status";
 import { DisputeParticipantActions } from "./dispute-participant-actions";
@@ -33,6 +28,11 @@ import {
   getParticipantTransactionHash,
   isParticipantOutcomeUncertain,
 } from "./participant-marking";
+
+import type { TDisputeReasonCategory } from "../types";
+import type { TLocalMarkOutcome } from "./dispute-marking-status";
+import type { TParticipantMarkRecordingContext } from "./participant-marking";
+import type { TConvexId } from "@repo/convex-client";
 
 function createClientRequestId(escrowId: string): string {
   const uniqueId =

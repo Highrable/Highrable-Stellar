@@ -6,9 +6,9 @@
  * Work, payment and admin pages never use it.
  */
 
-import type { ComponentProps } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ComponentProps } from "react";
 
 export function SocialSurface({ className, ...props }: ComponentProps<"div">) {
   return <div data-surface="social" className={cn("hr-social", className)} {...props} />;

@@ -5,9 +5,9 @@ import { Button } from "@repo/ui/components/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { useMemo, useState } from "react";
 
-import type { IHighrableDebuggerState } from "./debugger.types";
-
 import { useHighrableDebuggerState } from "./use-highrable-debugger-state";
+
+import type { IHighrableDebuggerState } from "./debugger.types";
 
 type TDebuggerRowValue = string | number | boolean | null | undefined;
 

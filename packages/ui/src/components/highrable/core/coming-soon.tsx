@@ -10,11 +10,11 @@
 
 import { CheckCircle2 } from "lucide-react";
 
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { EmptyState } from "./empty-state";
+
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface IComingSoonProps {
   readonly icon: LucideIcon;

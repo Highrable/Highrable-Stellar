@@ -1,5 +1,3 @@
-import type { IWaitlistConfirmationEmailProps } from "./types";
-
 import {
   buildBodyText,
   buildEyebrow,
@@ -13,6 +11,8 @@ import {
 } from "./components";
 import { buildEmailLayout } from "./layout";
 import { EMAIL_COLORS, EMAIL_SOCIAL_LINKS } from "./tokens";
+
+import type { IWaitlistConfirmationEmailProps } from "./types";
 
 function resolveLogoUrl(siteUrl: string): string {
   return `${siteUrl.replace(/\/+$/, "")}/logo/highrable-icon.jpg`;

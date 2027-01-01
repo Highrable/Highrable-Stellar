@@ -1,10 +1,10 @@
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress, requireNonEmptyString } from "../_shared/input";
 import { getJobType } from "../jobs/helpers";
 import { assertMilestoneAcceptsApplications } from "../milestones/helpers";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 export function sanitizeApplicationWallet(walletAddress: string): string {
   return normalizeWalletAddress(walletAddress);

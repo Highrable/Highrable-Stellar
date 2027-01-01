@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { ForbiddenError } from "../_shared/errors";
 import { normalizeWalletAddress } from "../_shared/input";
@@ -17,6 +14,9 @@ import {
   getRevisionPolicyConfig,
   resolveRevisionParent,
 } from "./helpers";
+
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 type TRevisionDoc = Doc<"revisionRequests">;
 

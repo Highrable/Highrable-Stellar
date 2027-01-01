@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
 import { assertCanViewAttachment } from "../attachments/helpers";
@@ -15,6 +12,9 @@ import {
   withCancellationAttachments,
 } from "./helpers";
 import { cancellationParentTypeValidator } from "./schema";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 async function withEventAttachments(
   ctx: QueryCtx,

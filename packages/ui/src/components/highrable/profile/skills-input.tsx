@@ -11,10 +11,10 @@
 
 import { useState } from "react";
 
-import type { KeyboardEvent } from "react";
-
 import { cn } from "../../../lib/utils";
 import { TagChip } from "../social/tag-chip";
+
+import type { KeyboardEvent } from "react";
 
 interface ISkillsInputProps {
   readonly value: readonly string[];

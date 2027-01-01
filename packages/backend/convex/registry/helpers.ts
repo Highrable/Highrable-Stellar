@@ -1,6 +1,6 @@
-import type { QueryCtx } from "../_generated/server";
-
 import { normalizeWalletAddress } from "../_shared/input";
+
+import type { QueryCtx } from "../_generated/server";
 
 const CONTRACT_ID_PATTERN = /^C[A-Z2-7]{55}$/;
 

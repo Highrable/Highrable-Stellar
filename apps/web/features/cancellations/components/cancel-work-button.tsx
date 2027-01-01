@@ -25,8 +25,6 @@ import { ArrowUpRight, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import React from "react";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { useCancellationActions } from "../hooks/use-cancellation-actions";
 import {
   CancellationAgreementContext,
@@ -35,6 +33,8 @@ import {
   FreelancerCancellationResponsePanel,
 } from "./cancellation-panels";
 import { CancellationStatusBadge } from "./cancellation-status-badge";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 type TCancellationParentType = "micro_gig" | "milestone" | "escrow" | "job";
 type TCancellationReasonCategory =

@@ -28,9 +28,6 @@
 
 import { AlertTriangle, Check } from "lucide-react";
 
-import type { ITransactionStep } from "./transaction-progress";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
 import { MoneySummary } from "../core/money-summary";
@@ -38,6 +35,9 @@ import { Notice } from "../core/notice";
 import { Outcome } from "../core/outcome";
 import { Modal } from "./modal";
 import { TransactionProgress } from "./transaction-progress";
+
+import type { ITransactionStep } from "./transaction-progress";
+import type { ReactNode } from "react";
 
 export type TFundPhase = "review" | "top-up" | "signing" | "funded" | "failed";
 

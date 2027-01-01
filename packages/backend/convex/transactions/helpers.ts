@@ -1,11 +1,11 @@
-import type { QueryCtx } from "../_generated/server";
-
 import { BadRequestError, NotFoundError } from "../_shared/errors";
 import {
   normalizeWalletAddress,
   optionalNonEmptyString,
   requireNonEmptyString,
 } from "../_shared/input";
+
+import type { QueryCtx } from "../_generated/server";
 
 export function sanitizeTransactionWallet(walletAddress: string): string {
   return normalizeWalletAddress(walletAddress);

@@ -7,10 +7,10 @@
  * show in small danger text under the action via `error`.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Avatar } from "./avatar";
+
+import type { ReactNode } from "react";
 
 export interface IPersonSummary {
   readonly name: string;

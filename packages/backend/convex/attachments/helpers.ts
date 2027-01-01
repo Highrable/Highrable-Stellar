@@ -1,3 +1,17 @@
+import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
+import {
+  normalizeWalletAddress,
+  optionalNonEmptyString,
+  requireNonEmptyString,
+} from "../_shared/input";
+import {
+  assertCurrentDisputeAccess,
+  isActiveDisputeStatus,
+  resolveCurrentDisputeWork,
+} from "../disputes/helpers";
+import { ACTIVE_DISPUTE_STATUSES } from "../disputes/schema";
+import { verifyToken } from "../newsfeed/auth";
+
 import type { Id } from "../_generated/dataModel";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -12,20 +26,6 @@ import type {
   TAttachmentViewerRole,
   TAttachmentVisibility,
 } from "./schema";
-
-import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
-import {
-  normalizeWalletAddress,
-  optionalNonEmptyString,
-  requireNonEmptyString,
-} from "../_shared/input";
-import {
-  assertCurrentDisputeAccess,
-  isActiveDisputeStatus,
-  resolveCurrentDisputeWork,
-} from "../disputes/helpers";
-import { ACTIVE_DISPUTE_STATUSES } from "../disputes/schema";
-import { verifyToken } from "../newsfeed/auth";
 
 const MB = 1024 * 1024;
 const MAX_IMAGE_BYTES = 10 * MB;

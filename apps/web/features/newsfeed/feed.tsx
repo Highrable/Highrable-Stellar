@@ -13,14 +13,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { FunctionReturnType } from "convex/server";
-import type { FormEvent, ReactNode } from "react";
-
 import { MediaSkeleton, PostListSkeleton, ThreadSkeleton } from "./loading-skeletons";
 import { readMedia, uploadMedia } from "./media-client";
 import { ReactionImage, ReactionPicker, type ReactionKind } from "./reaction-picker";
 import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
+
+import type { FunctionReturnType } from "convex/server";
+import type { FormEvent, ReactNode } from "react";
 
 const Composer = dynamic(() => import("./composer").then((module) => module.Composer));
 type Post = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.post>>;

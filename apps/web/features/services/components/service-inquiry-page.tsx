@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { getServiceListingErrorCode } from "../lib/listing-fields";
 import { ServiceInquiryView, type TServiceInquiryState } from "./service-inquiry-view";
+import { ServiceOfferControls } from "./service-offer-controls";
+import { useInquiryOffer } from "./use-inquiry-offer";
 
 type Props = Pick<TGetServiceInquiryDetailArgs, "inquiryId">;
 type TReadyInquiry = Extract<TServiceInquiryState, { kind: "ready" }>;
@@ -64,6 +66,19 @@ function InquiryDetail({
   const closeInquiry = useMutation(api.service_inquiries.closeServiceInquiry);
   const [state, setState] = useState<TDetailState>({ kind: "loading" });
 
+  const updateStatus = useCallback((status: TReadyInquiry["status"]) => {
+    setState((previous) =>
+      previous.kind === "ready" && previous.status !== status ? { ...previous, status } : previous,
+    );
+  }, []);
+  const offer = useInquiryOffer(inquiryId, sessionToken, state.kind === "ready", updateStatus);
+
+  const [sending, setSending] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [confirmedVersion, setConfirmedVersion] = useState(0);
+  // A confirmed offer that hasn't been read back: the status shown here is out of date.
+  const awaitingSync = confirmedVersion > (offer.currentVersion?.versionNumber ?? 0);
+
   useEffect(() => {
     let current = true;
     function finish(state: TDetailState) {
@@ -97,11 +112,17 @@ function InquiryDetail({
   // close action. Wallet, route and session changes remount this component, so a late
   // result from an earlier scope only updates the unmounted instance.
   const close = useCallback(async () => {
-    const result = await closeInquiry({ inquiryId, sessionToken });
-    setState((previous) =>
-      previous.kind === "ready" ? { ...previous, status: result.status } : previous,
-    );
-  }, [closeInquiry, inquiryId, sessionToken]);
+    setClosing(true);
+    try {
+      const result = await closeInquiry({ inquiryId, sessionToken });
+      setState((previous) =>
+        previous.kind === "ready" ? { ...previous, status: result.status } : previous,
+      );
+      await offer.refresh();
+    } finally {
+      setClosing(false);
+    }
+  }, [offer.refresh, closeInquiry, inquiryId, sessionToken]);
 
   if (state.kind !== "ready") return <ServiceInquiryView state={state} />;
   return (
@@ -115,7 +136,32 @@ function InquiryDetail({
             readOnly={state.status === "closed"}
           />
         ),
+        offer: offer.panel,
+        reviewRequired: offer.reviewRequired,
+        onDecideOffer: offer.onDecide,
+        offerControls:
+          state.role === "freelancer" ? (
+            <ServiceOfferControls
+              inquiryId={inquiryId}
+              sessionToken={sessionToken}
+              status={state.status}
+              isLoaded={offer.isLoaded}
+              currentVersion={offer.currentVersion}
+              confirmedVersion={confirmedVersion}
+              disabled={closing}
+              onSendingChange={setSending}
+              onRejected={() => void offer.refresh()}
+              onProposed={({ versionNumber }) => {
+                // Only the version: a replayed receipt's status can be out of date.
+                setConfirmedVersion(versionNumber);
+                void offer.refresh();
+              }}
+            />
+          ) : undefined,
+        onRefreshOffer: offer.refresh,
+        refreshBlocked: sending,
         onClose: close,
+        closeBlocked: sending || awaitingSync,
       }}
     />
   );

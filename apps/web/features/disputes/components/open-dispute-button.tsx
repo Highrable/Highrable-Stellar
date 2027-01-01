@@ -3,10 +3,10 @@
 import { Button } from "@repo/ui/components/ui/button";
 import { useState } from "react";
 
+import { OpenDisputeDialog } from "./open-dispute-dialog";
+
 import type { TDisputeParentType } from "../types";
 import type { TConvexDoc } from "@repo/convex-client";
-
-import { OpenDisputeDialog } from "./open-dispute-dialog";
 
 export function OpenDisputeButton({
   job,

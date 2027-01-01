@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 
-import type { Doc } from "./_generated/dataModel";
-
 import { query } from "./_generated/server";
 import { requireNonEmptyString } from "./_shared/input";
 import { findUserByWallet } from "./users/helpers";
+
+import type { Doc } from "./_generated/dataModel";
 
 type TProofStatus =
   | "escrow_created"

@@ -10,12 +10,12 @@
 
 import { CheckCircle2, MapPin } from "lucide-react";
 
-import type { IProfileLink } from "./link-list";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Avatar } from "../social/avatar";
 import { LinkList } from "./link-list";
+
+import type { IProfileLink } from "./link-list";
+import type { ReactNode } from "react";
 
 interface IProfileHeaderProps {
   readonly name: string;

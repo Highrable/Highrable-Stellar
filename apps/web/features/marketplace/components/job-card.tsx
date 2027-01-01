@@ -11,10 +11,10 @@ import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import React from "react";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { JobSafetyBadge } from "./job-safety-badge";
 import { StatusBadge } from "./status-badge";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 export function JobCard({
   job,

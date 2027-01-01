@@ -1,6 +1,6 @@
-import type { IEmailSocialLink, IInfoCardField } from "./types";
-
 import { EMAIL_COLORS, EMAIL_FONTS, EMAIL_RADIUS } from "./tokens";
+
+import type { IEmailSocialLink, IInfoCardField } from "./types";
 
 // Using table-based layout for all components to ensure maximum compatibility
 // across email clients (Outlook, Gmail, Apple Mail, etc.).

@@ -1,4 +1,5 @@
 import { getFunctionName, type FunctionReference } from "convex/server";
+import { ConvexError } from "convex/values";
 import { useSyncExternalStore } from "react";
 import { vi } from "vitest";
 
@@ -11,6 +12,7 @@ import { vi } from "vitest";
 export const LISTING_ID = "listing-logo";
 export const INQUIRY_ID = "inquiry-logo";
 export const CONVERSATION_ID = "conversation-logo";
+export const OFFER_ID = "offer-logo";
 export const LISTING_TITLE = "Logo refresh";
 
 export const CLIENT = { wallet: "G" + "C".repeat(55), token: "client-session", name: "Cleo" };
@@ -38,12 +40,30 @@ type TMessage = {
   replyToMessageId?: string;
 };
 
+type TOfferTerms = {
+  scope: string;
+  deliverables: string;
+  amount: string;
+  assetContractId: string;
+  deliveryDeadlineAt: number;
+  reviewWindowSeconds: number;
+};
+type TOfferVersion = {
+  versionNumber: number;
+  terms: TOfferTerms;
+  proposedByUserId: string;
+  proposedAt: number;
+  operationId: string;
+  decision?: { status: "accepted" | "declined" };
+};
+
 const PARTICIPANTS: readonly TAccount[] = [CLIENT, FREELANCER];
 const FIRST_MESSAGE_AT = new Date(2026, 0, 5, 9).getTime();
 
 let requested = false;
 let closed = false;
 let messages: readonly TMessage[] = [];
+let offerVersions: readonly TOfferVersion[] = [];
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -67,6 +87,37 @@ function requireOpenThread(args: TArgs) {
   const account = requireParticipant(args);
   if (closed) throw new Error("Private backend detail: thread locked");
   return account;
+}
+
+function inquiryStatus() {
+  if (closed) return "closed";
+  const current = offerVersions.at(-1);
+  if (!current || current.decision?.status === "declined") return "open";
+  return current.decision ? "accepted" : "offer_sent";
+}
+
+function addOfferVersion(terms: TOfferTerms, operationId: string) {
+  const added: TOfferVersion = {
+    versionNumber: offerVersions.length + 1,
+    terms,
+    proposedByUserId: "user-freelancer",
+    proposedAt: FIRST_MESSAGE_AT,
+    operationId,
+  };
+  commit(() => {
+    offerVersions = [...offerVersions, added];
+  });
+  return added;
+}
+
+function offerReceipt({ versionNumber, proposedAt }: TOfferVersion) {
+  return {
+    inquiryId: INQUIRY_ID,
+    offerId: OFFER_ID,
+    versionNumber,
+    proposedAt,
+    status: "offer_sent",
+  };
 }
 
 function conversation() {
@@ -113,6 +164,8 @@ function append(account: TAccount, body: string, replyToMessageId?: string) {
 export const calls = {
   request: vi.fn(async (_args: TArgs): Promise<string> => INQUIRY_ID),
   detail: vi.fn(async (_args: TArgs): Promise<unknown> => null),
+  offer: vi.fn(async (_args: TArgs): Promise<unknown> => null),
+  propose: vi.fn(async (_args: TArgs): Promise<unknown> => null),
   close: vi.fn(async (_args: TArgs): Promise<unknown> => null),
   open: vi.fn(async (_args: TArgs): Promise<string> => CONVERSATION_ID),
   send: vi.fn(async (_args: TArgs): Promise<string> => ""),
@@ -125,6 +178,9 @@ export const calls = {
 
 const functions: Record<string, (args: TArgs) => Promise<unknown>> = {
   "service_listings:requestServiceListing": calls.request,
+  "service_inquiries:getServiceInquiryOffer": calls.offer,
+  "service_inquiries:proposeServiceInquiryOffer": calls.propose,
+  "service_inquiries:decideServiceInquiryOffer": vi.fn(),
   "service_inquiries:getServiceInquiryDetail": calls.detail,
   "service_inquiries:closeServiceInquiry": calls.close,
   "conversations:getOrCreateConversationForParent": calls.open,
@@ -199,6 +255,7 @@ export function resetInquiryBackend() {
   requested = false;
   closed = false;
   messages = [];
+  offerVersions = [];
   for (const call of Object.values(calls)) call.mockReset();
   calls.request.mockImplementation(async (args) => {
     if (args.sessionToken !== CLIENT.token) throw new Error("Private backend detail: not a client");
@@ -213,11 +270,41 @@ export function resetInquiryBackend() {
     return {
       role: account === CLIENT ? "client" : "freelancer",
       listingTitle: LISTING_TITLE,
-      status: closed ? "closed" : "open",
+      status: inquiryStatus(),
     };
+  });
+  calls.offer.mockImplementation(async (args) => {
+    if (!participant(args.sessionToken) || !requested || args.inquiryId !== INQUIRY_ID) return null;
+    return {
+      status: inquiryStatus(),
+      offer: offerVersions.length
+        ? {
+            offerId: OFFER_ID,
+            currentVersion: offerVersions.length,
+            versions: offerVersions.map(({ operationId: _operationId, ...shown }) => shown),
+          }
+        : null,
+    };
+  });
+  calls.propose.mockImplementation(async (args) => {
+    if (requireParticipant(args) !== FREELANCER) {
+      throw new ConvexError({ code: "FORBIDDEN", message: "Private backend detail" });
+    }
+    const replayed = offerVersions.find(({ operationId }) => operationId === args.operationId);
+    if (replayed) return offerReceipt(replayed);
+    if (args.expectedVersion !== offerVersions.at(-1)?.versionNumber) {
+      throw new ConvexError({ code: "CONFLICT", message: "Private backend detail" });
+    }
+    if (closed || inquiryStatus() === "accepted") {
+      throw new ConvexError({ code: "BAD_REQUEST", message: "This inquiry can't take an offer." });
+    }
+    return offerReceipt(addOfferVersion(args.terms as TOfferTerms, String(args.operationId)));
   });
   calls.close.mockImplementation(async (args) => {
     requireParticipant(args);
+    if (inquiryStatus() === "offer_sent" || inquiryStatus() === "accepted") {
+      throw new ConvexError({ code: "BAD_REQUEST", message: "Private backend detail" });
+    }
     commit(() => {
       closed = true;
     });
@@ -248,4 +335,33 @@ export function seedDiscussion() {
   });
   append(CLIENT, "Could you share your timeline?");
   append(FREELANCER, "Two weeks works for me.");
+}
+
+/** Adds the next offer version, as if the freelancer had sent it from another page. */
+export function seedOffer(
+  terms: Partial<TOfferTerms> = {},
+  decision?: NonNullable<TOfferVersion["decision"]>["status"],
+) {
+  addOfferVersion(
+    {
+      scope: "Logo refresh",
+      deliverables: "SVG and PNG files",
+      amount: "250",
+      assetContractId: "C" + "A".repeat(55),
+      deliveryDeadlineAt: Math.ceil(Date.now() / 60_000) * 60_000 + 7 * 86_400_000,
+      reviewWindowSeconds: 7 * 86_400,
+      ...terms,
+    },
+    `seeded-${offerVersions.length + 1}`,
+  );
+  if (decision) decideOffer(decision);
+}
+
+/** Records the client's decision on the current version. */
+export function decideOffer(status: NonNullable<TOfferVersion["decision"]>["status"]) {
+  commit(() => {
+    offerVersions = offerVersions.map((entry, index) =>
+      index === offerVersions.length - 1 ? { ...entry, decision: { status } } : entry,
+    );
+  });
 }

@@ -9,15 +9,15 @@ import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 
-import type { TMilestoneApplicationGate } from "../types";
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
-
 import { ApplyToMilestoneForm } from "./apply-to-milestone-form";
 import { MilestoneActionPanel } from "./milestone-action-panel";
 import { MilestoneApplicationsList } from "./milestone-applications-list";
 import { MilestoneContinuationPanel } from "./milestone-continuation-panel";
 import { StatusBadge } from "./status-badge";
 import { TrustSafetyNotice } from "./trust-safety-notice";
+
+import type { TMilestoneApplicationGate } from "../types";
+import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
 export function MilestoneCard({
   job,

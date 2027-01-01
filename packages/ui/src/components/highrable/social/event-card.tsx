@@ -12,11 +12,11 @@
 
 import { MapPin } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { SegmentedControl } from "../forms/segmented-control";
 import { AvatarStack } from "./avatar";
+
+import type { ReactNode } from "react";
 
 export type TRsvp = "going" | "interested" | "not-going";
 

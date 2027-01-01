@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
 import { assertCanViewAttachment, serializeAttachmentForViewer } from "../attachments/helpers";
@@ -19,6 +16,9 @@ import {
   resolveDisputeParticipants,
 } from "./helpers";
 import { disputeParentTypeValidator } from "./schema";
+
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 function hasViewerWallet(viewerWallet?: string): viewerWallet is string {
   return viewerWallet !== undefined && viewerWallet.trim().length > 0;

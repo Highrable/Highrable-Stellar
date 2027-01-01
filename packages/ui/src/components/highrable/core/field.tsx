@@ -13,9 +13,9 @@
 import { AlertCircle } from "lucide-react";
 import { Children, cloneElement, isValidElement, useId } from "react";
 
-import type { ComponentProps, ReactElement, ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 interface IFieldProps {
   readonly label: ReactNode;

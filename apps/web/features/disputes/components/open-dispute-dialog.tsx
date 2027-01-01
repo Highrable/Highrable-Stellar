@@ -20,10 +20,6 @@ import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { TDisputeParentType, TDisputeReasonCategory } from "../types";
-import type { TDraftAttachment } from "@/features/attachments/types";
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
-
 import { DISPUTE_REASON_OPTIONS, formatDisputeDate } from "../lib";
 import { validateDisputeDraft } from "./open-dispute-validation";
 import {
@@ -31,6 +27,10 @@ import {
   getParticipantTransactionHash,
   isParticipantOutcomeUncertain,
 } from "./participant-marking";
+
+import type { TDisputeParentType, TDisputeReasonCategory } from "../types";
+import type { TDraftAttachment } from "@/features/attachments/types";
+import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
 type TOpenDisputeDialogProps = {
   readonly isOpen: boolean;

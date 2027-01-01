@@ -13,11 +13,11 @@
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 
-import type { IProfileLink, TLinkSite } from "./link-list";
-import type { KeyboardEvent } from "react";
-
 import { Button } from "../../ui/button";
 import { LINK_SITES } from "./link-list";
+
+import type { IProfileLink, TLinkSite } from "./link-list";
+import type { KeyboardEvent } from "react";
 
 const MAX_LINKS = 8;
 

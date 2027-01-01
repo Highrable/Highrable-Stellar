@@ -46,8 +46,6 @@ import {
 import { useQuery } from "convex/react";
 import { useMemo, useState } from "react";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { EscrowActionProgress, PROGRESS_LABELS } from "./escrow-action-progress";
 import { EscrowSection } from "./escrow-section";
 import { FundPaymentFlow } from "./fund-payment-flow";
@@ -57,6 +55,8 @@ import { StatusBadge } from "./status-badge";
 import { TransactionStatusBanner } from "./transaction-status-banner";
 import { TrustSafetyNotice } from "./trust-safety-notice";
 import { TrustWarning } from "./trust-warning";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 interface IEscrowActionPanelProps {
   readonly job: TConvexDoc<"jobs">;

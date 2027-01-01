@@ -1,8 +1,3 @@
-import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import type { TRevisionPolicy } from "../jobs/schema";
-import type { TWorkSubmissionParentType } from "../work_submissions/schema";
-
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import {
   normalizeWalletAddress,
@@ -12,6 +7,11 @@ import {
 import { createSystemMessageForEvent } from "../conversations/helpers";
 import { validateDeadlineAt } from "../deadlines/helpers";
 import { assertEscrowActionNotBlockedByDispute } from "../disputes/helpers";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { TRevisionPolicy } from "../jobs/schema";
+import type { TWorkSubmissionParentType } from "../work_submissions/schema";
 
 const DEFAULT_REVISION_POLICY: TRevisionPolicy = "fixed";
 const DEFAULT_REVISION_LIMIT = 2;

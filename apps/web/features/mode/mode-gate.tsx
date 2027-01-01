@@ -5,10 +5,10 @@ import { Button } from "@repo/ui/components/ui/button";
 import Link from "next/link";
 import React from "react";
 
-import type { ReactNode } from "react";
-
 import { MODE_COPY, type TAppMode } from "./mode-config";
 import { useAppMode } from "./mode-provider";
+
+import type { ReactNode } from "react";
 
 interface IModeGateProps {
   /** The mode that is allowed to see `children`. */

@@ -2,6 +2,9 @@ import { getRequiredRegistryConfig } from "@/core/config/stellar-contracts";
 import { getSmartAccountKit } from "@/core/stellar/smart-account-kit";
 import { Address, rpc } from "@stellar/stellar-sdk";
 
+import { simulateContractCall } from "./transaction";
+import { executeHighrableContractCall } from "./transactionExecutor";
+
 import type {
   TConfirmedContractTx,
   TStellarExecutionPhase,
@@ -10,9 +13,6 @@ import type {
 } from "./transaction";
 import type { TWalletExecutionMode } from "./transactionExecutor";
 import type { xdr } from "@stellar/stellar-sdk";
-
-import { simulateContractCall } from "./transaction";
-import { executeHighrableContractCall } from "./transactionExecutor";
 
 const STELLAR_ADDRESS_PATTERN = /^[GC][A-Z2-7]{55}$/;
 const CONTRACT_ADDRESS_PATTERN = /^C[A-Z2-7]{55}$/;

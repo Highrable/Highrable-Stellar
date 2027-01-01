@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 
-import type { QueryCtx } from "../_generated/server";
-
 import { mutation } from "../_generated/server";
+
+import type { QueryCtx } from "../_generated/server";
 
 export function secret() {
   const key = process.env.NEWSFEED_SESSION_SECRET;

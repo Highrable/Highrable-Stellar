@@ -3,8 +3,6 @@ import { StatusText } from "@/features/common";
 import { formatAmount } from "@/features/dashboard/lib/format";
 import React from "react";
 
-import type { TEscrowProof } from "../types";
-
 import { formatProofDate } from "../lib/format";
 import {
   PROOF_STATUS_LABELS,
@@ -12,6 +10,8 @@ import {
   getPaymentStatusLabel,
   getProofSummary,
 } from "../lib/proof-status";
+
+import type { TEscrowProof } from "../types";
 
 export function EscrowProofHeader({ proof }: { readonly proof: TEscrowProof }) {
   const amount = proof.milestone?.amount ?? proof.escrow.amount;

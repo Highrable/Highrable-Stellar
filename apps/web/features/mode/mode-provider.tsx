@@ -6,9 +6,9 @@ import { useDashboardRole } from "@/features/dashboard/hooks/use-dashboard-role"
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import type { ReactNode } from "react";
-
 import { MODE_QUERY_PARAM, parseAppMode, type TAppMode } from "./mode-config";
+
+import type { ReactNode } from "react";
 
 interface IAppModeContextValue {
   readonly mode: TAppMode;

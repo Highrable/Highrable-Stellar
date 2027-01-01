@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
-
 import { mutation, query } from "./_generated/server";
 import { BadRequestError } from "./_shared/errors";
 import { normalizeWalletAddress } from "./_shared/input";
@@ -12,6 +9,9 @@ import {
   resolveAvatarUrl,
   sanitizeOnboardingProfile,
 } from "./users/helpers";
+
+import type { Doc } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
 
 const ACTIVE_ESCROW_STATUSES = new Set(["funded", "submitted"] as const);
 const CLIENT_FUNDED_ESCROW_STATUSES = new Set(["funded", "submitted", "released"] as const);

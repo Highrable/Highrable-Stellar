@@ -1,12 +1,12 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
-
 import { query } from "../_generated/server";
 import { canShowJobInPublicFeeds } from "../jobs/queries";
 import { participant, verifyToken } from "./auth";
 import { author, card } from "./helpers";
+
+import type { Doc, Id } from "../_generated/dataModel";
 
 async function publicProfile(ctx: Parameters<typeof author>[0], user: Doc<"users">) {
   const profile = await ctx.db

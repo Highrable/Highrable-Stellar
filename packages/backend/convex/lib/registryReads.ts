@@ -7,10 +7,10 @@ import {
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
 
-import type { xdr } from "@stellar/stellar-sdk";
-
 import { getConfiguredRegistryScope } from "../registry/helpers";
 import { normalizeOnChainAddress } from "./stellarReads";
+
+import type { xdr } from "@stellar/stellar-sdk";
 
 const TX_TIMEOUT_SECONDS = 30;
 const NETWORK_PASSPHRASES: Record<string, string> = {

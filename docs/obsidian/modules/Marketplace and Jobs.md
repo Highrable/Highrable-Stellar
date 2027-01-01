@@ -2,7 +2,7 @@
 type: module
 area: marketplace
 status: current
-last_updated: 2026-12-22
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -16,7 +16,7 @@ Create, browse, inspect, and select freelance jobs. Jobs are the product-level p
 
 Implemented for micro gigs and milestone projects. The marketplace and job-detail UI is the most complete product path; trust/safety notices and job reports are included. `/talent` is not a live directory.
 
-Service listings are a separate freelancer catalog path. Published listing browse/detail is guest-accessible, owner management uses signed sessions, and C15 persists one inquiry per onboarded client/listing pair. C05 adds a signed-session private inquiry detail read for either stored participant, with a current linked listing title and no access after participant mismatch. C06 owns inquiry chat authorization; C09 owns route integration. C12 implements participant closure as `open → closed`, rejects closure from `offer_sent` or `accepted`, and locks the canonical conversation in the same mutation. The closed inquiry and its existing thread remain readable after unpublication.
+Service listings are a separate freelancer catalog path. Published listing browse/detail is guest-accessible, owner management uses signed sessions, and C15 persists one inquiry per onboarded client/listing pair. C05 adds signed-session private inquiry detail and offer reads for either stored participant. The offer read returns the inquiry status and either a null offer or the current/accepted version numbers plus numerically ordered version history with exact terms, proposer IDs/timestamps, and optional decision status/actor/timestamp. It omits operation IDs and storage metadata. Malformed, missing, unrelated, or missing-listing inquiries return `null`; both participants retain access after unpublication and closure. C06 owns inquiry chat authorization. Sprint 2 Deliverable 3 C09 extends the signed freelancer offer mutation with version expectations, immutable pending revisions, and reproposals after a decline. C10 adds `decideServiceInquiryOffer`: only the stored client can decide a matching offer's current pending version, acceptance sets `acceptedVersion` and inquiry status `accepted`, and decline records the version decision and returns the inquiry to `open`. Decision retries use the decision-operation index and return their original receipt without writes; stale versions and changed retry payloads conflict. The mutation remains usable after listing unpublication and leaves chat, escrow, and transaction records untouched. C12 owns revision controls and C13 owns live UI integration. The form remains unmounted until its route integration is completed. Deliverable 2 C12 implements participant closure as `open → closed`, rejects closure from `offer_sent` or `accepted`, and locks the canonical conversation in the same mutation. The closed inquiry and its existing thread remain readable after unpublication.
 
 ## Primary Locations
 

@@ -209,7 +209,7 @@
 
 @layer utilities {
   .hr-label-caps {
-    @apply font-mono text-[0.75rem] font-medium uppercase tracking-[0.04em];
+    @apply font-mono text-[0.75rem] font-medium tracking-[0.04em] uppercase;
   }
   .hr-text-primary {
     color: var(--highrable-text-primary);

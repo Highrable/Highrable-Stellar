@@ -1,9 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-import type { TAgreementStatus } from "./schema";
-
 import { query } from "../_generated/server";
 import { ForbiddenError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress } from "../_shared/input";
@@ -26,6 +22,10 @@ import {
   hasAcceptedAgreement as hasAcceptedAgreementForJob,
   requiresAcceptedAgreement as requiresAcceptedAgreementForParent,
 } from "./helpers";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import type { TAgreementStatus } from "./schema";
 
 const FREELANCER_VISIBLE_AGREEMENT_STATUSES = new Set<TAgreementStatus>([
   "pending_acceptance",

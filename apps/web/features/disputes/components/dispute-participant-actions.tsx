@@ -5,16 +5,16 @@ import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import React, { Component } from "react";
 
-import type { TWalletType } from "@/features/attachments/types";
-import type { TConvexId } from "@repo/convex-client";
-import type { ReactNode } from "react";
-
 import { DisputeEvidenceComposer } from "./dispute-evidence-composer";
 import { DisputeResponseComposer } from "./dispute-response-composer";
 import {
   useParticipantActionSession,
   type TParticipantActionSession,
 } from "./participant-action-session";
+
+import type { TWalletType } from "@/features/attachments/types";
+import type { TConvexId } from "@repo/convex-client";
+import type { ReactNode } from "react";
 
 class ParticipantActionsErrorBoundary extends Component<
   { readonly children: (retryKey: number) => ReactNode },

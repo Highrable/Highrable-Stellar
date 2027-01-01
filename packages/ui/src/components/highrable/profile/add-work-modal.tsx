@@ -13,13 +13,13 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import type { ReactNode } from "react";
-
 import { Button } from "../../ui/button";
 import { Field } from "../core/field";
 import { SegmentedControl } from "../forms/segmented-control";
 import { TextArea, TextInput } from "../forms/text-input";
 import { Modal } from "../modals/modal";
+
+import type { ReactNode } from "react";
 
 export type TWorkSource = "upload" | "link";
 

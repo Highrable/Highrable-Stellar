@@ -1,7 +1,7 @@
+import { DISPUTE_REASON_OPTIONS } from "../lib";
+
 import type { TParticipantDisputeEligibilityQueryResult } from "../types";
 import type { TDraftAttachment } from "@/features/attachments/types";
-
-import { DISPUTE_REASON_OPTIONS } from "../lib";
 
 export interface IDisputeDraftValidationInput {
   readonly title: string;

@@ -9,9 +9,9 @@
  * Don't use badges as buttons or for counts. Replaces StatusText.
  */
 
-import type { ComponentProps } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ComponentProps } from "react";
 
 export type TStatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 

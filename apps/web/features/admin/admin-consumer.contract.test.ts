@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fetchAdminDispute, fetchAdminDisputes, AdminApiError } from "./lib/admin-api";
+
 import type {
   IAdminDisputeDetail,
   IAdminDisputeListItem,
@@ -16,8 +18,6 @@ import type {
   TDisputeStatus,
 } from "@/features/disputes/types";
 import type { TConvexDoc, TConvexId, TConvexTableName } from "@repo/convex-client";
-
-import { fetchAdminDispute, fetchAdminDisputes, AdminApiError } from "./lib/admin-api";
 
 type TAdminDispute = IAdminDisputeDetail["dispute"];
 type TAdminAttachment = TAdminDispute["attachments"][number];

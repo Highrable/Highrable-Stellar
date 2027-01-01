@@ -9,12 +9,12 @@
 
 import { FileImage, FileText, FileVideo, Link2, File } from "lucide-react";
 
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
 import { StatusBadge } from "../core/status-badge";
+
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 export interface IEvidenceFile {
   readonly id: string;

@@ -1,5 +1,11 @@
 import { Address, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 
+import { toTokenUnits } from "./amounts";
+import { getSmartAccountKit } from "./smart-account-kit";
+import { stablecoinConfig } from "./stablecoin-config";
+import { simulateContractCall } from "./transaction";
+import { executeHighrableContractCall } from "./transactionExecutor";
+
 import type {
   TConfirmedContractTx,
   TStellarSubmissionIdentity,
@@ -7,12 +13,6 @@ import type {
   TStellarExecutionPhase,
 } from "./transaction";
 import type { TWalletExecutionMode } from "./transactionExecutor";
-
-import { toTokenUnits } from "./amounts";
-import { getSmartAccountKit } from "./smart-account-kit";
-import { stablecoinConfig } from "./stablecoin-config";
-import { simulateContractCall } from "./transaction";
-import { executeHighrableContractCall } from "./transactionExecutor";
 
 const CONTRACT_ACCOUNT_PATTERN = /^C[A-Z2-7]{55}$/;
 const CLASSIC_ACCOUNT_PATTERN = /^G[A-Z2-7]{55}$/;

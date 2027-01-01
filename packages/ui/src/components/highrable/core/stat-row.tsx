@@ -8,9 +8,9 @@
  * a new user, show an EmptyState instead. Replaces StatCard strips.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 export interface IStatItem {
   readonly label: ReactNode;

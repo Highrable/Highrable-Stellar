@@ -1,7 +1,3 @@
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import type { TWorkSubmissionParentType } from "./schema";
-
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import {
   normalizeWalletAddress,
@@ -16,6 +12,10 @@ import {
   resolveRevisionParent,
 } from "../revisions/helpers";
 import { assertAgreementAcceptedForProofSubmission } from "../work_agreements/helpers";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { TWorkSubmissionParentType } from "./schema";
 
 const PROOF_HASH_PATTERN = /^[0-9a-f]{64}$/;
 const IMMUTABLE_STATUSES = new Set([

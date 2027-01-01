@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
-
 import { mutation } from "../_generated/server";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import {
@@ -14,6 +11,9 @@ import {
 import { findUserByWallet, sanitizeUserWalletAddress } from "../users/helpers";
 import { requireVerifiedWallet } from "./auth";
 import { serviceListingCategoryValidator } from "./schema";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 
 const TITLE_MIN = 5;
 const TITLE_MAX = 80;

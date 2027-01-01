@@ -1,11 +1,11 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 const RELEASED_STATUS = "released" as const;
 const ONGOING_ESCROW_STATUSES = new Set(["funded", "submitted"] as const);

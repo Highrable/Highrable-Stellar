@@ -11,9 +11,9 @@
 
 import { XIcon } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 const BASE =
   "inline-flex h-7 max-w-full items-center gap-1 rounded-full border px-3 text-[13px] font-medium";

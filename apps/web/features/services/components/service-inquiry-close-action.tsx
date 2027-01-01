@@ -8,16 +8,18 @@ import React, { useRef, useState } from "react";
 type Props = {
   /** Resolves once Convex confirms the close; rejects if it failed. */
   readonly onClose: () => Promise<void>;
+  /** Blocks closing while an offer is being sent or its result is still being read. */
+  readonly disabled?: boolean;
 };
 
-export function ServiceInquiryCloseAction({ onClose }: Props) {
+export function ServiceInquiryCloseAction({ onClose, disabled = false }: Props) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const inFlight = useRef(false);
 
   async function confirm() {
-    if (inFlight.current) return;
+    if (disabled || inFlight.current) return;
     inFlight.current = true;
     setPending(true);
     setFailed(false);
@@ -40,7 +42,7 @@ export function ServiceInquiryCloseAction({ onClose }: Props) {
         type="button"
         variant="outline"
         size="sm"
-        disabled={pending}
+        disabled={disabled || pending}
         aria-busy={pending || undefined}
         onClick={() => {
           setFailed(false);
@@ -57,6 +59,7 @@ export function ServiceInquiryCloseAction({ onClose }: Props) {
         confirmLabel="Close Discussion"
         tone="danger"
         pending={pending}
+        confirmDisabled={disabled}
         pendingLabel="Closing…"
         onConfirm={() => void confirm()}
       >

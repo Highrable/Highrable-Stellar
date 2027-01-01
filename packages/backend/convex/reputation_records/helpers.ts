@@ -1,6 +1,3 @@
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import {
   normalizeWalletAddress,
@@ -9,6 +6,9 @@ import {
   requirePositiveNumber,
   requireRangeNumber,
 } from "../_shared/input";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 export function sanitizeReputationInput(args: {
   escrowId: string;

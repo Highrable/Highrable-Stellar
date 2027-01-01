@@ -6,11 +6,11 @@ import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import React, { Component } from "react";
 
+import { formatDisputeDate, getDisputeStatusLabel } from "../lib";
+
 import type { TParticipantDisputeTimelineQueryResult } from "../types";
 import type { TConvexId } from "@repo/convex-client";
 import type { ReactNode } from "react";
-
-import { formatDisputeDate, getDisputeStatusLabel } from "../lib";
 
 type TTimelineEvent = TParticipantDisputeTimelineQueryResult[number];
 

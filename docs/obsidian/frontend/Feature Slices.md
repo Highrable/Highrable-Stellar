@@ -2,7 +2,7 @@
 type: reference
 area: frontend
 status: current
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 source_of_truth: repository
 ---
 
@@ -15,6 +15,34 @@ C09 mounts `ServiceInquiryPage` for direct links and calls `getServiceInquiryDet
 Changing the wallet, inquiry or session discards private state and pending responses.
 Only authorized participants see the listing title, role and status. C13 renders the shared `ConversationThread` inline with the `service_inquiry` parent only after a successful participant read.
 Deliverable 2 C16 adds `components/service-inquiry-close-action.tsx`, a confirmed close with pending, error and retry states. The ready view state accepts an optional `onClose` and shows the action only for `open`. `InquiryDetail` keeps the detail fields in state, applies the `closeServiceInquiry` result's status and builds the thread at render with `readOnly={status === "closed"}`. Its remount keys isolate late close results.
+
+Sprint 2 Deliverable 3 C02 adds the freelancer's custom offer form, `components/service-offer-form.tsx`. It reaches the site through the C07 and C16 components below.
+The form validates, previews the terms, then validates again on send, because the deadline can expire during preview. Errors keep all input and focus the first invalid field.
+`components/service-offer-terms-summary.tsx` is the read-only term list for reuse by the offer history and decision views.
+`lib/offer-terms.ts` holds the kickoff decisions as `TServiceOfferTerms`, the form's own shape:
+
+- `scope` and `deliverables`: two required plain-text fields, up to 2,000 characters each after trimming.
+- `amount`: an exact decimal string within the asset's precision and the contract's `i128` range. `assetContractId`: a configured escrow asset.
+- `deadlineAt`: Unix milliseconds, at least 30 minutes ahead. Entered in local time and shown in local time with its zone, plus UTC.
+- `reviewWindowDays`: a whole number from 1 to 30.
+
+These browser checks are not an authorization or validation boundary; the server must repeat them.
+
+C07 adds `components/service-offer-proposal.tsx`, which connects the form to `api.service_inquiries.proposeServiceInquiryOffer`. C16 mounts it in the private offer panel.
+`toServiceOfferProposalTerms` maps `deadlineAt` to `deliveryDeadlineAt` and `reviewWindowDays` to `reviewWindowSeconds`.
+Each distinct set of terms keeps one operation ID while the component is mounted, so resending the same terms after a lost response replays the first proposal. Edited terms get a new ID.
+Failures keep the draft. `NOT_FOUND` and `CONFLICT` lock the form; other failures can be resent.
+Success replaces the form and calls `onProposed(receipt)` once. The parent must refresh the inquiry, because a replayed receipt always says `offer_sent`. It must also remount the component when the wallet, session or inquiry changes, as the inquiry page does.
+The optional `disabled` locks the form. `onSendingChange` brackets each call. `onRejected` reports `CONFLICT`, `BAD_REQUEST` and `NOT_FOUND` so the parent can re-read; it isn't called when the result is unknown, because the same-ID resend must stay available.
+
+Deliverable 3 C16 adds `components/service-offer-controls.tsx`, the freelancer's Create, Revise or Send a new offer button and the proposal form it opens. `ServiceInquiryPage` passes it only for the freelancer, through the `controls` slot of `ServiceOfferPanel`, which keeps it mounted during loading and errors. It shows no button until the offer has been read once, and nothing for `accepted` or `closed`.
+`InquiryDetail` coordinates the actions. A proposal in flight disables Close and Refresh, and a close in flight disables the form. After a confirmed proposal the page re-reads the offer, and Close stays blocked until the confirmed version is read back. If that read fails, "Offer Sent" stays and "Retry offer" only reads again. The next button appears once the version is read back and opens a fresh form on it.
+`useInquiryOffer` keeps its last snapshot when a refresh fails, so an open draft keeps its base version while the panel shows the error. This is presentation; the backend enforces role, version and state.
+
+C08 adds `components/service-offer-decision-actions.tsx`: Accept and Decline buttons and one confirmation dialog that names the current version and shows its full terms. `ServiceOfferPanel` shows it through an optional `onDecide`, only while the current version is `proposed`. `ServiceInquiryView` passes `onDecideOffer` only for the client while the inquiry is `offer_sent`. This gating is presentation, not authorization.
+`onDecide({ version, decision })` must resolve only after the decision is confirmed. The dialog is locked while it is pending, and a rejection keeps it open for a retry. Cancel and Esc make no call.
+The actions are keyed by version, so a revision closes an open dialog. Focus starts on the terms, returns to the opening button on close, and moves to the version heading when a decision or revision removes the buttons.
+`components/service-offer-version-terms.tsx` holds the `OfferVersion` fixture type and the term list shared by the panel and the dialog. C13 connects both to the live inquiry page through `useInquiryOffer`, which refreshes before and after a decision.
 
 Sprint 2 C04 adds `apps/web/features/services/components/service-detail-view.tsx`.
 Only the ready state renders the public freelancer details and caller-provided request slot.

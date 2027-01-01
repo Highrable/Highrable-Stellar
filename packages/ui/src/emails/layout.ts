@@ -1,7 +1,7 @@
-import type { IEmailLayoutInput } from "./types";
-
 import { escapeEmailHtml } from "./components";
 import { APP_NAME, EMAIL_COLORS, EMAIL_FONTS, EMAIL_RADIUS } from "./tokens";
+
+import type { IEmailLayoutInput } from "./types";
 
 function buildLogo(logoUrl?: string): string {
   const logo = logoUrl

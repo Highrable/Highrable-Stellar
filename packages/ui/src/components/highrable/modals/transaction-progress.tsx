@@ -16,9 +16,9 @@
 
 import { Check, Loader2 } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 export type TTransactionStepState = "done" | "current" | "next" | "todo" | "failed";
 

@@ -1,9 +1,5 @@
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
-import type { TWalletType } from "../users/schema";
-
 import { mutation } from "../_generated/server";
 import { isConfiguredAdminWallet } from "../_shared/adminAuth";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
@@ -50,6 +46,10 @@ import {
   disputeStatusValidator,
   disputeParentTypeValidator,
 } from "./schema";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import type { TWalletType } from "../users/schema";
 
 async function getDisputeOrThrow(ctx: MutationCtx, disputeId: Id<"disputes">) {
   const dispute = await ctx.db.get(disputeId);

@@ -9,9 +9,9 @@
 
 import { Check, XIcon } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 import { Card } from "../core/card";
+
+import type { ReactNode } from "react";
 
 export interface IChecklistItem {
   readonly id: string;

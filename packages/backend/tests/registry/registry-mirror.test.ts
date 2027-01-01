@@ -2,10 +2,10 @@ import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 type TApplyVerifiedRegistrationArgs = {
   network: string;

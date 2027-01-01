@@ -1,12 +1,12 @@
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 import { SESSION_SECRET, signSession, wallet } from "./sessions";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const OWNER_WALLET = wallet("G", "A");
 const SECOND_OWNER_WALLET = wallet("C", "B");

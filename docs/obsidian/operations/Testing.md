@@ -30,6 +30,8 @@ CI checks changed-file formatting, runs package lint and type checks, executes t
 
 The changed-file formatting check passes only Oxfmt-supported file types and skips YAML/YML files such as the pnpm lockfile, the imported `.agents/skills/` library, Obsidian vault notes, and generated Convex files. The skill library includes a newline-delimited dataset stored with a `.json` extension.
 
+The Husky pre-commit hook runs `pnpm lint:fix`, then `scripts/ci/format-staged.mjs`. The script uses the same file selection as the CI check, formats the staged version of each file, and stages the result. For a file that also has unstaged edits, it formats only the staged version and leaves the working copy alone. Commits made with `--no-verify` skip the hook and can still fail in CI.
+
 ## Test layers
 
 The Deliverable 2 C19–C24 final local run passes 346 web tests, 361 backend tests, and 49 deployment-verifier tests. Administrator and participant acceptance use real components with controlled external seams, paired with separate actual backend/domain tests. See [the C24 final evidence map](../../instawards/Deliverable-2-C24-Participant-Acceptance-Evidence.md). Production contract build provenance and live deployment identity are still unavailable.

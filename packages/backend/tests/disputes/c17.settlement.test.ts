@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -12,6 +10,8 @@ import {
   type BackendTest,
   type DisputeFixture,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const OWNER = TEST_WALLETS.admin;
 const ADMIN_A = "GADMINC17A";

@@ -3,3 +3,7 @@ if [ -f "$HOME/.nvm/nvm.sh" ]; then
 fi
 
 pnpm lint:fix
+
+# Format what is being committed, using the same file selection as CI.
+# This runs last so fixes from lint:fix do not leave the staged version unformatted.
+node scripts/ci/format-staged.mjs

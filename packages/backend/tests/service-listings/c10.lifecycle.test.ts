@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Doc, Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 import { FIXED_TEST_TIME } from "../setup";
 import { SESSION_SECRET, signSession, wallet } from "./sessions";
+
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 
 const VALID_LISTING = {
   title: "Reliable Stellar contract review",

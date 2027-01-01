@@ -1,7 +1,7 @@
+import schema from "../../convex/schema";
+
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { TestConvex } from "convex-test";
-
-import schema from "../../convex/schema";
 
 export const TEST_ADMIN_SECRET = "c02-test-admin-secret";
 

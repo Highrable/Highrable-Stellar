@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Doc, Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -13,6 +11,8 @@ import {
   type BackendTest,
   type DisputeFixture,
 } from "../fixtures/disputes";
+
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 
 const NOW = 1_768_480_900_000;
 const ADMIN_SECRET = "c10-admin-secret";

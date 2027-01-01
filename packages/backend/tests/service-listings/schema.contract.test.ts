@@ -1,16 +1,16 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
+import { api, internal } from "../../convex/_generated/api";
+import schema from "../../convex/schema";
+import { modules } from "../convexModules";
+
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { TServiceInquiryStatus } from "../../convex/service_inquiries/schema";
 import type {
   TServiceListingCategory,
   TServiceListingStatus,
 } from "../../convex/service_listings/schema";
-
-import { api, internal } from "../../convex/_generated/api";
-import schema from "../../convex/schema";
-import { modules } from "../convexModules";
 
 const CATEGORIES = ["development", "design", "writing", "marketing", "other"] as const;
 const STATUSES = ["draft", "published"] as const;

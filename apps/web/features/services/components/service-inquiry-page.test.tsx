@@ -3,7 +3,7 @@
 import ServiceInquiryRoute, {
   metadata,
 } from "@/app/marketplace/services/inquiries/[inquiryId]/page";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import React from "react";
@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn<(args: TCloseServiceInquiryArgs) => Promise<TCloseServiceInquiryResult>>(),
   offerRead: vi.fn(),
   decision: vi.fn(),
+  signTransaction: vi.fn(),
   thread: vi.fn(),
 }));
 vi.mock("@/features/chat/components/conversation-thread", () => ({
@@ -30,6 +31,9 @@ vi.mock("@/features/chat/components/conversation-thread", () => ({
     mocks.thread(props);
     return <p>Private thread</p>;
   },
+}));
+vi.mock("@/core/wallet/context/wallet-context", () => ({
+  useWalletContext: () => ({ signTransaction: mocks.signTransaction }),
 }));
 vi.mock("@/core/wallet/hooks/use-highrable-wallet-identity", () => ({
   useHighrableWalletIdentity: () => ({
@@ -101,6 +105,7 @@ afterEach(() => {
   mocks.read.mockReset();
   mocks.close.mockReset();
   mocks.decision.mockReset();
+  mocks.signTransaction.mockClear();
   mocks.offerRead.mockReset();
   mocks.thread.mockClear();
   vi.unstubAllGlobals();
@@ -211,7 +216,7 @@ describe("private inquiry route", () => {
         status: "accepted",
         offer: { ...offer, versions: [{ ...version, decision: { status: "accepted" } }] },
       });
-    render(await route());
+    const view = render(await route());
     fireEvent.click(await screen.findByRole("button", { name: "Accept offer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Accept Offer" }));
     expect(
@@ -226,6 +231,72 @@ describe("private inquiry route", () => {
       operationId: expect.any(String),
     });
     expect(screen.queryByRole("button", { name: "Accept offer" })).toBeNull();
+    const displayedTerms = () =>
+      within(screen.getByRole("region", { name: "Private offer" }))
+        .getAllByRole("definition")
+        .map((field) => field.textContent?.trim());
+    const clientTerms = displayedTerms();
+    expect(clientTerms).toEqual([
+      "Design",
+      "Mockups",
+      "12",
+      "fixture",
+      new Date(version.terms.deliveryDeadlineAt).toISOString(),
+      "24 hours",
+    ]);
+    mocks.address = "wallet-freelancer";
+    mocks.token = "freelancer-session";
+    mocks.read.mockResolvedValue({ ...detail, role: "freelancer", status: "accepted" });
+    view.rerender(await route());
+    await screen.findByText("You’re the freelancer");
+    await screen.findByRole("heading", { name: /Current version 1.*accepted/i });
+    expect(displayedTerms()).toEqual(clientTerms);
+    expect(mocks.offerRead).toHaveBeenLastCalledWith({
+      inquiryId: "private-id",
+      sessionToken: "freelancer-session",
+    });
+    expect(screen.queryByRole("button", { name: /accept offer|decline offer/i })).toBeNull();
+  });
+
+  it("retries a failed decline with the same operation and keeps the declined terms", async () => {
+    const { offer, version } = pendingOffer();
+    let declined = false;
+    mocks.offerRead.mockImplementation(async () =>
+      declined
+        ? {
+            status: "open",
+            offer: { ...offer, versions: [{ ...version, decision: { status: "declined" } }] },
+          }
+        : { status: "offer_sent", offer },
+    );
+    mocks.decision
+      .mockRejectedValueOnce(new Error("Connection interrupted"))
+      .mockImplementationOnce(async () => {
+        declined = true;
+      });
+    render(await route());
+    fireEvent.click(await screen.findByRole("button", { name: "Decline offer" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Decline Offer" }));
+    expect(await dialog.findByRole("alert")).toBeTruthy();
+    expect(declined).toBe(false);
+    fireEvent.click(dialog.getByRole("button", { name: "Decline Offer" }));
+    await screen.findByRole("heading", { name: /Current version 1.*declined/i });
+    expect(mocks.decision).toHaveBeenCalledTimes(2);
+    const first = mocks.decision.mock.calls[0]![0];
+    expect(first).toMatchObject({
+      expectedVersion: 1,
+      decision: "declined",
+      operationId: expect.any(String),
+    });
+    expect(mocks.decision.mock.calls[1]![0]).toEqual(first);
+    expect(screen.getByText(/Inquiry status/).parentElement?.textContent).toContain("Open");
+    expect(mocks.signTransaction).not.toHaveBeenCalled();
+    expect(screen.getByText("Mockups")).toBeTruthy();
+    expect(screen.getByText("Private thread")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: /pay|fund|sign transaction/i })).toBeNull();
+    expect(mocks.close).not.toHaveBeenCalled();
   });
 
   it.each(["before confirmation", "during the write"])(
@@ -265,6 +336,17 @@ describe("private inquiry route", () => {
       expect(await screen.findByRole("heading", { name: /Current version 2/ })).toBeTruthy();
       expect(mocks.decision).toHaveBeenCalledTimes(timing === "during the write" ? 1 : 0);
       expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Accept offer" }));
+      const dialog = within(await screen.findByRole("dialog"));
+      expect(dialog.getByText(/Accept Version 2 for/)).toBeTruthy();
+      expect(mocks.decision).toHaveBeenCalledTimes(timing === "during the write" ? 1 : 0);
+      mocks.decision.mockResolvedValueOnce(undefined);
+      fireEvent.click(dialog.getByRole("button", { name: "Accept Offer" }));
+      await waitFor(() =>
+        expect(mocks.decision).toHaveBeenLastCalledWith(
+          expect.objectContaining({ expectedVersion: 2, decision: "accepted" }),
+        ),
+      );
       expect(screen.getByText("Private thread")).toBeTruthy();
     },
   );

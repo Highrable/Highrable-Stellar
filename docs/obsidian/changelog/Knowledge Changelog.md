@@ -10,7 +10,7 @@ source_of_truth: repository
 
 ## 2027-01-01
 
-- Changed-file CI formatting now excludes YAML/YML files because Oxfmt has no target for those manifests. The pnpm lockfile no longer causes an empty-target formatter failure. Updated Oxfmt to 0.36.0 and migrated `.oxfmtrc.jsonc` to the current sort options; this release includes the fix for the Node 24 ARM64 formatter crash. See [[operations/Testing]].
+- Changed-file CI formatting now excludes YAML/YML files because Oxfmt has no target for those manifests. The pnpm lockfile no longer causes an empty-target formatter failure. Updated Oxfmt to 0.36.0 and migrated the root and `apps/web` `.oxfmtrc.jsonc` files to the current sort options; this release includes the fix for the Node 24 ARM64 formatter crash. See [[operations/Testing]].
 
 ## 2026-12-29
 

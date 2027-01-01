@@ -2,9 +2,9 @@ import { Velo, VeloGasSubmissionUnknownError, VeloGasWaitError } from "@carts102
 import { FeeBumpTransaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { z } from "zod";
 
-import type { GasExecutionIdentity, GasSubmitResult } from "@carts1024/velo-sdk";
-
 import { env } from "../../config/env";
+
+import type { GasExecutionIdentity, GasSubmitResult } from "@carts1024/velo-sdk";
 
 export const GAS_TIMEOUT_MS = 10_000;
 export const GAS_STATUS_TIMEOUT_MS = 8_000;

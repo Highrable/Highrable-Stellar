@@ -1,10 +1,10 @@
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import type { TUserRole, TWalletType } from "./schema";
-
 import { isConfiguredAdminWallet } from "../_shared/adminAuth";
 import { BadRequestError, ConflictError } from "../_shared/errors";
 import { normalizeWalletAddress, optionalNonEmptyString } from "../_shared/input";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { TUserRole, TWalletType } from "./schema";
 
 const HANDLE_PATTERN = /^[a-z0-9_-]+$/;
 const SOCIAL_HANDLE_PATTERN = /^[a-zA-Z0-9_.-]+$/;

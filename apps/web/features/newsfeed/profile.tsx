@@ -14,15 +14,15 @@ import { useMutation, useQuery } from "convex/react";
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
-import type { FunctionReturnType } from "convex/server";
-import type { FormEvent } from "react";
-
 import { Feed } from "./feed";
 import { FeedBoundary } from "./feed-boundary";
 import { FollowButton } from "./follow-button";
 import { ImageEditor } from "./image-editor";
 import { uploadProfileImage } from "./media-client";
 import { SocialSession, SocialSessionStatus, useSocialSession } from "./session";
+
+import type { FunctionReturnType } from "convex/server";
+import type { FormEvent } from "react";
 
 type ProfileResult = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.profileById>>;
 type Details = ProfileResult["details"];

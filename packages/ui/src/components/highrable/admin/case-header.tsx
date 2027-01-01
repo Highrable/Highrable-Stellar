@@ -8,11 +8,11 @@
  * "Reassign" for the owner, nothing when it's yours. Admin accent (orange).
  */
 
-import type { TStatusTone } from "../core/status-badge";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { StatusBadge } from "../core/status-badge";
+
+import type { TStatusTone } from "../core/status-badge";
+import type { ReactNode } from "react";
 
 interface ICaseHeaderProps {
   /** "Case D-1042, opened Jan 12" */

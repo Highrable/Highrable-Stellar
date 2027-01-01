@@ -125,10 +125,10 @@ vi.mock("convex/react", () => ({
 
 import { EscrowIdRecoveryError } from "@/core/stellar/escrow-contract";
 
+import { useEscrowActions } from "./use-escrow-actions";
+
 import type { TStellarExecutionPhase } from "@/core/stellar/transaction";
 import type { TConvexDoc } from "@repo/convex-client";
-
-import { useEscrowActions } from "./use-escrow-actions";
 
 const walletAddress = "G" + "A".repeat(55);
 const txHash = "c".repeat(64);

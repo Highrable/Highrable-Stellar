@@ -6,9 +6,9 @@ import { api } from "@repo/convex-client";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 
-import type { TConvexId } from "@repo/convex-client";
-
 import { ReportJobDialog } from "./report-job-dialog";
+
+import type { TConvexId } from "@repo/convex-client";
 
 interface IReportJobButtonProps {
   readonly jobId: TConvexId<"jobs">;

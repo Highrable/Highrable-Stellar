@@ -30,9 +30,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import React from "react";
 
-import type { TMarketplaceJobRow } from "@/features/marketplace/types";
-
 import { JobList } from "./components/job-list";
+
+import type { TMarketplaceJobRow } from "@/features/marketplace/types";
 
 const CreateJobForm = dynamic(
   () => import("./components/create-job-form").then((module) => module.CreateJobForm),

@@ -3,10 +3,10 @@
 import { ShieldAlert } from "lucide-react";
 import * as React from "react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+
+import type { ReactNode } from "react";
 
 /**
  * Interface for SafetyInfoDisclosure props.

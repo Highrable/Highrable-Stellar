@@ -3,9 +3,9 @@
 import { CloudUpload } from "lucide-react";
 import React, { useRef, useState } from "react";
 
-import type { DragEvent, ReactNode } from "react";
-
 import { cn } from "../../lib/utils";
+
+import type { DragEvent, ReactNode } from "react";
 
 interface IFileUploadZoneProps {
   readonly onFiles: (files: File[]) => void;

@@ -1,8 +1,8 @@
 import { cn } from "@repo/ui/lib/utils";
 
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
-
 import { V2_GRID_OVERLAY_CLASS, V2_PAGE_CONTAINER_CLASS } from "./v2-theme";
+
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 export type THighrableV2FooterLink = {
   readonly label: string;

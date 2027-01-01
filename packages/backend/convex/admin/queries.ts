@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { assertAdminApiSecret, isConfiguredAdminWallet } from "../_shared/adminAuth";
 import { ForbiddenError } from "../_shared/errors";
@@ -25,6 +22,9 @@ import {
   getAdminScope,
   getDisputeOrThrow,
 } from "./helpers";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 const USER_ROLE_VALUES = [USER_ROLES.client, USER_ROLES.freelancer, USER_ROLES.admin] as const;
 const DISPUTE_STATUS_VALUES = [

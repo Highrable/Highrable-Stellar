@@ -17,11 +17,11 @@ import { useMutation } from "convex/react";
 import { Check } from "lucide-react";
 import { useState } from "react";
 
-import type { TMilestoneApplicationGate } from "../types";
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
-
 import { JobRecap } from "./apply-to-job-form";
 import { ProposalFlow } from "./proposal-flow";
+
+import type { TMilestoneApplicationGate } from "../types";
+import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
 export function ApplyToMilestoneForm({
   job,

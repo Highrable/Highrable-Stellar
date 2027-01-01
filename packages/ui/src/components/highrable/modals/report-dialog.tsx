@@ -15,8 +15,6 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import type { IChoiceOption } from "../forms/choice-card";
-
 import { Button } from "../../ui/button";
 import { Field } from "../core/field";
 import { Notice } from "../core/notice";
@@ -24,6 +22,8 @@ import { Outcome } from "../core/outcome";
 import { ChoiceCard } from "../forms/choice-card";
 import { TextArea } from "../forms/text-input";
 import { Modal } from "./modal";
+
+import type { IChoiceOption } from "../forms/choice-card";
 
 export type TReportTargetKind = "post" | "comment" | "person" | "group" | "page" | "event" | "job";
 

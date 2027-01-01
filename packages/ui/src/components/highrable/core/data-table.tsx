@@ -10,9 +10,9 @@
  * EmptyState) for no rows.
  */
 
-import type { Key, ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { Key, ReactNode } from "react";
 
 export interface IDataTableColumn<TRow> {
   readonly id: string;

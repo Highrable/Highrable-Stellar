@@ -6,10 +6,10 @@ import { Button } from "@repo/ui/components/ui/button";
 import { LockKeyhole, MessageCircle } from "lucide-react";
 import React, { type ReactNode, useEffect, useRef } from "react";
 
-import type { TDecideServiceOffer } from "./service-offer-decision-actions";
-
 import { ServiceInquiryCloseAction } from "./service-inquiry-close-action";
 import { ServiceOfferPanel, type OfferPanelState } from "./service-offer-panel";
+
+import type { TDecideServiceOffer } from "./service-offer-decision-actions";
 
 const INQUIRY_STATUS = {
   open: { label: "Open", tone: "info" },

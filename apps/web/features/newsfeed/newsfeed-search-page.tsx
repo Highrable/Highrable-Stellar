@@ -11,14 +11,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import type { FunctionReturnType } from "convex/server";
-
 import { MediaItem, PostCard } from "./feed";
 import { FeedBoundary } from "./feed-boundary";
 import { FollowButton } from "./follow-button";
 import { MediaSkeleton, PostListSkeleton, ThreadSkeleton } from "./loading-skeletons";
 import { NewsfeedSidebar } from "./newsfeed-sidebar";
 import { SocialSessionStatus } from "./session";
+
+import type { FunctionReturnType } from "convex/server";
 
 type Category = "all" | "people" | "opportunities" | "posts" | "sparks";
 type AllResults = FunctionReturnType<typeof api.newsfeed.queries.searchAll>;

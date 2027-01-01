@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
 import {
@@ -12,6 +9,9 @@ import {
   resolveDeadlineParent,
 } from "./helpers";
 import { deadlineParentTypeValidator } from "./schema";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 type TDeadlineView = ReturnType<typeof toDeadlineView>;
 

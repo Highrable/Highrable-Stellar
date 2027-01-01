@@ -14,6 +14,8 @@ import {
   SmartAccountKit,
 } from "smart-account-kit";
 
+import { readDefaultContextRule } from "./smart-account-context-rules";
+
 import type {
   ConnectWalletResult,
   IndexedContractSummary,
@@ -21,8 +23,6 @@ import type {
   StoredCredential,
   StoredSession,
 } from "smart-account-kit";
-
-import { readDefaultContextRule } from "./smart-account-context-rules";
 
 type TSmartAccountKit = InstanceType<typeof SmartAccountKit>;
 const SMART_ACCOUNT_STORAGE_KEY_PREFIX = "highrable-passkey-smart-accounts";

@@ -13,9 +13,9 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 interface IOutcomeProps {
   readonly title: ReactNode;

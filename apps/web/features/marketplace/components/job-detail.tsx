@@ -35,8 +35,6 @@ import { ArrowLeft, SearchX } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
 
-import type { TConvexId } from "@repo/convex-client";
-
 import { ApplicationsList } from "./applications-list";
 import { ApplyToJobForm } from "./apply-to-job-form";
 import { ClientTrustCard } from "./client-trust-card";
@@ -46,6 +44,8 @@ import { JobSafetyBadge } from "./job-safety-badge";
 import { MilestoneCard } from "./milestone-card";
 import { ReportJobButton } from "./report-job-button";
 import { StatusBadge } from "./status-badge";
+
+import type { TConvexId } from "@repo/convex-client";
 
 export function JobDetail({ jobId }: { jobId: string }) {
   const walletIdentity = useHighrableWalletIdentity();

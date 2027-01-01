@@ -20,9 +20,9 @@ import { ChevronLeft, ChevronRight, Download, FileText, XIcon } from "lucide-rea
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useState } from "react";
 
-import type { KeyboardEvent, ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { KeyboardEvent, ReactNode } from "react";
 
 export interface IMediaFile {
   readonly id: string;

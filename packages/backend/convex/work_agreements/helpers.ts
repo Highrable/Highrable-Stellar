@@ -1,5 +1,15 @@
 import sanitizeHtml from "sanitize-html";
 
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
+import { resolveStablecoinEscrowAssetId } from "../_shared/escrowAssets";
+import {
+  normalizeWalletAddress,
+  optionalNonEmptyString,
+  requireNonEmptyString,
+} from "../_shared/input";
+import { isPreviewSupported } from "../attachments/helpers";
+import { createSystemMessageForEvent } from "../conversations/helpers";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { TWalletType } from "../users/schema";
@@ -10,16 +20,6 @@ import type {
   TAgreementStatus,
   TAgreementType,
 } from "./schema";
-
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
-import { resolveStablecoinEscrowAssetId } from "../_shared/escrowAssets";
-import {
-  normalizeWalletAddress,
-  optionalNonEmptyString,
-  requireNonEmptyString,
-} from "../_shared/input";
-import { isPreviewSupported } from "../attachments/helpers";
-import { createSystemMessageForEvent } from "../conversations/helpers";
 
 const EDITABLE_STATUSES = new Set<TAgreementStatus>(["draft", "pending_preview", "ready_to_send"]);
 const PREPARED_STATUSES = new Set<TAgreementStatus>(["draft", "pending_preview", "ready_to_send"]);

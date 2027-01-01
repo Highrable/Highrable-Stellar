@@ -16,12 +16,12 @@
 
 import { AlertTriangle, CheckCircle2, WifiOff } from "lucide-react";
 
+import { cn } from "../../../lib/utils";
+import { IconTile } from "./icon-tile";
+
 import type { TIconTileTone } from "./icon-tile";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { cn } from "../../../lib/utils";
-import { IconTile } from "./icon-tile";
 
 interface IErrorPageProps {
   readonly icon: LucideIcon;

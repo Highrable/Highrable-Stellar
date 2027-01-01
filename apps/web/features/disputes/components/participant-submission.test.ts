@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { TDraftAttachment } from "@/features/attachments/types";
-
 import { validateParticipantSubmission } from "./participant-submission";
+
+import type { TDraftAttachment } from "@/features/attachments/types";
 
 function attachment(id: string, status: TDraftAttachment["status"] = "ready"): TDraftAttachment {
   return { id, name: `${id}.pdf`, type: "pdf", status };

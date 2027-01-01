@@ -32,11 +32,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import React from "react";
 
-import type { TAgreementStatus, TAgreementViewerRole } from "./lib/agreement-status";
-import type { TAttachmentType } from "@/features/attachments/types";
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
-import type { ReactNode } from "react";
-
 import {
   agreementNeedsAction,
   AGREEMENT_STEPS,
@@ -46,6 +41,11 @@ import {
   getAgreementStep,
   getAgreementSummary,
 } from "./lib/agreement-status";
+
+import type { TAgreementStatus, TAgreementViewerRole } from "./lib/agreement-status";
+import type { TAttachmentType } from "@/features/attachments/types";
+import type { TConvexDoc, TConvexId } from "@repo/convex-client";
+import type { ReactNode } from "react";
 
 type TWalletType = "external_wallet" | "passkey_smart_account";
 type TStorageId = string & { __tableName: "_storage" };

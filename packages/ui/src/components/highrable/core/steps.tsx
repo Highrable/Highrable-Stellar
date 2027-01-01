@@ -21,10 +21,10 @@
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
+
+import type { ReactNode } from "react";
 
 export interface IStepDefinition {
   readonly id: string;

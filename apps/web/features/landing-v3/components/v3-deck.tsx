@@ -4,12 +4,12 @@ import { MotionConfig } from "framer-motion";
 import React from "react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
-import type { ReactNode } from "react";
-
 import { useWheelSteps } from "../hooks/use-wheel-steps";
 import styles from "../landing-v3.module.css";
 import { V3Navbar } from "./v3-navbar";
 import { V3SectionRail } from "./v3-section-rail";
+
+import type { ReactNode } from "react";
 
 const ActiveSectionContext = createContext("top");
 

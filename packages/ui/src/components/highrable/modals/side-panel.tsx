@@ -14,10 +14,10 @@
 
 import { Dialog as DialogPrimitive } from "radix-ui";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { ModalBody, ModalFooter, ModalHeader } from "./modal";
+
+import type { ReactNode } from "react";
 
 interface ISidePanelProps {
   readonly open: boolean;

@@ -8,9 +8,9 @@
  * facts the app knows: if a fee is unknown, say who pays it as the `amount`.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 export interface IMoneyRow {
   readonly label: ReactNode;

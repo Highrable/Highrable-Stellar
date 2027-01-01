@@ -4,10 +4,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { IFormStep } from "./form/form-stepper";
-
 import { FormStepPanel, FormStepTabs } from "./form/form-stepper";
 import { StatusText } from "./status-text";
+
+import type { IFormStep } from "./form/form-stepper";
 
 const steps: readonly IFormStep[] = [
   { id: "details", title: "Details", hint: "Describe the work." },

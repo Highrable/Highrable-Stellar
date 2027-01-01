@@ -1,6 +1,3 @@
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { NotFoundError } from "../_shared/errors";
 import { sanitizeSupportedEscrowAsset } from "../_shared/escrowAssets";
 import {
@@ -9,6 +6,9 @@ import {
   requireNonEmptyString,
   requirePositiveNumber,
 } from "../_shared/input";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 export function createFallbackJobHash(): string {
   const randomPart = Math.random().toString(36).slice(2, 10);

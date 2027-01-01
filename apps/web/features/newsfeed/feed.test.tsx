@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { FunctionReturnType } from "convex/server";
-
 import { Feed, MediaItem, PostCard } from "./feed";
+
+import type { FunctionReturnType } from "convex/server";
 const mock = vi.hoisted(() => ({ mutate: vi.fn(), paginated: vi.fn(), readMedia: vi.fn() }));
 vi.mock("./session", () => ({
   useSocialSession: () => ({ token: "verified", viewer: { _id: "viewer" } }),

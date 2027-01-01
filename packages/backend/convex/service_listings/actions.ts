@@ -5,11 +5,11 @@ import {
 } from "convex/server";
 import { v, type Infer } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
-
 import { action } from "../_generated/server";
 import { BadRequestError } from "../_shared/errors";
 import { requireVerifiedWallet } from "./auth";
+
+import type { Doc } from "../_generated/dataModel";
 
 const MAX_PAGE_SIZE = 50;
 

@@ -3,13 +3,13 @@
 import { StatusBadge } from "@repo/ui/components/highrable/core/status-badge";
 import React from "react";
 
-import type { TDisputeOnChainStatus, TDisputeStatus } from "../types";
-
 import {
   getDisputeOnChainStatusLabel,
   getDisputeStatusLabel,
   isTerminalDisputeStatus,
 } from "../lib";
+
+import type { TDisputeOnChainStatus, TDisputeStatus } from "../types";
 
 export function DisputeStatusBadge({ status }: { readonly status: TDisputeStatus }) {
   const tone =

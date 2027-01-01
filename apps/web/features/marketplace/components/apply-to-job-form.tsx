@@ -21,9 +21,9 @@ import { useMutation } from "convex/react";
 import { Check } from "lucide-react";
 import { useState } from "react";
 
-import type { TConvexDoc, TConvexId } from "@repo/convex-client";
-
 import { ProposalFlow } from "./proposal-flow";
+
+import type { TConvexDoc, TConvexId } from "@repo/convex-client";
 
 /** Same next steps wherever a whole job is applied for. */
 export const JOB_PROPOSAL_NEXT = [

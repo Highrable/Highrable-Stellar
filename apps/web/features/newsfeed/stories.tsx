@@ -17,8 +17,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 
-import type { FunctionReturnType } from "convex/server";
-
 import {
   ComposerDialogContent,
   ComposerMediaList,
@@ -38,6 +36,8 @@ import {
 } from "./reaction-picker";
 import { createNewsfeedRequestId } from "./request-id";
 import { useSocialSession } from "./session";
+
+import type { FunctionReturnType } from "convex/server";
 
 type Groups = NonNullable<FunctionReturnType<typeof api.newsfeed.queries.activeStories>>;
 type FileDraft = {

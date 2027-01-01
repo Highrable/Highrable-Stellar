@@ -1,11 +1,11 @@
 import { v } from "convex/values";
 
+import { query } from "../_generated/server";
+import { sanitizeClientWallet, sanitizeFreelancerWallet } from "./helpers";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { TConversationParentType } from "../conversations/schema";
-
-import { query } from "../_generated/server";
-import { sanitizeClientWallet, sanitizeFreelancerWallet } from "./helpers";
 
 const MARKETPLACE_JOB_STATUSES = [
   "open",

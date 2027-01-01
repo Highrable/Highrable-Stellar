@@ -13,13 +13,13 @@
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { IPersonSummary } from "./person-row";
-import type { ReactNode } from "react";
-
 import { Button } from "../../ui/button";
 import { Card } from "../core/card";
 import { StatusBadge } from "../core/status-badge";
 import { PersonRow } from "./person-row";
+
+import type { IPersonSummary } from "./person-row";
+import type { ReactNode } from "react";
 
 export type TMemberRole = "admin" | "moderator" | "member";
 

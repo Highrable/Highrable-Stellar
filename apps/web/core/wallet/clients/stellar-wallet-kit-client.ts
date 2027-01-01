@@ -25,10 +25,10 @@ import {
 import { StellarWalletsKit } from "@creit-tech/stellar-wallets-kit/sdk";
 import { Networks } from "@creit-tech/stellar-wallets-kit/types";
 
+import { WalletPersistenceService } from "../services/wallet-persistence-service";
+
 import type { IWalletClient, TWalletAccount } from "@/core/wallet/types";
 import type { ModuleInterface } from "@creit-tech/stellar-wallets-kit/types";
-
-import { WalletPersistenceService } from "../services/wallet-persistence-service";
 
 const WALLET_CONNECT_MODULE_ID = "wallet_connect";
 const WALLET_RESTORE_RETRY_DELAYS_MS = [0, 150, 500, 1000] as const;

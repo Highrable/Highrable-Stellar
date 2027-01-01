@@ -4,10 +4,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ServiceInquiryView, type TServiceInquiryState } from "./service-inquiry-view";
+
 import type { TDecideServiceOffer } from "./service-offer-decision-actions";
 import type { OfferVersion } from "./service-offer-version-terms";
-
-import { ServiceInquiryView, type TServiceInquiryState } from "./service-inquiry-view";
 
 const oldVersion: OfferVersion = {
   version: 1,

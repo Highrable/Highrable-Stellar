@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 
-import type { TServiceInquiryDetail, TServiceInquiryOfferResult } from "./helpers";
-
 import { internalQuery } from "../_generated/server";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { findUserByWallet, sanitizeUserWalletAddress } from "../users/helpers";
 import { findServiceInquiryParticipant } from "./helpers";
 import { serviceOfferTermsMatchExactly } from "./offerTerms";
 import { serviceOfferTermsValidator } from "./schema";
+
+import type { TServiceInquiryDetail, TServiceInquiryOfferResult } from "./helpers";
 
 export const getServiceInquiryDetailInternal = internalQuery({
   args: {

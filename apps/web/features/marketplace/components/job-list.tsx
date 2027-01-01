@@ -4,10 +4,10 @@ import { Button } from "@repo/ui/components/ui/button";
 import { SearchX } from "lucide-react";
 import React from "react";
 
+import { JobCard } from "./job-card";
+
 import type { TMarketplaceJobRow } from "@/features/marketplace/types";
 import type { TConvexDoc } from "@repo/convex-client";
-
-import { JobCard } from "./job-card";
 
 interface IJobListProps {
   readonly jobs: TMarketplaceJobRow[] | TConvexDoc<"jobs">[] | undefined;

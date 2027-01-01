@@ -12,9 +12,9 @@
  * `hr-card-surface` and hand-written bordered boxes.
  */
 
-import type { ComponentProps, ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ComponentProps, ReactNode } from "react";
 
 interface ICardProps extends Omit<ComponentProps<"section">, "title"> {
   readonly variant?: "product" | "social";

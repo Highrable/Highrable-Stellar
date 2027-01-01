@@ -7,10 +7,10 @@ import {
 import { useAction, useMutation } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { getServiceListingErrorCode } from "../lib/listing-fields";
+
 import type { TDecideServiceOffer } from "./service-offer-decision-actions";
 import type { OfferPanelState } from "./service-offer-panel";
-
-import { getServiceListingErrorCode } from "../lib/listing-fields";
 
 type Snapshot = NonNullable<TGetServiceInquiryOfferResult>;
 

@@ -16,9 +16,6 @@ import { ChevronDown, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { TEscrowProof } from "./types";
-import type { ReactNode } from "react";
-
 import { EscrowProofExplanationCard } from "./components/escrow-proof-explanation-card";
 import { EscrowProofHeader } from "./components/escrow-proof-header";
 import { EscrowProofReputationSection } from "./components/escrow-proof-reputation-section";
@@ -26,6 +23,9 @@ import { EscrowProofShareActions } from "./components/escrow-proof-share-actions
 import { EscrowProofTimeline } from "./components/escrow-proof-timeline";
 import { EscrowProofWorkDetails } from "./components/escrow-proof-work-details";
 import { sanitizeEscrowIdParam } from "./lib/format";
+
+import type { TEscrowProof } from "./types";
+import type { ReactNode } from "react";
 
 type TSyncResult = {
   readonly ok: boolean;

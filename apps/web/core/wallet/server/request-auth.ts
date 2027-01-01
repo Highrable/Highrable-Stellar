@@ -1,6 +1,6 @@
-import type { NextRequest } from "next/server";
-
 import { AUTH_SESSION_COOKIE_NAME, verifySessionToken } from "./auth-store";
+
+import type { NextRequest } from "next/server";
 
 export class WalletRequestAuthError extends Error {
   readonly status: number;

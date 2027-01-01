@@ -3,11 +3,11 @@
 import { cn } from "@repo/ui/lib/utils";
 import { Info } from "lucide-react";
 
-import type { TTooltipTone } from "../ui/tooltip";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
-
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { V2_BADGE_ACCENT_CLASS, V2_BADGE_SOLID_CLASS } from "./v2-theme";
+
+import type { TTooltipTone } from "../ui/tooltip";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 export interface IHighrableV2BadgeProps extends ComponentPropsWithoutRef<"span"> {
   readonly children: ReactNode;

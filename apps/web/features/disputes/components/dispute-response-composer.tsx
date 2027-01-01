@@ -8,14 +8,14 @@ import { Button } from "@repo/ui/components/ui/button";
 import { useMutation } from "convex/react";
 import React, { useId } from "react";
 
-import type { TParticipantComposerSession } from "./participant-action-session";
-import type { TWalletType } from "@/features/attachments/types";
-import type { TConvexId } from "@repo/convex-client";
-
 import {
   getParticipantAttachmentIds,
   validateParticipantSubmission,
 } from "./participant-submission";
+
+import type { TParticipantComposerSession } from "./participant-action-session";
+import type { TWalletType } from "@/features/attachments/types";
+import type { TConvexId } from "@repo/convex-client";
 
 export function DisputeResponseComposer({
   disputeId,

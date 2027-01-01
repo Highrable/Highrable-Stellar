@@ -23,10 +23,10 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { Drawer as DrawerPrimitive } from "vaul";
 
-import type { ReactNode } from "react";
-
 import { useMediaQuery } from "../../../hooks/use-media-query";
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 export type TModalSize = "sm" | "md" | "lg";
 

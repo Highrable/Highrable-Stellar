@@ -5,9 +5,9 @@
  * Replaces SectionHeading (features/common) and AdminSection's header.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ReactNode } from "react";
 
 interface ISectionHeadingProps {
   readonly title: ReactNode;

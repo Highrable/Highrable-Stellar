@@ -1,8 +1,5 @@
 import { v } from "convex/values";
 
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
-
 import { internalMutation, mutation } from "../_generated/server";
 import { BadRequestError, ConflictError, NotFoundError } from "../_shared/errors";
 import { normalizeWalletAddress } from "../_shared/input";
@@ -20,6 +17,9 @@ import {
   validateDeadlineAt,
 } from "./helpers";
 import { deadlineParentTypeValidator, notificationTypeValidator } from "./schema";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 
 async function setDeadline(
   ctx: MutationCtx,

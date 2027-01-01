@@ -11,10 +11,10 @@
 
 import { Search } from "lucide-react";
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { TagChip } from "../social/tag-chip";
+
+import type { ReactNode } from "react";
 
 export interface IFilterSelect {
   readonly id: string;

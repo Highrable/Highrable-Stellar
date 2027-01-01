@@ -8,11 +8,11 @@
  * underline. Tabs are links between sub-pages, marked with aria-current.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Avatar } from "./avatar";
 import { CommunityCover } from "./community-card";
+
+import type { ReactNode } from "react";
 
 export interface ICommunityTab {
   readonly id: string;

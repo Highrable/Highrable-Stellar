@@ -1,9 +1,3 @@
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import type { TEscrowStatus, TEscrowTransactionType } from "../escrows/schema";
-import type { TApplicationGateStatus, TMilestoneStatus } from "./schema";
-import type { TMilestoneApplicationGate, TMilestoneDoc } from "./types";
-
 import { BadRequestError, ForbiddenError, NotFoundError } from "../_shared/errors";
 import { sanitizeSupportedEscrowAsset } from "../_shared/escrowAssets";
 import {
@@ -14,6 +8,12 @@ import {
 } from "../_shared/input";
 import { getEscrowTxFieldByType } from "../escrows/helpers";
 import { getJobType } from "../jobs/helpers";
+
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { TEscrowStatus, TEscrowTransactionType } from "../escrows/schema";
+import type { TApplicationGateStatus, TMilestoneStatus } from "./schema";
+import type { TMilestoneApplicationGate, TMilestoneDoc } from "./types";
 
 const ASSIGNABLE_MILESTONE_STATUSES = new Set<TMilestoneStatus>(["open"]);
 const EDITABLE_MILESTONE_STATUSES = new Set<TMilestoneStatus>(["draft", "open"]);

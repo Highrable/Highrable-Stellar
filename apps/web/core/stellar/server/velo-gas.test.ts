@@ -2,8 +2,6 @@ import { VeloGasSubmissionUnknownError, VeloGasWaitError } from "@carts1024/velo
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
-import type { GasExecutionIdentity, GasSubmitResult, Velo } from "@carts1024/velo-sdk";
-
 import { AUTH_SESSION_COOKIE_NAME, createSessionToken } from "../../wallet/server/auth-store";
 import {
   requireWalletRequestContext,
@@ -19,6 +17,8 @@ import {
   toSafeGasResponse,
   validateVeloGasApiKey,
 } from "./velo-gas";
+
+import type { GasExecutionIdentity, GasSubmitResult, Velo } from "@carts1024/velo-sdk";
 
 function gasResult(status: GasSubmitResult["status"]): GasSubmitResult {
   return {

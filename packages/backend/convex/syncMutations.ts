@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 
-import type { TEscrowStatus } from "./escrows/schema";
-import type { TSyncResult } from "./sync";
-
 import { internalMutation } from "./_generated/server";
 import { getEscrowByEscrowId, getJobStatusFromEscrowStatus } from "./escrows/helpers";
 import { escrowStatusValidator } from "./escrows/schema";
 import { getStatusRank } from "./lib/stellarReads";
 import { patchMilestoneForEscrowStatus } from "./milestones/helpers";
+
+import type { TEscrowStatus } from "./escrows/schema";
+import type { TSyncResult } from "./sync";
 const TERMINAL_STATUSES = new Set(["released", "cancelled", "disputed"] as const);
 
 type TSyncMetadataOutcome = "success" | "failed";

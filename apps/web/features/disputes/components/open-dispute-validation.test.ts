@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { validateDisputeDraft } from "./open-dispute-validation";
+
 import type { IDisputeDraftValidationInput } from "./open-dispute-validation";
 import type { TConvexId } from "@repo/convex-client";
-
-import { validateDisputeDraft } from "./open-dispute-validation";
 
 const validDraft: IDisputeDraftValidationInput = {
   title: "Payment was not released",

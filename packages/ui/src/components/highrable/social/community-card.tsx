@@ -9,10 +9,10 @@
  * Social look: radius-xl and the tactile shadow.
  */
 
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { Avatar } from "./avatar";
+
+import type { ReactNode } from "react";
 
 export function communityLine(
   kind: "group" | "page",

@@ -1,7 +1,5 @@
 import { v } from "convex/values";
 
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { normalizeWalletAddress } from "../_shared/input";
 import { assertCanPreviewAttachment, serializeAttachmentForViewer } from "../attachments/helpers";
@@ -11,6 +9,8 @@ import {
   getSubmissionOrThrow,
 } from "./helpers";
 import { workSubmissionParentTypeValidator } from "./schema";
+
+import type { QueryCtx } from "../_generated/server";
 
 type TWorkSubmissionDoc = Awaited<ReturnType<typeof getSubmissionOrThrow>>;
 

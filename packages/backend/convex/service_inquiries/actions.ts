@@ -1,11 +1,11 @@
 import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 
-import type { TServiceInquiryDetail, TServiceInquiryOfferResult } from "./helpers";
-
 import { action } from "../_generated/server";
 import { requireVerifiedWallet } from "../service_listings/auth";
 import { serviceInquiryStatusValidator } from "./schema";
+
+import type { TServiceInquiryDetail, TServiceInquiryOfferResult } from "./helpers";
 
 const getServiceInquiryDetailRef = makeFunctionReference<
   "query",

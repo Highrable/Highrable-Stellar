@@ -7,14 +7,14 @@
  * message button here.
  */
 
-import type { IDetailItem } from "../core/detail-list";
-import type { ReactNode } from "react";
-
 import { cn } from "../../../lib/utils";
 import { AddressTile } from "../core/address-tile";
 import { DetailList } from "../core/detail-list";
 import { StatusBadge } from "../core/status-badge";
 import { Avatar } from "../social/avatar";
+
+import type { IDetailItem } from "../core/detail-list";
+import type { ReactNode } from "react";
 
 export interface IParty {
   readonly name: string;

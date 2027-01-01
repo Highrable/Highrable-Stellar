@@ -3,9 +3,9 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ui/tabs";
 import React from "react";
 
-import type { TWorkStep } from "../types/landing-v3.types";
-
 import { CLIENT_STEPS, FREELANCER_STEPS } from "../constants/landing-v3.constants";
+
+import type { TWorkStep } from "../types/landing-v3.types";
 
 function Steps({ steps }: { steps: readonly TWorkStep[] }) {
   return (

@@ -7,14 +7,14 @@
  * exactly what the person can no longer do and asks for a reason.
  */
 
-import type { IStatItem } from "../core/stat-row";
-import type { ReactNode } from "react";
-
 import { Button } from "../../ui/button";
 import { AddressTile } from "../core/address-tile";
 import { Card } from "../core/card";
 import { StatRow } from "../core/stat-row";
 import { Avatar } from "../social/avatar";
+
+import type { IStatItem } from "../core/stat-row";
+import type { ReactNode } from "react";
 
 interface IAccountReviewProps {
   readonly name: string;

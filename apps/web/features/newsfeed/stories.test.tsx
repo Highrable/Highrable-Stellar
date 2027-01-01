@@ -5,9 +5,9 @@ import { getFunctionName } from "convex/server";
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { FunctionReturnType } from "convex/server";
-
 import { Stories } from "./stories";
+
+import type { FunctionReturnType } from "convex/server";
 
 const mock = vi.hoisted(() => ({
   groups: [] as unknown[] | undefined,

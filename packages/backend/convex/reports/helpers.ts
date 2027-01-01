@@ -1,12 +1,12 @@
-import type { Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-import type { TJobReportReason } from "./schema";
-
 import {
   normalizeWalletAddress,
   optionalNonEmptyString,
   requireNonEmptyString,
 } from "../_shared/input";
+
+import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import type { TJobReportReason } from "./schema";
 
 const MAX_REPORT_DETAILS_LENGTH = 1000;
 

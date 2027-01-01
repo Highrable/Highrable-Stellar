@@ -1,7 +1,7 @@
-import type { TServiceOfferTerms } from "./schema";
-
 import { BadRequestError } from "../_shared/errors";
 import { resolveStablecoinEscrowAssetId } from "../_shared/escrowAssets";
+
+import type { TServiceOfferTerms } from "./schema";
 
 const MAX_TOKEN_UNITS = 2n ** 127n - 1n;
 const TOKEN_UNIT_SCALE = 10n;

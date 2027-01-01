@@ -5,9 +5,9 @@
  * Phones get 16px text so the browser doesn't zoom in.
  */
 
-import type { ComponentProps } from "react";
-
 import { cn } from "../../../lib/utils";
+
+import type { ComponentProps } from "react";
 
 const CONTROL =
   "w-full rounded-hr-md border border-line-strong bg-surface px-3 text-body text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger-text max-sm:text-base";

@@ -1,9 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-
 import { query } from "../_generated/server";
 import { assertCanViewAttachment, serializeAttachmentForViewer } from "../attachments/helpers";
 import { findUserByWallet, resolveAvatarUrl } from "../users/helpers";
@@ -16,6 +13,9 @@ import {
   requireSessionParticipant,
 } from "./helpers";
 import { conversationParentArgumentValidator } from "./schema";
+
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 
 async function withMessageAttachments(
   ctx: QueryCtx,

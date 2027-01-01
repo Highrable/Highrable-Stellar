@@ -1,9 +1,9 @@
-import type { Id } from "../_generated/dataModel";
-
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
 import { verifyToken } from "./auth";
 import { CHUNK_BYTES } from "./media";
+
+import type { Id } from "../_generated/dataModel";
 
 export function matchesContent(mime: string, bytes: Uint8Array) {
   const ascii = (start: number, end: number) => new TextDecoder().decode(bytes.slice(start, end));

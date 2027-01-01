@@ -3,9 +3,9 @@
 import "quill/dist/quill.snow.css";
 import { useEffect, useId, useRef } from "react";
 
-import type QuillNamespace from "quill";
-
 import { cn } from "../../lib/utils";
+
+import type QuillNamespace from "quill";
 
 const TOOLBAR_ID_PREFIX = "rich-text-toolbar";
 const EMPTY_DELTA = JSON.stringify({ ops: [{ insert: "\n" }] });

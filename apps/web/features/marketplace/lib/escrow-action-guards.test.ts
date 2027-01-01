@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { TConvexDoc } from "@repo/convex-client";
-
 import { getEscrowActionGuard } from "./escrow-action-guards";
+
+import type { TConvexDoc } from "@repo/convex-client";
 
 const job = {
   _id: "jobs:workflow",

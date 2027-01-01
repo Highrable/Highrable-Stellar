@@ -3,8 +3,6 @@ import { getFunctionName, type FunctionArgs, type FunctionReturnType } from "con
 import { v, type Infer } from "convex/values";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import type { Doc, Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -16,6 +14,8 @@ import {
   TEST_ADMIN_SECRET,
   TEST_WALLETS,
 } from "../fixtures/disputes";
+
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 
 const PUBLIC_DISPUTE_API_REFERENCES = [
   { name: "createDispute", reference: api.disputes.createDispute },

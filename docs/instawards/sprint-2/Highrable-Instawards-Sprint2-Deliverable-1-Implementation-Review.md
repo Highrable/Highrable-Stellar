@@ -112,34 +112,34 @@ Frontend coverage addresses form validation, owner management, publication contr
 
 The 26 single-parent commits with content changes are grouped below. The 49 merge commits in the range integrate weekly and role branches; they were reviewed as part of the history and full-range diff.
 
-| Commit | Reviewed contribution |
-| --- | --- |
-| `c152af3` | Added the Deliverable 1 sprint plan and C01–C20 acceptance map. |
-| `cbdb715` | Refined the plan's repository baseline and team/role ownership. |
-| `40b02ad` | Updated the Sprint 2 SOW and customer development plan. |
-| `0387681` | Added the service-listing schema foundation and initial schema/owner-read tests. |
-| `c55b01d` | Added verified owner listing reads. |
-| `a20cffc` | Added the owner listing form and management view. |
-| `41f3ee9` | Added the public listing-detail view and request-action slot. |
-| `93a0f9b` | Added the Sprint 1 SOW archive, updated current-system/testing notes, and expanded verified owner-read coverage. |
-| `22922d1` | Added backend publication and unpublication mutations. |
+| Commit    | Reviewed contribution                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `c152af3` | Added the Deliverable 1 sprint plan and C01–C20 acceptance map.                                                                                                                                         |
+| `cbdb715` | Refined the plan's repository baseline and team/role ownership.                                                                                                                                         |
+| `40b02ad` | Updated the Sprint 2 SOW and customer development plan.                                                                                                                                                 |
+| `0387681` | Added the service-listing schema foundation and initial schema/owner-read tests.                                                                                                                        |
+| `c55b01d` | Added verified owner listing reads.                                                                                                                                                                     |
+| `a20cffc` | Added the owner listing form and management view.                                                                                                                                                       |
+| `41f3ee9` | Added the public listing-detail view and request-action slot.                                                                                                                                           |
+| `93a0f9b` | Added the Sprint 1 SOW archive, updated current-system/testing notes, and expanded verified owner-read coverage.                                                                                        |
+| `22922d1` | Added backend publication and unpublication mutations.                                                                                                                                                  |
 | `331b6d6` | Integrated the backend create/edit mutations, signed-session checks, generated client exports, and verified-write tests. This is a single-parent PR integration commit despite its merge-style subject. |
-| `ac874f8` | Connected owner management UI to Convex reads and mutations. |
-| `a86ab56` | Added publication controls and owner navigation. |
-| `042d7b7` | Added service-listing lifecycle regression coverage. |
-| `a354b9e` | Added guest-accessible published listing browse/search. |
-| `16e02d7` | Added guest-accessible published listing detail query and public projection. |
-| `1ebe87a` | Added inquiry persistence and idempotent request mutation. |
-| `c2a39ba` | Added public discovery page, filters, pagination, and marketplace navigation. |
-| `d829cf3` | Connected the detail route to Convex and normalized analytics route data. |
-| `d4b5d6a` | Added inquiry authorization and idempotency regression tests. |
-| `d750e71` | Added the connected listing-to-inquiry payment-boundary regression. |
-| `ab36375` | Connected the request UI to the verified mutation and saved-ID confirmation. |
-| `042e1f0` | Added request verification, retry, and stale-result frontend regressions. |
-| `1f14bce` | Added owner management and public discovery UI regression tests. |
-| `bf0726e` | Reordered service schema imports; no behavior change. |
-| `6627037` | Formatted the SOW and sprint plan documents. |
-| `78848a7` | Formatted generated Convex type definitions. |
+| `ac874f8` | Connected owner management UI to Convex reads and mutations.                                                                                                                                            |
+| `a86ab56` | Added publication controls and owner navigation.                                                                                                                                                        |
+| `042d7b7` | Added service-listing lifecycle regression coverage.                                                                                                                                                    |
+| `a354b9e` | Added guest-accessible published listing browse/search.                                                                                                                                                 |
+| `16e02d7` | Added guest-accessible published listing detail query and public projection.                                                                                                                            |
+| `1ebe87a` | Added inquiry persistence and idempotent request mutation.                                                                                                                                              |
+| `c2a39ba` | Added public discovery page, filters, pagination, and marketplace navigation.                                                                                                                           |
+| `d829cf3` | Connected the detail route to Convex and normalized analytics route data.                                                                                                                               |
+| `d4b5d6a` | Added inquiry authorization and idempotency regression tests.                                                                                                                                           |
+| `d750e71` | Added the connected listing-to-inquiry payment-boundary regression.                                                                                                                                     |
+| `ab36375` | Connected the request UI to the verified mutation and saved-ID confirmation.                                                                                                                            |
+| `042e1f0` | Added request verification, retry, and stale-result frontend regressions.                                                                                                                               |
+| `1f14bce` | Added owner management and public discovery UI regression tests.                                                                                                                                        |
+| `bf0726e` | Reordered service schema imports; no behavior change.                                                                                                                                                   |
+| `6627037` | Formatted the SOW and sprint plan documents.                                                                                                                                                            |
+| `78848a7` | Formatted generated Convex type definitions.                                                                                                                                                            |
 
 The commit trail also contains 49 merge commits for weekly/role-branch integration. The merge subjects and parent relationships are available from `git log --merges 28828c1ecb08e1d0b321df8fce879e3099b37e17..014714e166405e9c9a1040d3a1c6cb2b414ff50e`.
 

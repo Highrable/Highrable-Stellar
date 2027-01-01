@@ -2,15 +2,15 @@ import { Asset, Keypair, Networks } from "@stellar/stellar-sdk";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-import type { QueryCtx } from "../../convex/_generated/server";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 import { readPaymentSnapshot, seedFundedJob } from "../fixtures/funded-job";
 import { FIXED_TEST_TIME } from "../setup";
 import { SESSION_SECRET, signSession, wallet } from "./sessions";
+
+import type { Id } from "../../convex/_generated/dataModel";
+import type { QueryCtx } from "../../convex/_generated/server";
 
 const clientWallet = wallet("G", "A");
 const freelancerWallet = wallet("C", "B");

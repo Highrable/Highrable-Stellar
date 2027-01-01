@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 import {
@@ -11,6 +9,8 @@ import {
   seedDisputeFixture,
   TEST_WALLETS,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const DISPUTE_PARENT_TYPES = ["micro_gig", "milestone", "escrow", "job"] as const;
 

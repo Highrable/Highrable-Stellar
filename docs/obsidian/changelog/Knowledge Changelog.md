@@ -8,6 +8,10 @@ source_of_truth: repository
 
 # Knowledge Changelog
 
+## 2027-01-02
+
+- The pre-commit hook now formats and re-stages staged files with the same file selection as the CI formatting check. Backend `lint:fix` also formats `tests/`. Existing unformatted backend tests and sprint documents were formatted. See [[operations/Testing]].
+
 ## 2027-01-01
 
 - Changed-file CI formatting now excludes YAML/YML files because Oxfmt has no target for those manifests. The pnpm lockfile no longer causes an empty-target formatter failure. Updated Oxfmt to 0.36.0 and migrated the root and `apps/web` `.oxfmtrc.jsonc` files to the current sort options; this release includes the fix for the Node 24 ARM64 formatter crash. See [[operations/Testing]].

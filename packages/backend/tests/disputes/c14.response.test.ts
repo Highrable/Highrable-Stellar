@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -12,6 +10,8 @@ import {
   snapshotDisputeCreationState,
   TEST_WALLETS,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const ACTIVE_STATUSES = [
   "open",

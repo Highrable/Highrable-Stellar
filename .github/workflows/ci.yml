@@ -114,8 +114,8 @@ jobs:
           pnpm --filter @repo/ui typecheck
           pnpm --filter @repo/convex-client typecheck
 
-      - name: Test changed-file selection scripts
-        run: node --test scripts/ci/check-changed-format.test.mjs scripts/ci/select-comparison-base.test.mjs
+      - name: Test formatting and changed-file selection scripts
+        run: node --test scripts/ci/check-changed-format.test.mjs scripts/ci/format-staged.test.mjs scripts/ci/select-comparison-base.test.mjs
 
       - name: Test production release guard
         if: hashFiles('scripts/ci/deploy-production.test.mjs') != ''

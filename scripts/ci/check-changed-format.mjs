@@ -34,6 +34,13 @@ function runGit(args, cwd) {
   return result.stdout;
 }
 
+export function selectFormatFiles(filePaths) {
+  return filePaths
+    .filter((filePath) => !IGNORED_PATH_PREFIXES.some((prefix) => filePath.startsWith(prefix)))
+    .filter((filePath) => SUPPORTED_EXTENSIONS.has(path.extname(filePath).toLowerCase()))
+    .map((filePath) => `./${filePath}`);
+}
+
 export function getChangedFormatFiles({ base, head, cwd = process.cwd() }) {
   if (!base || !head) {
     throw new Error("FORMAT_BASE_SHA and FORMAT_HEAD_SHA are required.");
@@ -46,10 +53,7 @@ export function getChangedFormatFiles({ base, head, cwd = process.cwd() }) {
     .split("\0")
     .filter(Boolean);
 
-  return changedPaths
-    .filter((filePath) => !IGNORED_PATH_PREFIXES.some((prefix) => filePath.startsWith(prefix)))
-    .filter((filePath) => SUPPORTED_EXTENSIONS.has(path.extname(filePath).toLowerCase()))
-    .map((filePath) => `./${filePath}`);
+  return selectFormatFiles(changedPaths);
 }
 
 export function checkChangedFormat({

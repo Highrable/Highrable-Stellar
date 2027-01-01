@@ -6,7 +6,7 @@
     "dashboard": "convex dashboard",
     "dev": "convex dev",
     "lint:check": "oxlint convex tests",
-    "lint:fix": "oxlint --fix convex && oxfmt --write convex && tsc --project convex/tsconfig.json --noEmit",
+    "lint:fix": "oxlint --fix convex && oxfmt --write convex tests && tsc --project convex/tsconfig.json --noEmit",
     "test": "vitest run",
     "typecheck": "tsc --project convex/tsconfig.json --noEmit && tsc --project tests/tsconfig.json --noEmit"
   },

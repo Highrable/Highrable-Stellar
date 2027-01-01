@@ -2,15 +2,15 @@ import { Asset, Keypair, Networks } from "@stellar/stellar-sdk";
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { QueryCtx } from "../../convex/_generated/server";
-import type { FunctionArgs } from "convex/server";
-
 import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
 import { readPaymentSnapshot, seedFundedJob } from "../fixtures/funded-job";
 import { FIXED_TEST_TIME } from "../setup";
 import { SESSION_SECRET, signSession, wallet } from "./sessions";
+
+import type { QueryCtx } from "../../convex/_generated/server";
+import type { FunctionArgs } from "convex/server";
 
 const guard = internal.service_inquiries.queries.requireAcceptedServiceOfferVersion;
 type GuardArgs = FunctionArgs<typeof guard>;

@@ -2,8 +2,6 @@ import { Account, nativeToScVal, rpc, StrKey } from "@stellar/stellar-sdk";
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -13,6 +11,8 @@ import {
   type BackendTest,
   type DisputeFixture,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const HASH = "a".repeat(64);
 const OTHER_HASH = "b".repeat(64);

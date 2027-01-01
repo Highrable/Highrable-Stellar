@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -14,6 +12,8 @@ import {
   type BackendTest,
   type DisputeFixture,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 type ParticipantRole = "client" | "freelancer";
 

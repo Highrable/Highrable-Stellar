@@ -1,8 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Id } from "../../convex/_generated/dataModel";
-
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 import { modules } from "../convexModules";
@@ -14,6 +12,8 @@ import {
   TEST_ADMIN_SECRET,
   TEST_WALLETS,
 } from "../fixtures/disputes";
+
+import type { Id } from "../../convex/_generated/dataModel";
 
 const MARK_ERROR = "The chain operation was rejected.";
 

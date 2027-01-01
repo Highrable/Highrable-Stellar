@@ -1,11 +1,10 @@
 {
-  "experimentalSortImports": {
+  "sortImports": {
     "groups": [
-      ["^node:", "value"],
-      ["builtin", "value"],
-      ["external", "value"],
-      ["^@repo/", "value"],
-      ["^./", "^../", "value"],
+      "value-builtin",
+      "value-external",
+      "value-internal",
+      ["value-parent", "value-sibling"],
       ["type"],
     ],
     "internalPattern": ["^@repo/"],
@@ -13,13 +12,13 @@
     "newlinesBetween": true,
     "order": "asc",
   },
-  "experimentalTailwindcss": {
+  "sortTailwindcss": {
     "stylesheet": "./packages/ui/src/styles/globals.css",
     "attributes": ["class", "className"],
     "functions": ["clsx", "cn"],
     "preserveWhitespace": true,
   },
-  "experimentalSortPackageJson": {
+  "sortPackageJson": {
     "sortScripts": true,
   },
 }

@@ -8,6 +8,10 @@ source_of_truth: repository
 
 # Knowledge Changelog
 
+## 2027-01-01
+
+- Changed-file CI formatting now excludes YAML/YML files because Oxfmt has no target for those manifests. The pnpm lockfile no longer causes an empty-target formatter failure. Updated Oxfmt to 0.36.0 and migrated `.oxfmtrc.jsonc` to the current sort options; this release includes the fix for the Node 24 ARM64 formatter crash. See [[operations/Testing]].
+
 ## 2026-12-29
 
 - **Sprint 2 Deliverable 3 C19 — Request and inbox entry through offer review.** Extended the entry tests through a freelancer proposal and client review, including reload, repeat requests, unrelated accounts and delayed responses after a wallet change. Tests only; no product behavior changed. See [[operations/Testing]].

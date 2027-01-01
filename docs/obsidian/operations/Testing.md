@@ -2,7 +2,7 @@
 type: runbook
 area: operations
 status: current
-last_updated: 2026-12-29
+last_updated: 2027-01-01
 source_of_truth: repository
 ---
 
@@ -28,7 +28,7 @@ Run the focused suites from their package directories with `node_modules/.bin/vi
 
 CI checks changed-file formatting, runs package lint and type checks, executes the web, backend, and deployment identity tests, builds the web app with isolated configuration, and tests and builds all three Soroban contracts. The `required` job reports the combined result. Branches receive this workflow when the change lands on them.
 
-The changed-file formatting check skips the imported `.agents/skills/` library, Obsidian vault notes, and generated Convex files. The skill library includes a newline-delimited dataset stored with a `.json` extension.
+The changed-file formatting check passes only Oxfmt-supported file types and skips YAML/YML files such as the pnpm lockfile, the imported `.agents/skills/` library, Obsidian vault notes, and generated Convex files. The skill library includes a newline-delimited dataset stored with a `.json` extension.
 
 ## Test layers
 
